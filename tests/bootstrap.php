@@ -16,7 +16,7 @@ foreach (
 ) {
 	$loader->add('Drupal\\' . $namespace, $core . '/tests');
 }
-foreach (['block', 'field', 'node', 'sqlite', 'taxonomy', 'user'] as $module) {
+foreach (['block', 'field', 'node', 'serialization', 'sqlite', 'taxonomy', 'user'] as $module) {
 	$loader->addPsr4('Drupal\\' . $module . '\\', $core . '/modules/' . $module . '/src');
 }
 $loader->addPsr4('Drupal\\entity_test\\', $core . '/modules/system/tests/modules/entity_test/src');

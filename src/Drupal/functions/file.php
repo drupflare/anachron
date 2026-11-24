@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Drupal\Core\File\FileSystemInterface;
+use Drupal\Core\StreamWrapper\StreamWrapperInterface;
 use Drupal\Core\StreamWrapper\StreamWrapperManagerInterface;
 
 function drupal_realpath(string $uri): string|false
@@ -11,6 +12,16 @@ function drupal_realpath(string $uri): string|false
 	return !empty($uri) && $service instanceof FileSystemInterface
 		? $service->realpath($uri)
 		: false;
+}
+
+/**
+ * @return array<string, array{name: string, class: string, description: string, type: int}>
+ */
+function file_get_stream_wrappers(int $filter = StreamWrapperInterface::ALL): array
+{
+	$service = \Drupal::service('stream_wrapper_manager');
+	assert($service instanceof StreamWrapperManagerInterface);
+	return $service->getWrappers($filter);
 }
 
 function file_prepare_directory(

@@ -18,8 +18,14 @@ use Drupal\Core\GeneratedUrl;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Render\Element;
 use Drupal\Core\Render\RendererInterface;
+use Drupal\Core\DrupalKernel;
+use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\DB;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntityInfo;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes;
+use Drupflare\Anachron\Drupal\Extension\IncludeTimePath;
 use Drupflare\Anachron\Drupal\Render\AttachmentResponseSubscriber;
+use Drupflare\Anachron\Php\CompatibilityRecord;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 function drupal_encode_path(string $path): string
@@ -91,6 +97,45 @@ function entity_load(
 	array|bool $conditions = [],
 	bool $reset = false,
 ): array|EntityInterface|null {
+	$loaded = _entity_load($entity_type, $ids, $conditions, $reset);
+	$collector = LegacyCacheCollector::current();
+	if ($collector !== null) {
+		$entities = $loaded instanceof EntityInterface ? [$loaded] : (array) $loaded;
+		foreach ($entities as $entity) {
+			if ($entity instanceof EntityInterface) {
+				$collector->read($entity->getCacheTags());
+			}
+		}
+		// a load that found nothing depends on nothing being there, so any new entity matters
+		if ($entities === []) {
+			$collector->read(["{$entity_type}_list"]);
+		}
+	}
+	return $loaded;
+}
+
+function _entity_load(
+	string $entity_type,
+	array|int|string|false $ids,
+	array|bool $conditions,
+	bool $reset,
+): array|EntityInterface|null {
+	if (LegacyEntityTypes::find($entity_type) !== []) {
+		$controller = entity_get_controller($entity_type);
+		if ($reset) {
+			$controller->resetCache(is_array($ids) ? $ids : null);
+		}
+		$single = is_int($ids) || is_string($ids);
+		return $controller->load($single ? [$ids] : $ids, is_array($conditions) ? $conditions : []);
+	}
+	if (!\Drupal::entityTypeManager()->hasDefinition($entity_type)) {
+		CompatibilityRecord::note(
+			'entity_load()',
+			CompatibilityRecord::REFUSED,
+			"$entity_type is not an entity type here, so the load answers nothing",
+		);
+		return is_int($ids) || is_string($ids) ? null : [];
+	}
 	$controller = entity_get_controller($entity_type);
 	// Drupal 8 took one id and a $reset flag third, and returned one entity or null
 	if (is_int($ids) || is_string($ids)) {
@@ -109,13 +154,58 @@ function entity_load(
 	return $controller->loadByProperties($conditions);
 }
 
-function entity_load_unchanged(string $entity_type, int|string $id): ?EntityInterface
+/**
+ * @return array<string, mixed>
+ */
+function entity_get_info(?string $entity_type = null): array
 {
-	return entity_get_controller($entity_type)->loadUnchanged($id);
+	$info = new LegacyEntityInfo(
+		\Drupal::entityTypeManager(),
+		\Drupal::service('entity_type.bundle.info'),
+		\Drupal::service('entity_display.repository'),
+	);
+	return $info->get($entity_type);
 }
 
-function entity_get_controller(string $entity_type): EntityStorageInterface
+/**
+ * Orders two items by their `weight` key; an item without one weighs 0, as in Drupal 7.
+ */
+function drupal_sort_weight(mixed $a, mixed $b): int
 {
+	$weight = static fn(mixed $item) => is_array($item) && isset($item['weight'])
+		? $item['weight']
+		: 0;
+	return $weight($a) <=> $weight($b);
+}
+
+/**
+ * Orders two items by their `title` key, ignoring case.
+ */
+function drupal_sort_title(mixed $a, mixed $b): int
+{
+	$title = static fn(mixed $item): string => is_array($item)
+		? (string) ($item['title'] ?? '')
+		: '';
+	return strcasecmp($title($a), $title($b));
+}
+
+function entity_load_unchanged(string $entity_type, int|string $id): mixed
+{
+	$controller = entity_get_controller($entity_type);
+	if ($controller instanceof EntityStorageInterface) {
+		return $controller->loadUnchanged($id);
+	}
+	$controller->resetCache([$id]);
+	$loaded = $controller->load([$id]);
+	return reset($loaded) ?: null;
+}
+
+function entity_get_controller(string $entity_type): object
+{
+	$declared = LegacyEntityTypes::find($entity_type);
+	if ($declared !== []) {
+		return new ($declared['controller class'])($entity_type);
+	}
 	// @todo should this return the storage or a decorated storage?
 	return \Drupal::entityTypeManager()->getStorage($entity_type);
 }
@@ -155,9 +245,50 @@ function element_children(array &$elements, bool $sort = false): array
 
 function drupal_get_path(string $type, string $name): string
 {
+	if (!\Drupal::hasContainer()) {
+		$found = IncludeTimePath::find(
+			$name,
+			debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS),
+			dirname((string) (new ReflectionClass(DrupalKernel::class))->getFileName(), 5),
+		);
+		if ($found !== null) {
+			return $found;
+		}
+	}
 	$pathResolver = \Drupal::service('extension.path.resolver');
 	assert($pathResolver instanceof ExtensionPathResolver);
 	return $pathResolver->getPath($type, $name);
+}
+
+/**
+ * Answers the time of the current request, for the delivery rewrite of REQUEST_TIME.
+ *
+ * A constant freezes at the first request in a process that serves many. With no container, as
+ * while a module file is being included, the server value or the clock answers instead.
+ */
+function anachron_request_time(): int
+{
+	if (\Drupal::hasContainer()) {
+		return (int) \Drupal::time()->getRequestTime();
+	}
+	return (int) ($_SERVER['REQUEST_TIME'] ?? time());
+}
+
+/**
+ * Returns a module's hook_schema() definition without the processing Drupal 7 added.
+ *
+ * The cache table of `system`, which Drupal 7 modules copy for their own cache bins, now comes from
+ * the database cache backend, because Drupal 11's `system_schema()` no longer holds it.
+ *
+ * @return array<string, mixed>
+ */
+function drupal_get_schema_unprocessed(string $module, ?string $table = null): array
+{
+	if ($module === 'system' && $table === 'cache') {
+		$backend = \Drupal::service('cache.backend.database')->get('cache');
+		return $backend->schemaDefinition();
+	}
+	return drupal_get_module_schema($module, $table);
 }
 
 /**
@@ -582,6 +713,13 @@ function drupal_write_record(
 	}
 
 	return $return;
+}
+
+function drupal_parse_info_file(string $filename): array
+{
+	return is_file($filename)
+		? drupal_parse_info_format((string) file_get_contents($filename))
+		: [];
 }
 
 function drupal_parse_info_format($data): array

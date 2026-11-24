@@ -39,6 +39,36 @@ final class CommonTest extends IntegrationTestCase
 		self::assertSame([], $deprecations);
 	}
 
+	public function testDrupalQueueGetReturnsADrupalElevenQueue(): void
+	{
+		$queue = \DrupalQueue::get('anachron_queue_test');
+		$queue->createItem(['fid' => 7]);
+
+		self::assertSame(1, $queue->numberOfItems());
+		$queue->deleteQueue();
+		self::assertSame(0, \DrupalQueue::get('anachron_queue_test')->numberOfItems());
+	}
+
+	public function testDrupalParseInfoFileReadsADrupalSevenInfoFile(): void
+	{
+		$file = tempnam(sys_get_temp_dir(), 'info');
+		file_put_contents($file, "name = Example\nfiles[] = a.inc\nfiles[] = b.inc\n");
+
+		self::assertSame(
+			['name' => 'Example', 'files' => ['a.inc', 'b.inc']],
+			drupal_parse_info_file($file),
+		);
+		unlink($file);
+		self::assertSame([], drupal_parse_info_file($file));
+	}
+
+	public function testUserPermissionGetModulesMapsEachPermissionToItsModule(): void
+	{
+		$this->container->get('module_installer')->install(['user']);
+
+		self::assertSame('user', user_permission_get_modules()['administer permissions']);
+	}
+
 	public function testRenderTwiceReturnsTheSameMarkup(): void
 	{
 		$renderer = $this->container->get('renderer');

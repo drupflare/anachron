@@ -4,23 +4,39 @@ declare(strict_types=1);
 
 use Drupal\Core\Session\AccountInterface;
 use Drupal\user\RoleInterface;
+use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\Entity\Role;
 
 function user_access(string $string, ?AccountInterface $account = null): bool
 {
 	if ($account === null) {
 		$account = \Drupal::currentUser();
+		LegacyCacheCollector::current()?->context('user.permissions');
 	}
 	return $account->hasPermission($string);
 }
 
+/**
+ * @return array<string, string>
+ */
+function user_permission_get_modules(): array
+{
+	$modules = [];
+	foreach (\Drupal::service('user.permissions')->getPermissions() as $name => $permission) {
+		$modules[$name] = $permission['provider'];
+	}
+	return $modules;
+}
+
 function user_is_anonymous(): bool
 {
+	LegacyCacheCollector::current()?->context('user.roles:authenticated');
 	return \Drupal::currentUser()->isAnonymous();
 }
 
 function user_is_logged_in(): bool
 {
+	LegacyCacheCollector::current()?->context('user.roles:authenticated');
 	return \Drupal::currentUser()->isAuthenticated();
 }
 

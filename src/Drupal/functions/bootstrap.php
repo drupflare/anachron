@@ -21,6 +21,15 @@ function conf_path(bool $require_settings = true, bool $reset = false): string
 	return $conf;
 }
 
+/**
+ * Returns the name of the installed profile, or `standard` when the site has none, as Drupal 7 did.
+ */
+function drupal_get_profile(): string
+{
+	$profile = \Drupal::installProfile();
+	return is_string($profile) && $profile !== '' ? $profile : 'standard';
+}
+
 function drupal_get_filename(
 	string $type,
 	string $name,

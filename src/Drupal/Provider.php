@@ -9,11 +9,16 @@ use Drupal\Core\DependencyInjection\ServiceProviderBase;
 use Drupal\Core\Template\Loader\FilesystemLoader;
 use Drupflare\Anachron\Drupal\Asset\RetrofitJsCollectionRenderer;
 use Drupflare\Anachron\Drupal\Asset\RetrofitLibraryDiscovery;
+use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
+use Drupflare\Anachron\Drupal\Cache\LegacyCacheSubscriber;
 use Drupflare\Anachron\Drupal\Controller\RetrofitTitleResolver;
 use Drupflare\Anachron\Drupal\DependencyInjection\Compiler\FilesAutoloaderPass;
+use Drupflare\Anachron\Drupal\DependencyInjection\Compiler\MemoryCacheFactoryPass;
 use Drupflare\Anachron\Drupal\Entity\EntityTypeManager;
 use Drupflare\Anachron\Drupal\EventSubscriber\HookExit;
 use Drupflare\Anachron\Drupal\EventSubscriber\HookInit;
+use Drupflare\Anachron\Drupal\Extension\BuildModules;
+use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
 use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 use Drupflare\Anachron\Drupal\Field\FieldTypePluginManager;
 use Drupflare\Anachron\Drupal\Form\FormBuilder;
@@ -24,6 +29,7 @@ use Drupflare\Anachron\Drupal\Menu\MenuLinkManager;
 use Drupflare\Anachron\Drupal\ParamConverter\PageArgumentsConverter;
 use Drupflare\Anachron\Drupal\Path\CurrentPathStack;
 use Drupflare\Anachron\Drupal\Render\AttachmentResponseSubscriber;
+use Drupflare\Anachron\Drupal\Render\LegacyRenderer;
 use Drupflare\Anachron\Drupal\Render\RetrofitHtmlResponseAttachmentsProcessor;
 use Drupflare\Anachron\Drupal\Routing\HookAdminPaths;
 use Drupflare\Anachron\Drupal\Routing\HookMenuRegistry;
@@ -42,6 +48,7 @@ class Provider extends ServiceProviderBase
 		$namespaces = $container->getParameter('container.namespaces');
 		$namespaces['Drupflare\Anachron\Drupal'] = __DIR__;
 		$container->setParameter('container.namespaces', $namespaces);
+		BuildModules::record($container->getParameter('container.modules'));
 
 		$container
 			->register(HookMenuRegistry::class)
@@ -73,6 +80,13 @@ class Provider extends ServiceProviderBase
 			(new ChildDefinition('info_parser'))
 				->setClass(LegacyInfoParser::class)
 				->setDecoratedService('info_parser'),
+		);
+
+		$container->setDefinition(
+			LegacyAlterModuleHandler::class,
+			(new ChildDefinition('module_handler'))
+				->setClass(LegacyAlterModuleHandler::class)
+				->setDecoratedService('module_handler'),
 		);
 
 		$container->setDefinition(
@@ -128,7 +142,18 @@ class Provider extends ServiceProviderBase
 			->addArgument(new Reference('asset.js.collection_renderer'))
 			->setAutowired(true);
 
+		$container->setDefinition(
+			LegacyRenderer::class,
+			(new ChildDefinition('renderer'))->setDecoratedService('renderer'),
+		);
+
 		$container->register(AttachmentResponseSubscriber::class)->addTag('event_subscriber');
+
+		$container->register(LegacyCacheCollector::class);
+		$container
+			->register(LegacyCacheSubscriber::class)
+			->addArgument(new Reference(LegacyCacheCollector::class))
+			->addTag('event_subscriber');
 
 		$container
 			->register(RetrofitLibraryDiscovery::class)
@@ -189,6 +214,7 @@ class Provider extends ServiceProviderBase
 			->addTag('event_subscriber');
 
 		$container->addCompilerPass(new FilesAutoloaderPass());
+		$container->addCompilerPass(new MemoryCacheFactoryPass());
 	}
 
 	public function alter(ContainerBuilder $container) {}

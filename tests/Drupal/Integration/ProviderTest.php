@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Tests\Drupal\Integration;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
 use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 use Drupflare\Anachron\Drupal\Language\GlobalLanguageSetter;
 use Drupflare\Anachron\Drupal\Routing\HookMenuRoutes;
@@ -23,6 +24,14 @@ final class ProviderTest extends KernelTestBase
 		$discovery->clear();
 		$discovery->reset();
 		self::assertTrue(method_exists($discovery, 'destruct'));
+	}
+
+	public function testModuleHandlerIsTheLegacyAlterOne(): void
+	{
+		self::assertInstanceOf(
+			LegacyAlterModuleHandler::class,
+			$this->container->get('module_handler'),
+		);
 	}
 
 	public function testInfoParserIsTheLegacyOne(): void
