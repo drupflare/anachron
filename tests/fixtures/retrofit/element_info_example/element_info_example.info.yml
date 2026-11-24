@@ -1,0 +1,5 @@
+name: Element info example
+description: Alters element types the way Drupal 7 modules do, including types Drupal 11 lacks.
+package: Example modules
+type: module
+core_version_requirement: ^10

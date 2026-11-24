@@ -1,0 +1,5 @@
+name: System info typed example
+description: Alters extension info with the current core signature.
+package: Example modules
+type: module
+core_version_requirement: ^10

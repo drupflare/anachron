@@ -1,0 +1,5 @@
+name: Deferred include example
+description: Includes the file that defines its render callback from hook_element_info_alter().
+package: Example modules
+type: module
+core_version_requirement: ^10

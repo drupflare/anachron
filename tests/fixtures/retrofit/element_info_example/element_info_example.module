@@ -1,0 +1,15 @@
+<?php
+
+function element_info_example_element_info_alter(&$types)
+{
+	$types['text_format']['#pre_render'][] = 'element_info_example_pre_render';
+	array_unshift($types['styles']['#pre_render'], 'element_info_example_first');
+	$types['styles']['#pre_render'][] = 'element_info_example_last';
+	$types['markup']['#pre_render'][] = 'element_info_example_pre_render';
+}
+
+function element_info_example_pre_render($element)
+{
+	$element['#markup'] = 'from a procedural callback';
+	return $element;
+}

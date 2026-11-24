@@ -1,0 +1,21 @@
+<?php
+
+function access_hook_example_entity_access()
+{
+	return false;
+}
+
+function access_hook_example_user_access($first, $second, $third, $fourth)
+{
+	throw new \LogicException('a helper was called with too few arguments');
+}
+
+function access_hook_example_node_access($node, $op, $account)
+{
+	return match ($op) {
+		'view' => 'deny',
+		'update' => 'allow',
+		'delete' => 'ignore',
+		default => true,
+	};
+}

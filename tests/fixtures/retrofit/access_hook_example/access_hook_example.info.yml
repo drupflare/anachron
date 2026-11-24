@@ -1,0 +1,5 @@
+name: Access hook example
+description: Implements access hooks and helpers that share their names, as Drupal 7 modules do.
+package: Example modules
+type: module
+core_version_requirement: ^10

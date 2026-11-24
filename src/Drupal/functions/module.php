@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Drupal\Core\Extension\ModuleExtensionList;
+use Drupflare\Anachron\Drupal\Extension\BuildModules;
 
 /**
  * @param string|string[] $type
@@ -20,7 +21,18 @@ function drupal_alter(
 
 function module_exists(string $module): bool
 {
+	if (!\Drupal::hasContainer()) {
+		$building = BuildModules::has($module);
+		if ($building !== null) {
+			return $building;
+		}
+	}
 	return \Drupal::moduleHandler()->moduleExists($module);
+}
+
+function module_hook(string $module, string $hook): bool
+{
+	return \Drupal::moduleHandler()->hasImplementations($hook, $module);
 }
 
 /**

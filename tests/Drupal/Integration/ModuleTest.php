@@ -16,6 +16,13 @@ final class ModuleTest extends IntegrationTestCase
 		self::assertFalse(module_exists('user'));
 	}
 
+	public function testModuleHookTellsWhetherOneModuleImplementsAHook(): void
+	{
+		self::assertTrue(module_hook('system', 'help'));
+		self::assertFalse(module_hook('system', 'no_such_hook'));
+		self::assertFalse(module_hook('no_such_module', 'help'));
+	}
+
 	public function testModuleList(): void
 	{
 		self::assertSame(

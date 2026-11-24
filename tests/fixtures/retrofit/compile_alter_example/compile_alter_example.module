@@ -1,0 +1,9 @@
+<?php
+
+function compile_alter_example_module_implements_alter(&$implementations, $hook)
+{
+	$GLOBALS['compile_alter_example_seen'][$hook] = [
+		'system' => module_exists('system'),
+		'no_such_module' => module_exists('no_such_module'),
+	];
+}

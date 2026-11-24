@@ -1,0 +1,5 @@
+name: Compile alter example
+description: Asks module_exists() from hook_module_implements_alter() while the container compiles.
+package: Example modules
+type: module
+core_version_requirement: ^10

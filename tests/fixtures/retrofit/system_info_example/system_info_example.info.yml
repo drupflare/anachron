@@ -1,0 +1,5 @@
+name: System info example
+description: Alters extension info with the Drupal 7 file object.
+package: Example modules
+type: module
+core_version_requirement: ^10

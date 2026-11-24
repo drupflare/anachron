@@ -1,0 +1,8 @@
+<?php
+
+use Drupal\Core\Extension\Extension;
+
+function system_info_typed_example_system_info_alter(array &$info, Extension $file, $type)
+{
+	$info['typed_seen'] = $file->getName();
+}

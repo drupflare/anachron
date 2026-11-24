@@ -1,0 +1,7 @@
+<?php
+
+function deferred_include_example_element_info_alter(&$types)
+{
+	require_once __DIR__ . '/deferred_include_example.inc';
+	$types['markup']['#pre_render'][] = 'deferred_include_example_pre_render';
+}

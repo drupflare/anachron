@@ -17,3 +17,51 @@ function system_get_info(string $type, ?string $name = null): array
 	}
 	return $info;
 }
+
+/**
+ * Lists every discovered module as Drupal 7 did, keyed by name.
+ *
+ * Each value is an object with `name`, `type`, `filename`, `status`, `info`, `requires` and
+ * `required_by`. The `info` array is Drupal 11's with `dependencies` as plain module names.
+ * Keys Drupal 11 has no source for (`schema_version`, `weight`, `bootstrap`) are not set.
+ *
+ * @return array<string, \stdClass>
+ */
+function system_rebuild_module_data(): array
+{
+	$list = \Drupal::service('extension.list.module');
+	assert($list instanceof ExtensionList);
+	$enabled = \Drupal::moduleHandler()->getModuleList();
+	$infos = $list->getAllAvailableInfo();
+	$modules = [];
+	foreach ($list->getList() as $name => $extension) {
+		$info = $infos[$name] ?? [];
+		$info['dependencies'] = array_map(
+			static fn(string $dependency): string => (string) preg_replace(
+				'/^[^:\s(]+:/',
+				'',
+				$dependency,
+			),
+			$info['dependencies'] ?? [],
+		);
+		$module = new \stdClass();
+		$module->name = (string) $name;
+		$module->type = 'module';
+		$module->filename = $extension->getPathname();
+		$module->status = isset($enabled[$name]) ? 1 : 0;
+		$module->info = $info;
+		$module->requires = [];
+		$module->required_by = [];
+		$modules[(string) $name] = $module;
+	}
+	foreach ($modules as $name => $module) {
+		foreach ($module->info['dependencies'] as $dependency) {
+			$dependency = trim((string) preg_replace('/\s*\(.*$/', '', $dependency));
+			$module->requires[$dependency] = ['name' => $dependency];
+			if (isset($modules[$dependency])) {
+				$modules[$dependency]->required_by[$name] = ['name' => $name];
+			}
+		}
+	}
+	return $modules;
+}

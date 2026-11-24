@@ -1,0 +1,6 @@
+<?php
+
+function system_info_example_system_info_alter(&$info, $file, $type)
+{
+	$info['legacy_seen'] = $file->name . ':' . $type . ':' . $file->info['name'];
+}
