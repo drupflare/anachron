@@ -7,4 +7,6 @@ The Drupal layer runs Drupal 7 modules and themes on Drupal 11. It started as a 
 - [Supported Hooks](supported-hooks.md)
 - [Supported Globals](supported-globals.md)
 - [Namespaced Functions](namespaced-functions.md)
+- [Return Types](return-types.md)
+- [Claims](claims.md)
 - [Caveats](caveats.md)

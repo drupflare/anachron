@@ -28,6 +28,24 @@ type: module
 
 A theme gets `type: theme`. Rename `template.php` to `THEME_NAME.theme`. Declare an asset library for the `stylesheets` the old `.info` file listed and attach it with a `libraries` entry.
 
+### Converting a Tree
+
+`bin/convert-info.php` does the info step for a whole tree, such as a Drupal 7 distribution's profile directory.
+
+```sh
+php bin/convert-info.php profiles/example converted/example
+```
+
+It copies the source to the output directory and writes an `.info.yml` beside every `.info` file that has none. The `.info` files stay, because the layer reads their `files[]` lists. A JSON report on standard output lists each extension with its type, its dependencies and what the conversion dropped.
+
+The type is `profile` when a `.profile` file sits beside the info file, `module` when a `.module` does, and `theme` when the info file has `engine`, `regions`, `stylesheets` or `base theme`. A theme with `template.php` and no `.theme` file gets a copy named `NAME.theme`.
+
+Dependencies lose their version constraints, because no extension here carries a Drupal 7 version. A dependency on `list` becomes `options` and one on `menu` becomes `menu_ui`. A dependency on a core module Drupal 11 removed (`number`, `field_sql_storage`, `overlay`, `color` and the others in `LegacyInfoConverter::REMOVED`) is dropped and reported. `stylesheets` and `scripts` are dropped and reported; declare a library for them by hand.
+
+The script also wraps each top level `NAME_hook_info()` in `.module`, `.inc`, `.install`, `.profile` and `.theme` files. Drupal 7 read each entry's `group` with `isset()`, so an implementation could answer `'apps_server' => ''`. Drupal 11 indexes `$info['group']` while it compiles the container, and a string entry is a fatal that stops the site booting. The original function is renamed with an `_unnormalised` suffix and the wrapper under the old name returns every entry as an array with a string `group`. The report lists the files it wrapped under `hookInfoWrapped`.
+
+A Drupal 7 contrib module that shares its machine name with a Drupal 11 core module, such as `views`, `media` or `link`, would shadow the core module if it were copied into a site. The script does not know the target's module list and converts it anyway, so the delivery step has to leave those out.
+
 ## Switches
 
 Both switches are off by default, and a site that loads the package behaves like stock Drupal 11.
