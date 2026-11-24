@@ -16,7 +16,12 @@ use Drupflare\Anachron\Drupal\DB;
 
 function db_query(string $query, array $args = [], array $options = [])
 {
-	return DB::get($options)->query($query, $args, $options);
+	[$query, $args] = DB::expandArrays($query, $args);
+	return DB::raw(
+		$query,
+		$options,
+		static fn($connection, $options) => $connection->query($query, $args, $options),
+	);
 }
 
 function db_query_range(
@@ -26,7 +31,18 @@ function db_query_range(
 	array $args = [],
 	array $options = [],
 ) {
-	return DB::get($options)->queryRange($query, (int) $from, (int) $count, $args, $options);
+	[$query, $args] = DB::expandArrays($query, $args);
+	return DB::raw(
+		$query,
+		$options,
+		static fn($connection, $options) => $connection->queryRange(
+			$query,
+			(int) $from,
+			(int) $count,
+			$args,
+			$options,
+		),
+	);
 }
 
 function db_query_temporary($query, array $args = [], array $options = [])
@@ -40,32 +56,38 @@ function db_query_temporary($query, array $args = [], array $options = [])
 
 function db_insert(string $table, array $options = [])
 {
-	return DB::get($options)->insert($table, $options);
+	$connection = DB::forTable($table, $options);
+	return DB::writing($table, $connection->insert($table, $options), $connection);
 }
 
 function db_merge(string $table, array $options = [])
 {
-	return DB::get($options)->merge($table, $options);
+	$connection = DB::forTable($table, $options);
+	return DB::writing($table, $connection->merge($table, $options), $connection);
 }
 
 function db_update(string $table, array $options = [])
 {
-	return DB::get($options)->update($table, $options);
+	$connection = DB::forTable($table, $options);
+	return DB::writing($table, $connection->update($table, $options), $connection);
 }
 
 function db_delete(string $table, array $options = [])
 {
-	return DB::get($options)->delete($table, $options);
+	$connection = DB::forTable($table, $options);
+	return DB::writing($table, $connection->delete($table, $options), $connection);
 }
 
 function db_truncate(string $table, array $options = [])
 {
-	return DB::get($options)->truncate($table, $options);
+	$connection = DB::forTable($table, $options);
+	return DB::writing($table, $connection->truncate($table, $options), $connection);
 }
 
 function db_select(string $table, ?string $alias = null, array $options = [])
 {
-	return DB::get($options)->select($table, $alias, $options);
+	$select = DB::forTable($table, $options)->select($table, $alias, $options);
+	return DB::reading($table, $select);
 }
 
 function db_transaction(?string $name = null, array $options = [])
@@ -124,4 +146,99 @@ function db_change_field(
 function db_field_exists(string $table, string $field): bool
 {
 	return DB::get()->schema()->fieldExists($table, $field);
+}
+
+/**
+ * @param mixed[] $table
+ */
+function db_create_table(string $name, array $table): void
+{
+	DB::get()->schema()->createTable($name, $table);
+}
+
+function db_drop_table(string $table): bool
+{
+	return DB::get()->schema()->dropTable($table);
+}
+
+function db_rename_table(string $table, string $new_name): void
+{
+	DB::get()->schema()->renameTable($table, $new_name);
+}
+
+function db_drop_field(string $table, string $field): bool
+{
+	return DB::get()->schema()->dropField($table, $field);
+}
+
+/**
+ * @param mixed $default
+ */
+function db_field_set_default(string $table, string $field, $default): void
+{
+	DB::get()->schema()->fieldSetDefault($table, $field, $default);
+}
+
+function db_field_set_no_default(string $table, string $field): void
+{
+	DB::get()->schema()->fieldSetNoDefault($table, $field);
+}
+
+/**
+ * @param string[] $fields
+ */
+function db_add_primary_key(string $table, array $fields): void
+{
+	DB::get()->schema()->addPrimaryKey($table, $fields);
+}
+
+function db_drop_primary_key(string $table): bool
+{
+	return DB::get()->schema()->dropPrimaryKey($table);
+}
+
+/**
+ * @param string[] $fields
+ */
+function db_add_unique_key(string $table, string $name, array $fields): void
+{
+	DB::get()->schema()->addUniqueKey($table, $name, $fields);
+}
+
+function db_drop_unique_key(string $table, string $name): bool
+{
+	return DB::get()->schema()->dropUniqueKey($table, $name);
+}
+
+/**
+ * @param mixed[] $fields
+ * @param mixed[] $spec
+ */
+function db_add_index(string $table, string $name, array $fields, array $spec = []): void
+{
+	DB::get()->schema()->addIndex($table, $name, $fields, $spec);
+}
+
+function db_drop_index(string $table, string $name): bool
+{
+	return DB::get()->schema()->dropIndex($table, $name);
+}
+
+function db_index_exists(string $table, string $name): bool
+{
+	return DB::get()->schema()->indexExists($table, $name);
+}
+
+/**
+ * @return string[]
+ */
+function db_find_tables(string $table_expression): array
+{
+	return DB::get()->schema()->findTables($table_expression);
+}
+
+function db_driver(): string
+{
+	// callers compare against mysql, pgsql or sqlite, not the driver namespace
+	return DB::get()->databaseType();
 }

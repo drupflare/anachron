@@ -14,6 +14,7 @@ final class CacheTest extends TestCase
 	{
 		$cacheBackend = $this->createMock(CacheBackendInterface::class);
 		$container = $this->createMock(ContainerInterface::class);
+		$container->method('has')->willReturnCallback(fn($id) => $id === 'cache.default');
 		$container
 			->expects($this->exactly(6))
 			->method('get')

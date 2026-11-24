@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupflare\Anachron\Drupal\Cache;
+
+use Drupal\Core\Database\Query\SelectInterface;
+
+/**
+ * A query builder that tags what it reads when it runs, or invalidates what it writes.
+ */
+final class TrackedQuery
+{
+	/**
+	 * Wraps a builder.
+	 *
+	 * @param object $inner
+	 *   The builder the connection returned.
+	 * @param string $table
+	 *   The table the builder was made for.
+	 * @param bool $write
+	 *   True for an insert, update, delete, merge or truncate.
+	 */
+	public function __construct(
+		private readonly object $inner,
+		private readonly string $table,
+		private readonly bool $write,
+	) {}
+
+	/**
+	 * Forwards a call to the builder and tags or invalidates when it executes.
+	 *
+	 * @param string $method
+	 *   The builder method called.
+	 * @param array<int, mixed> $arguments
+	 *   Its arguments.
+	 *
+	 * @return mixed
+	 *   The builder's answer, or this wrapper when the builder answered itself.
+	 */
+	public function __call(string $method, array $arguments): mixed
+	{
+		// Drupal 7 passed the whole key array to key(); Drupal 11 takes a field and a value
+		if ($method === 'key' && is_array($arguments[0] ?? null)) {
+			$method = 'keys';
+		}
+		if ($method === 'execute') {
+			if ($this->write) {
+				$result = $this->inner->execute(...$arguments);
+				LegacyTables::write([$this->table]);
+				return $result;
+			}
+			$this->tagReads($this->inner);
+		}
+		$result = $this->inner->$method(...$arguments);
+		if ($result === $this->inner) {
+			return $this;
+		}
+		return $result instanceof SelectInterface && !$this->write
+			? new self($result, $this->table, false)
+			: $result;
+	}
+
+	/**
+	 * Tags the tables a select reads, subqueries included.
+	 *
+	 * @param object $select
+	 *   The select builder.
+	 */
+	private function tagReads(object $select): void
+	{
+		try {
+			$tables = [];
+			foreach ($select->getTables() as $entry) {
+				$table = $entry['table'] ?? null;
+				if ($table instanceof SelectInterface) {
+					$this->tagReads($table);
+				} elseif (is_string($table)) {
+					$tables[] = $table;
+				} else {
+					throw new \UnexpectedValueException('unreadable table entry');
+				}
+			}
+			LegacyTables::read($tables);
+		} catch (\Throwable) {
+			LegacyCacheCollector::current()?->broad('a select whose tables could not be listed');
+		}
+	}
+}

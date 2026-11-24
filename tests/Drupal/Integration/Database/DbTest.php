@@ -2,6 +2,7 @@
 
 namespace Drupflare\Anachron\Tests\Drupal\Integration\Database;
 
+use Drupal\Core\Database\Query\Merge;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -39,6 +40,22 @@ class DbTest extends KernelTestBase
 			],
 			$result,
 		);
+	}
+
+	public function testDbQueryExpandsAnArrayPlaceholderTheDrupalSevenWay(): void
+	{
+		$result = db_query('SELECT sample FROM {test_table} WHERE sample IN (:names) ORDER BY id', [
+			':names' => ['foo', 'baz'],
+		])->fetchCol();
+		self::assertSame(['foo', 'baz'], $result);
+
+		$range = db_query_range(
+			'SELECT sample FROM {test_table} WHERE sample IN (:names) ORDER BY id',
+			0,
+			1,
+			[':names' => ['bar', 'baz']],
+		)->fetchCol();
+		self::assertSame(['bar'], $range);
 	}
 
 	#[DataProvider('dbDeleteData')]
@@ -140,6 +157,68 @@ class DbTest extends KernelTestBase
 	{
 		self::assertTrue(db_table_exists(self::TABLE_NAME));
 		self::assertFalse(db_table_exists('non_existent_table'));
+	}
+
+	public function testDbAddIndexAndDbDropIndexChangeTheTable(): void
+	{
+		db_add_index(self::TABLE_NAME, 'sample_idx', ['sample']);
+		self::assertTrue(db_index_exists(self::TABLE_NAME, 'sample_idx'));
+
+		self::assertTrue(db_drop_index(self::TABLE_NAME, 'sample_idx'));
+		self::assertFalse(db_index_exists(self::TABLE_NAME, 'sample_idx'));
+	}
+
+	public function testDbUniqueKeysAndFieldsChangeTheTable(): void
+	{
+		db_add_unique_key(self::TABLE_NAME, 'sample_uq', ['sample']);
+		self::assertTrue(db_index_exists(self::TABLE_NAME, 'sample_uq'));
+		self::assertTrue(db_drop_unique_key(self::TABLE_NAME, 'sample_uq'));
+		self::assertFalse(db_index_exists(self::TABLE_NAME, 'sample_uq'));
+
+		db_add_field(self::TABLE_NAME, 'extra', ['type' => 'int', 'not null' => false]);
+		self::assertTrue(db_field_exists(self::TABLE_NAME, 'extra'));
+		self::assertTrue(db_drop_field(self::TABLE_NAME, 'extra'));
+		self::assertFalse(db_field_exists(self::TABLE_NAME, 'extra'));
+	}
+
+	public function testDbCreateRenameFindAndDropTable(): void
+	{
+		db_create_table('created_table', $this->schemaForTestTable());
+		self::assertTrue(db_table_exists('created_table'));
+		self::assertSame(['created_table'], array_values(db_find_tables('created%')));
+
+		db_rename_table('created_table', 'renamed_table');
+		self::assertFalse(db_table_exists('created_table'));
+		self::assertTrue(db_table_exists('renamed_table'));
+
+		self::assertTrue(db_drop_table('renamed_table'));
+		self::assertFalse(db_table_exists('renamed_table'));
+	}
+
+	public function testDbMergeTakesTheWholeKeyArrayTheDrupalSevenWay(): void
+	{
+		db_add_field(self::TABLE_NAME, 'extra', ['type' => 'int', 'not null' => false]);
+
+		$updated = db_merge(self::TABLE_NAME)
+			->key(['sample' => 'foo'])
+			->fields(['extra' => 5])
+			->execute();
+		$inserted = db_merge(self::TABLE_NAME)
+			->key(['sample' => 'qux'])
+			->fields(['extra' => 7])
+			->execute();
+
+		self::assertSame(Merge::STATUS_UPDATE, $updated);
+		self::assertSame(Merge::STATUS_INSERT, $inserted);
+		$extras = db_query(
+			'SELECT sample, extra FROM {test_table} WHERE extra IS NOT NULL',
+		)->fetchAllKeyed();
+		self::assertEquals(['foo' => 5, 'qux' => 7], $extras);
+	}
+
+	public function testDbDriverNamesTheDatabaseTypeADrupalSevenModuleBranchesOn(): void
+	{
+		self::assertContains(db_driver(), ['mysql', 'pgsql', 'sqlite']);
 	}
 
 	protected function schemaForTestTable(): array

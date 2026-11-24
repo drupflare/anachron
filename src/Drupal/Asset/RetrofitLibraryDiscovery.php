@@ -43,6 +43,8 @@ class RetrofitLibraryDiscovery implements
 
 	public function reset()
 	{
+		// the libraries legacy code registers are per request and would pile up in a persistent process
+		$this->retrofitLibraries = [];
 		$this->inner->reset();
 	}
 
@@ -111,6 +113,13 @@ class RetrofitLibraryDiscovery implements
 			foreach ($attachments[$type] ?? [] as $data => $options) {
 				if (!is_array($options)) {
 					$options = ['data' => $options];
+				}
+				// core merges attachments with array_merge_recursive, which turns a file added twice
+				// into lists of each option; Drupal 7 kept the later add
+				foreach (['weight', 'group', 'version', 'type', 'preprocess', 'media'] as $name) {
+					if (isset($options[$name]) && is_array($options[$name])) {
+						$options[$name] = end($options[$name]);
+					}
 				}
 				if (!is_numeric($data)) {
 					$options['data'] = $data;

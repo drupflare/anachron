@@ -4,7 +4,14 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Drupal;
 
+use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Database as CoreDb;
+use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
+use Drupflare\Anachron\Drupal\Cache\LegacyTables;
+use Drupflare\Anachron\Drupal\Cache\QueryTables;
+use Drupflare\Anachron\Drupal\Cache\TrackedQuery;
+use Drupflare\Anachron\Drupal\Extension\SystemTable;
+use Drupflare\Anachron\Drupal\Extension\SystemTableQuery;
 
 final class DB
 {
@@ -13,5 +20,88 @@ final class DB
 		$target = $options['target'] ?? 'default';
 		unset($options['target']);
 		return CoreDb::getConnection($target);
+	}
+
+	/**
+	 * Returns the connection for a query on a table, preparing the legacy system table first.
+	 */
+	public static function forTable(string $table, array &$options = []): Connection
+	{
+		$connection = self::get($options);
+		if ($table === SystemTable::TABLE) {
+			SystemTable::sync($connection);
+		}
+		return $connection;
+	}
+
+	/**
+	 * Wraps a write builder on the legacy system table so weights reach the extension config.
+	 */
+	public static function writing(string $table, object $query, Connection $connection): object
+	{
+		$query = $table === SystemTable::TABLE ? new SystemTableQuery($query, $connection) : $query;
+		return new TrackedQuery($query, $table, true);
+	}
+
+	/**
+	 * Wraps a select builder so the tables it reads become cache tags when it runs.
+	 */
+	public static function reading(string $table, object $select): object
+	{
+		return new TrackedQuery($select, $table, false);
+	}
+
+	/**
+	 * Marks an array placeholder with the trailing `[]` that Drupal 11 needs to expand it.
+	 *
+	 * Drupal 7 expanded any placeholder whose value was an array. Drupal 11 refuses unless both the
+	 * placeholder and its argument key end in `[]`.
+	 *
+	 * @param array<string, mixed> $args
+	 *
+	 * @return array{0: string, 1: array<string, mixed>}
+	 *   The query and the arguments, rewritten.
+	 */
+	public static function expandArrays(string $query, array $args): array
+	{
+		foreach ($args as $name => $value) {
+			if (!is_array($value) || str_ends_with((string) $name, '[]')) {
+				continue;
+			}
+			$pattern = '/' . preg_quote((string) $name, '/') . '(?![\w\[])/';
+			$query = (string) preg_replace($pattern, $name . '[]', $query);
+			unset($args[$name]);
+			$args[$name . '[]'] = $value;
+		}
+		return [$query, $args];
+	}
+
+	/**
+	 * Prepares the legacy system table before a raw query that names it, and applies its writes.
+	 *
+	 * @param array<string, mixed> $options
+	 */
+	public static function raw(string $query, array $options, callable $run): mixed
+	{
+		$connection = self::get($options);
+		$system = str_contains($query, '{' . SystemTable::TABLE . '}');
+		if ($system) {
+			SystemTable::sync($connection);
+		}
+		$result = $run($connection, $options);
+		if (QueryTables::isWrite($query)) {
+			$tables = QueryTables::tables($query);
+			if ($tables === null) {
+				LegacyCacheCollector::current()?->invalidate([LegacyCacheCollector::BROAD]);
+			} else {
+				LegacyTables::write($tables);
+			}
+			if ($system) {
+				SystemTable::flush($connection);
+			}
+		} else {
+			LegacyTables::readQuery($query);
+		}
+		return $result;
 	}
 }
