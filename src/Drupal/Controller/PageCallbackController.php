@@ -9,7 +9,9 @@ use Drupal\Core\Render\Markup;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 final class PageCallbackController implements ContainerInjectionInterface
 {
@@ -63,6 +65,13 @@ final class PageCallbackController implements ContainerInjectionInterface
 			}
 		}
 		$result = call_user_func_array($callback, array_values($arguments));
+		// Drupal 7 callbacks answered these integers where Drupal 11 throws
+		match ($result) {
+			MENU_NOT_FOUND => throw new NotFoundHttpException(),
+			MENU_ACCESS_DENIED => throw new AccessDeniedHttpException(),
+			MENU_SITE_OFFLINE => throw new ServiceUnavailableHttpException(),
+			default => null,
+		};
 		return is_string($result)
 			? [
 				'#markup' => Markup::create($result),

@@ -6,6 +6,7 @@ use Drupal\Component\Render\MarkupInterface;
 use Drupal\Core\Extension\ThemeHandlerInterface;
 use Drupal\Core\Render\RendererInterface;
 use Drupflare\Anachron\Drupal\Extension\ExtensionWrapper;
+use Drupflare\Anachron\Drupal\Theme\Registry;
 
 /**
  * @return array<string, ExtensionWrapper>
@@ -32,6 +33,23 @@ function theme(string $hook, array $variables = []): MarkupInterface|string
 	$renderer = \Drupal::service('renderer');
 	assert($renderer instanceof RendererInterface);
 	return $renderer->render($build);
+}
+
+/**
+ * @param array<string, mixed> $cache
+ * @param-out array $cache
+ */
+function _theme_process_registry(
+	array &$cache,
+	string $name,
+	string $type,
+	string $theme,
+	string $path,
+): void {
+	$registry = \Drupal::service('theme.registry');
+	if ($registry instanceof Registry) {
+		$registry->processLegacy($cache, $name, $type, $theme, $path);
+	}
 }
 
 function path_to_theme(): string

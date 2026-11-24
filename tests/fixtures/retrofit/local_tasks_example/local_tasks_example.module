@@ -1,0 +1,7 @@
+<?php
+
+function local_tasks_example_menu_local_tasks_alter(&$data, $router_item, $root_path)
+{
+	\Drupal::state()->set('local_tasks_example', [$router_item['path'], $root_path]);
+	unset($data['tabs'][0]['output'][1]);
+}

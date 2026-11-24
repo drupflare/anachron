@@ -65,4 +65,31 @@ final class AttachmentResponseSubscriberTest extends TestCase
 			$response->getAttachments(),
 		);
 	}
+
+	public function testAddingTheSameFileTwiceKeepsOneEntryWithScalarOptions(): void
+	{
+		$sut = new AttachmentResponseSubscriber();
+		$container = new ContainerBuilder();
+		$container->set(AttachmentResponseSubscriber::class, $sut);
+		\Drupal::setContainer($container);
+
+		drupal_add_css('a.css');
+		drupal_add_css('a.css', ['weight' => 5]);
+		drupal_add_css('a.css');
+
+		$response = new HtmlResponse();
+		$sut->onResponse(
+			new ResponseEvent(
+				$this->createMock(HttpKernelInterface::class),
+				new Request(),
+				HttpKernelInterface::MAIN_REQUEST,
+				$response,
+			),
+		);
+
+		$css = $response->getAttachments()['css'];
+		self::assertCount(1, $css);
+		self::assertSame(0, $css['a.css']['weight']);
+		self::assertSame('file', $css['a.css']['type']);
+	}
 }

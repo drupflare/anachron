@@ -1,0 +1,11 @@
+<?php
+
+/**
+ * Implements hook_theme_registry_alter().
+ */
+function theme_registry_example_theme_registry_alter(&$theme_registry) {
+  $path = drupal_get_path('module', 'theme_registry_example') . '/templates';
+  $copy = $theme_registry;
+  _theme_process_registry($copy, 'phptemplate', 'theme_engine', 'pow', $path);
+  $theme_registry += array_diff_key($copy, $theme_registry);
+}

@@ -14,7 +14,9 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * @phpstan-type Attachments array{
  *     drupalSettings?: array<string, mixed>,
  *     placeholders?: array<string, mixed>,
- *     library?: string[]
+ *     library?: string[],
+ *     css?: array<string|int, mixed>,
+ *     js?: array<string|int, mixed>
  * }
  */
 final class AttachmentResponseSubscriber implements EventSubscriberInterface
@@ -47,6 +49,19 @@ final class AttachmentResponseSubscriber implements EventSubscriberInterface
 	 */
 	public function addAttachments(array $attachments): void
 	{
+		// drupal 7 kept one entry per file, so a repeat add replaces it; merging would turn
+		// each option into a list and break the weight arithmetic downstream
+		foreach (['css', 'js'] as $type) {
+			foreach ($attachments[$type] ?? [] as $key => $options) {
+				if (is_string($key)) {
+					$this->attachments[$type][$key] = $options;
+					unset($attachments[$type][$key]);
+				}
+			}
+			if (($attachments[$type] ?? null) === []) {
+				unset($attachments[$type]);
+			}
+		}
 		$this->attachments = BubbleableMetadata::mergeAttachments($this->attachments, $attachments);
 	}
 }

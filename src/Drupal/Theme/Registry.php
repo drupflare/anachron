@@ -19,6 +19,22 @@ use Drupal\Core\Utility\ThemeRegistry;
 final class Registry extends CoreRegistry
 {
 	/**
+	 * Processes one extension into a registry array, for `_theme_process_registry()`.
+	 *
+	 * @param array<string, mixed> $cache
+	 * @param-out array $cache
+	 */
+	public function processLegacy(
+		array &$cache,
+		string $name,
+		string $type,
+		string $theme,
+		string $path,
+	): void {
+		$this->processExtension($cache, $name, $type, $theme, $path);
+	}
+
+	/**
 	 * @param RegistryData $cache
 	 * @param-out array $cache
 	 */
