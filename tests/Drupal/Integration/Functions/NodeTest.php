@@ -6,11 +6,17 @@ namespace Drupflare\Anachron\Tests\Drupal\Integration\Functions;
 
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Tests\Drupal\Integration\IntegrationTestCase;
 
 final class NodeTest extends IntegrationTestCase
 {
 	protected static $modules = ['system', 'user', 'field', 'text', 'filter', 'node'];
+
+	protected static function getTestModules(): array
+	{
+		return ['node_info_example'];
+	}
 
 	protected function setUp(): void
 	{
@@ -27,6 +33,27 @@ final class NodeTest extends IntegrationTestCase
 		Node::create(['type' => 'page', 'title' => 'Second'])->save();
 
 		self::assertFalse(node_load());
+	}
+
+	public function testNodeTypesRebuildCreatesTheDeclaredTypesAndRecordsWhatItDropped(): void
+	{
+		CompatibilityRecord::reset();
+		node_types_rebuild();
+
+		self::assertSame('Example event', NodeType::load('example_event')?->label());
+		self::assertSame('An event.', NodeType::load('example_event')?->getDescription());
+		self::assertNotNull(NodeType::load('example_page'));
+		$notes = array_column(CompatibilityRecord::all(), 'detail', 'outcome');
+		self::assertStringContainsString('not applied: title_label, locked', $notes['changed']);
+		self::assertStringContainsString('example_page', $notes['preserved']);
+	}
+
+	public function testNodeTypesRebuildLeavesAnExistingTypeAlone(): void
+	{
+		NodeType::create(['type' => 'example_page', 'name' => 'Mine'])->save();
+		node_types_rebuild();
+
+		self::assertSame('Mine', NodeType::load('example_page')?->label());
 	}
 
 	public function testNodeLoadByNid(): void

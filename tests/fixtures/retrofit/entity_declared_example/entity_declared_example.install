@@ -1,0 +1,17 @@
+<?php
+
+/**
+ * Implements hook_schema().
+ */
+function entity_declared_example_schema()
+{
+	return [
+		'entity_declared_rows' => [
+			'fields' => [
+				'id' => ['type' => 'serial', 'not null' => true],
+				'name' => ['type' => 'varchar', 'length' => 32, 'not null' => true, 'default' => ''],
+			],
+			'primary key' => ['id'],
+		],
+	];
+}

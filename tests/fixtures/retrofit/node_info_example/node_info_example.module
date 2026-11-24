@@ -1,0 +1,20 @@
+<?php
+
+function node_info_example_node_info()
+{
+	return [
+		'example_event' => [
+			'name' => 'Example event',
+			'base' => 'node_content',
+			'description' => 'An event.',
+			'has_title' => 1,
+			'title_label' => 'Name',
+			'locked' => 1,
+		],
+		'example_page' => [
+			'name' => 'Example page',
+			'base' => 'node_content',
+			'title_label' => 'Title',
+		],
+	];
+}

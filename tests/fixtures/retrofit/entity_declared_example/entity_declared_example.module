@@ -1,0 +1,23 @@
+<?php
+
+/**
+ * Implements hook_entity_info().
+ */
+function entity_declared_example_entity_info()
+{
+	return [
+		'entity_declared' => [
+			'label' => 'Declared',
+			'base table' => 'entity_declared_rows',
+			'entity keys' => ['id' => 'id', 'label' => 'name'],
+		],
+		'node' => ['label' => 'Bogus node'],
+	];
+}
+
+function entity_declared_example_entity_declared_load($entities)
+{
+	foreach ($entities as $entity) {
+		$entity->hooked = true;
+	}
+}

@@ -1,0 +1,5 @@
+name: Field array example
+description: Reads field instances as arrays the way Drupal 7 modules do.
+package: Example modules
+type: module
+core_version_requirement: ^10

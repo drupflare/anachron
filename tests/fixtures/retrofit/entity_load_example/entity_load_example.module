@@ -1,0 +1,18 @@
+<?php
+
+function entity_load_example_entity_load(&$entities, $type)
+{
+	$calls = \Drupal::state()->get('entity_load_example', 0);
+	\Drupal::state()->set('entity_load_example', $calls + 1);
+	field_info_instances('node');
+}
+
+function entity_load_example_node_load($nodes)
+{
+	\Drupal::state()->set('entity_load_example_node', array_keys($nodes));
+}
+
+function entity_load_example_filter_format_load(string $name)
+{
+	throw new \LogicException('a loader helper was called as a hook');
+}

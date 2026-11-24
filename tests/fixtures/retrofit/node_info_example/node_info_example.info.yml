@@ -1,0 +1,7 @@
+name: Node info example
+description: Declares node types through the Drupal 7 hook.
+package: Example modules
+type: module
+core_version_requirement: ^10
+dependencies:
+  - drupal:node

@@ -1,0 +1,446 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupflare\Anachron\Tests\Drupal\Integration\Functions;
+
+use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\filter\Entity\FilterFormat;
+use Drupal\node\Entity\Node;
+use Drupal\node\Entity\NodeType;
+use Drupflare\Anachron\Drupal\Field\LegacyFieldInstance;
+use Drupflare\Anachron\Php\CompatibilityRecord;
+use Drupflare\Anachron\Tests\Drupal\Integration\IntegrationTestCase;
+
+final class EntityInfoTest extends IntegrationTestCase
+{
+	protected static $modules = ['system', 'user', 'field', 'text', 'filter', 'node'];
+
+	protected static function getTestModules(): array
+	{
+		return ['entity_load_example', 'field_array_example', 'entity_declared_example'];
+	}
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->installEntitySchema('user');
+		$this->installEntitySchema('node');
+		$this->installConfig(['node']);
+		NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
+	}
+
+	public function testANodeTypeGetsTheDrupalSevenShape(): void
+	{
+		$info = entity_get_info('node');
+
+		self::assertSame('Content', $info['label']);
+		self::assertSame('node', $info['base table']);
+		self::assertSame('node_revision', $info['revision table']);
+		self::assertTrue($info['fieldable']);
+		self::assertSame('nid', $info['entity keys']['id']);
+		self::assertSame('vid', $info['entity keys']['revision']);
+		self::assertSame('type', $info['entity keys']['bundle']);
+		self::assertSame('title', $info['entity keys']['label']);
+		self::assertSame('langcode', $info['entity keys']['language']);
+		self::assertSame(['label' => 'Page'], $info['bundles']['page']);
+		self::assertArrayHasKey('full', $info['view modes']);
+	}
+
+	public function testAKeyWithNoCounterpartIsLeftOutRatherThanInvented(): void
+	{
+		$info = entity_get_info('node');
+
+		foreach (['load hook', 'uri callback', 'access callback'] as $key) {
+			self::assertArrayNotHasKey($key, $info);
+		}
+		$user = entity_get_info('user');
+		self::assertArrayNotHasKey('revision table', $user);
+		self::assertSame('', $user['entity keys']['revision']);
+	}
+
+	public function testTheControllerClassCanBeInspectedButRefusesEveryCall(): void
+	{
+		$class = entity_get_info('node')['controller class'];
+
+		self::assertSame('DrupalDefaultEntityController', $class);
+		self::assertSame(
+			['DrupalEntityControllerInterface' => 'DrupalEntityControllerInterface'],
+			class_implements($class),
+		);
+		$this->expectException(\LogicException::class);
+		(new $class('node'))->load([1]);
+	}
+
+	public function testAnUnknownTypeAnswersAnEmptyArrayAndNoArgumentListsEveryType(): void
+	{
+		self::assertSame([], entity_get_info('no_such_entity_type'));
+		$all = entity_get_info();
+		self::assertArrayHasKey('node', $all);
+		self::assertArrayHasKey('user', $all);
+		self::assertSame($all['node'], entity_get_info('node'));
+	}
+
+	public function testAnEntityLoadHookThatReadsFieldInstancesDoesNotRecurse(): void
+	{
+		FieldStorageConfig::create([
+			'field_name' => 'field_note',
+			'entity_type' => 'node',
+			'type' => 'string',
+		])->save();
+		FieldConfig::create([
+			'field_name' => 'field_note',
+			'entity_type' => 'node',
+			'bundle' => 'page',
+		])->save();
+		\Drupal::entityTypeManager()->getStorage('field_config')->resetCache();
+
+		self::assertArrayHasKey('field_note', field_info_instances('node', 'page'));
+		self::assertGreaterThan(0, \Drupal::state()->get('entity_load_example'));
+		self::assertLessThan(10, \Drupal::state()->get('entity_load_example'));
+	}
+
+	public function testALoaderHelperNamedLikeAConfigEntityLoadHookIsNotCalled(): void
+	{
+		CompatibilityRecord::reset();
+		FilterFormat::create(['format' => 'plain', 'name' => 'Plain'])->save();
+		\Drupal::entityTypeManager()->getStorage('filter_format')->resetCache();
+
+		self::assertSame('Plain', FilterFormat::load('plain')->label());
+		$notes = array_column(CompatibilityRecord::all(), 'detail', 'shim');
+		self::assertStringContainsString(
+			'entity_load_example_filter_format_load',
+			$notes['entity load hook'],
+		);
+	}
+
+	public function testLoadingATypeNoModuleRegistersAnswersNothingAndIsRecorded(): void
+	{
+		CompatibilityRecord::reset();
+
+		self::assertSame([], entity_load('search_api_index', false));
+		self::assertNull(entity_load('search_api_index', 'main'));
+		self::assertStringContainsString(
+			'search_api_index',
+			array_column(CompatibilityRecord::all(), 'detail', 'shim')['entity_load()'],
+		);
+	}
+
+	public function testALoadHookForATypeDrupalSevenHadStillRuns(): void
+	{
+		$node = Node::create(['type' => 'page', 'title' => 'First']);
+		$node->save();
+		\Drupal::entityTypeManager()->getStorage('node')->resetCache();
+		Node::load($node->id());
+
+		self::assertSame([(int) $node->id()], \Drupal::state()->get('entity_load_example_node'));
+	}
+
+	public function testFieldInfoFieldsListsEachFieldAsAnArrayWithItsBundles(): void
+	{
+		FieldStorageConfig::create([
+			'field_name' => 'field_note',
+			'entity_type' => 'node',
+			'type' => 'string',
+		])->save();
+		FieldConfig::create([
+			'field_name' => 'field_note',
+			'entity_type' => 'node',
+			'bundle' => 'page',
+		])->save();
+
+		$fields = field_info_fields();
+		self::assertSame('field_note', $fields['field_note']['field_name']);
+		self::assertSame('string', $fields['field_note']['type']);
+		self::assertSame('core', $fields['field_note']['module']);
+		self::assertSame(['node' => ['page']], $fields['field_note']['bundles']);
+		self::assertSame(1, $fields['field_note']['cardinality']);
+		self::assertArrayHasKey('value', $fields['field_note']['columns']);
+	}
+
+	public function testAnInstanceReadsAsADrupalSevenArrayAndNamesTheKeysItLacks(): void
+	{
+		$this->addNoteField();
+		LegacyFieldInstance::resetGaps();
+
+		$summary = field_array_example_summary('node', 'page');
+
+		self::assertSame(
+			[
+				'page',
+				'string_textfield',
+				FieldConfig::loadByName('node', 'page', 'field_note')->getSettings(),
+				true,
+				'fallback',
+			],
+			$summary['field_note'],
+		);
+		self::assertSame(
+			['node.page.no_such_key by field_array_example' => 1],
+			anachron_field_instance_gaps()['unmapped'],
+		);
+	}
+
+	public function testAnInstanceMapsEveryKeyAModuleReads(): void
+	{
+		$this->addNoteField();
+		$instance = field_info_instance('node', 'field_note', 'page');
+
+		self::assertSame('node.page.field_note', $instance['id']);
+		self::assertSame('node.field_note', $instance['field_id']);
+		self::assertSame('field_note', $instance['field_name']);
+		self::assertSame('node', $instance['entity_type']);
+		self::assertSame('page', $instance['bundle']);
+		self::assertSame('Note', $instance['label']);
+		self::assertSame('A note', $instance['description']);
+		self::assertTrue($instance['required']);
+		self::assertFalse($instance['deleted']);
+		self::assertSame(7, $instance['widget']['weight']);
+		self::assertSame('core', $instance['widget']['module']);
+		self::assertSame('string', $instance['display']['default']['type']);
+		self::assertSame('inline', $instance['display']['default']['label']);
+		self::assertSame('core', $instance['display']['default']['module']);
+		self::assertNull($instance['default_value']);
+		self::assertSame(LegacyFieldInstance::KEYS, array_keys(iterator_to_array($instance)));
+		self::assertCount(count(LegacyFieldInstance::KEYS), $instance);
+		self::assertFalse(isset($instance['field_note_missing']));
+		self::assertInstanceOf(FieldConfig::class, $instance->entity());
+	}
+
+	public function testAWriteToAnInstanceIsRefusedAndRecorded(): void
+	{
+		$this->addNoteField();
+		LegacyFieldInstance::resetGaps();
+
+		try {
+			field_array_example_rename('node', 'page', 'field_note');
+			self::fail('the write was accepted');
+		} catch (\LogicException $e) {
+			self::assertStringContainsString(
+				"write of 'label' by field_array_example",
+				$e->getMessage(),
+			);
+		}
+
+		self::assertSame(
+			['write label by field_array_example' => 1],
+			anachron_field_instance_gaps()['refusals'],
+		);
+		self::assertSame('Note', FieldConfig::loadByName('node', 'page', 'field_note')->label());
+		$instance = field_info_instance('node', 'field_note', 'page');
+		$this->expectException(\LogicException::class);
+		unset($instance['label']);
+	}
+
+	public function testFieldInfoFieldAnswersAnArrayOrNull(): void
+	{
+		$this->addNoteField();
+
+		$field = field_info_field('field_note');
+		self::assertSame('field_note', $field['field_name']);
+		self::assertSame('node.field_note', $field['id']);
+		self::assertFalse($field['deleted']);
+		self::assertSame(['node' => ['page']], $field['bundles']);
+		self::assertNull(field_info_field('no_such_field'));
+	}
+
+	public function testTheTypeListsHaveTheDrupalSevenShape(): void
+	{
+		$types = field_info_field_types();
+		self::assertSame('Short text', $types['string']['label']);
+		self::assertSame('core', $types['string']['module']);
+		self::assertSame('string_textfield', $types['string']['default_widget']);
+		self::assertArrayHasKey('max_length', $types['string']['settings']);
+		self::assertSame($types['string'], field_info_field_types('string'));
+		self::assertSame([], field_info_field_types('no_such_type'));
+
+		$widget = field_info_widget_types('string_textfield');
+		self::assertContains('string', $widget['field types']);
+		self::assertSame(60, $widget['settings']['size']);
+		self::assertSame('core', $widget['module']);
+
+		$formatter = field_info_formatter_types('string');
+		self::assertContains('string', $formatter['field types']);
+		self::assertArrayHasKey('link_to_entity', $formatter['settings']);
+		self::assertArrayHasKey('string', field_info_formatter_types());
+	}
+
+	private function addNoteField(): void
+	{
+		FieldStorageConfig::create([
+			'field_name' => 'field_note',
+			'entity_type' => 'node',
+			'type' => 'string',
+		])->save();
+		FieldConfig::create([
+			'field_name' => 'field_note',
+			'entity_type' => 'node',
+			'bundle' => 'page',
+			'label' => 'Note',
+			'description' => 'A note',
+			'required' => true,
+		])->save();
+		$repository = \Drupal::service('entity_display.repository');
+		$repository
+			->getFormDisplay('node', 'page')
+			->setComponent('field_note', ['type' => 'string_textfield', 'weight' => 7])
+			->save();
+		$repository
+			->getViewDisplay('node', 'page')
+			->setComponent('field_note', ['type' => 'string', 'label' => 'inline'])
+			->save();
+	}
+
+	public function testFieldInstancesAreGroupedByEntityTypeBundleAndName(): void
+	{
+		FieldStorageConfig::create([
+			'field_name' => 'field_note',
+			'entity_type' => 'node',
+			'type' => 'string',
+		])->save();
+		FieldConfig::create([
+			'field_name' => 'field_note',
+			'entity_type' => 'node',
+			'bundle' => 'page',
+		])->save();
+
+		self::assertArrayHasKey('field_note', field_info_instances('node', 'page'));
+		self::assertArrayHasKey('page', field_info_instances('node'));
+		self::assertArrayHasKey('field_note', field_info_instances()['node']['page']);
+		self::assertSame([], field_info_instances('node', 'article'));
+		self::assertSame([], field_info_instances('user'));
+	}
+
+	public function testAFieldMadeWithoutAnEntityTypeTakesAnInstanceOnAnyEntityType(): void
+	{
+		field_create_field([
+			'field_name' => 'field_shared',
+			'type' => 'string',
+			'cardinality' => 1,
+		]);
+		field_create_instance([
+			'field_name' => 'field_shared',
+			'entity_type' => 'node',
+			'bundle' => 'page',
+			'label' => 'Shared',
+		]);
+		$instance = field_create_instance([
+			'field_name' => 'field_shared',
+			'entity_type' => 'user',
+			'bundle' => 'user',
+			'label' => 'Shared',
+		]);
+
+		self::assertSame('user', $instance->getTargetEntityTypeId());
+		$storage = FieldStorageConfig::loadByName('user', 'field_shared');
+		self::assertNotNull($storage);
+		self::assertSame('string', $storage->getType());
+		self::assertArrayHasKey('field_shared', field_info_instances('user', 'user'));
+	}
+
+	public function testATypeDeclaredWithHookEntityInfoIsDescribedAndListed(): void
+	{
+		$info = entity_get_info('entity_declared');
+
+		self::assertSame('Declared', $info['label']);
+		self::assertSame('entity_declared_rows', $info['base table']);
+		self::assertSame('DrupalDefaultEntityController', $info['controller class']);
+		self::assertSame('entity_declared_load', $info['load hook']);
+		self::assertSame(['id', 'name'], $info['schema_fields_sql']['base table']);
+		self::assertArrayHasKey('entity_declared', entity_get_info());
+	}
+
+	public function testADeclarationNamedLikeADrupalElevenTypeIsIgnored(): void
+	{
+		self::assertSame('Content', entity_get_info('node')['label']);
+	}
+
+	public function testATypeDeclaredWithHookEntityInfoLoadsThroughItsControllerClass(): void
+	{
+		$database = \Drupal::database();
+		$database
+			->schema()
+			->createTable('entity_declared_rows', drupal_get_schema('entity_declared_rows'));
+		foreach (['one', 'two', 'three'] as $name) {
+			$database
+				->insert('entity_declared_rows')
+				->fields(['name' => $name])
+				->execute();
+		}
+
+		$some = entity_load('entity_declared', [3, 1]);
+		self::assertSame([3, 1], array_keys($some));
+		self::assertSame('three', $some[3]->name);
+		self::assertTrue($some[1]->hooked);
+		self::assertSame(
+			['two'],
+			array_column(entity_load('entity_declared', false, ['name' => 'two']), 'name'),
+		);
+		self::assertCount(3, entity_load('entity_declared'));
+		self::assertSame('two', entity_load('entity_declared', 2)[2]->name);
+		self::assertSame('one', entity_load_unchanged('entity_declared', 1)->name);
+	}
+
+	public function testReadingInstancesByConditionAnswersAFlatList(): void
+	{
+		foreach (['field_note', 'field_other'] as $name) {
+			FieldStorageConfig::create([
+				'field_name' => $name,
+				'entity_type' => 'node',
+				'type' => 'string',
+			])->save();
+			FieldConfig::create([
+				'field_name' => $name,
+				'entity_type' => 'node',
+				'bundle' => 'page',
+			])->save();
+		}
+
+		$all = field_read_instances(['entity_type' => 'node']);
+		self::assertCount(2, $all);
+		self::assertSame(
+			'field_note',
+			field_read_instances(['field_name' => 'field_note'])[0]['field_name'],
+		);
+		self::assertSame([], field_read_instances(['entity_type' => 'file']));
+		self::assertSame([], field_read_instances(['bundle' => 'article']));
+		self::assertCount(2, field_read_instances());
+	}
+
+	public function testReadingInstancesByAnUnknownConditionAnswersNothingAndIsRecorded(): void
+	{
+		CompatibilityRecord::reset();
+
+		self::assertSame([], field_read_instances(['field_id' => 3]));
+		self::assertStringContainsString(
+			'field_id',
+			array_column(CompatibilityRecord::all(), 'detail', 'shim')['field_read_instances()'],
+		);
+		self::assertSame([], field_read_instances(['deleted' => 1]));
+		self::assertStringContainsString(
+			'deleted instances',
+			array_column(CompatibilityRecord::all(), 'detail', 'shim')['field_read_instances()'],
+		);
+	}
+
+	public function testStreamWrappersAreListedByFilter(): void
+	{
+		$all = file_get_stream_wrappers();
+		self::assertArrayHasKey('public', $all);
+		self::assertArrayHasKey('temporary', $all);
+		self::assertSame(
+			['public', 'temporary'],
+			array_values(
+				array_intersect(array_keys(file_get_stream_wrappers(STREAM_WRAPPERS_LOCAL)), [
+					'public',
+					'temporary',
+				]),
+			),
+		);
+		self::assertSame(
+			[],
+			array_diff_key(file_get_stream_wrappers(STREAM_WRAPPERS_VISIBLE), $all),
+		);
+	}
+}

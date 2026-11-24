@@ -1,0 +1,5 @@
+name: Entity load example
+description: Reads field instances from hook_entity_load as Drupal 7 modules do.
+package: Example modules
+type: module
+core_version_requirement: ^10

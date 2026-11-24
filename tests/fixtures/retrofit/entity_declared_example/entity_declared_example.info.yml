@@ -1,0 +1,5 @@
+name: Entity declared example
+description: Declares an entity type with hook_entity_info and a table, the way Drupal 7 modules did.
+package: Example modules
+type: module
+core_version_requirement: ^10
