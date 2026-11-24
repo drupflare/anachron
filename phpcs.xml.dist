@@ -29,6 +29,8 @@
 	<exclude-pattern>src/Drupal/Entity/*</exclude-pattern>
 	<exclude-pattern>src/Drupal/EventSubscriber/*</exclude-pattern>
 	<exclude-pattern>src/Drupal/Extension/ExtensionWrapper.php</exclude-pattern>
+	<exclude-pattern>src/Drupal/Extension/Legacy*.php</exclude-pattern>
+	<exclude-pattern>src/Drupal/Extension/BuildModules.php</exclude-pattern>
 	<exclude-pattern>src/Drupal/Field/*</exclude-pattern>
 	<exclude-pattern>src/Drupal/Form/*</exclude-pattern>
 	<exclude-pattern>src/Drupal/Language/*</exclude-pattern>
@@ -65,6 +67,7 @@
 	<exclude-pattern>src/Drupal/functions/theme.php</exclude-pattern>
 	<exclude-pattern>src/Drupal/functions/user.php</exclude-pattern>
 	<exclude-pattern>src/Drupal/functions/variable.php</exclude-pattern>
+	<exclude-pattern>src/Drupal/legacy-classes.php</exclude-pattern>
 
 	<rule ref="Drupal">
 		<!--
@@ -178,6 +181,9 @@
 		<exclude-pattern>tests/*</exclude-pattern>
 	</rule>
 	<rule ref="Squiz.Classes.ClassFileName.NoMatch">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="VariableAnalysis.CodeAnalysis.VariableAnalysis.UnusedVariable">
 		<exclude-pattern>tests/*</exclude-pattern>
 	</rule>
 </ruleset>

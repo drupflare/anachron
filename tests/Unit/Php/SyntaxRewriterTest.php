@@ -24,6 +24,9 @@ final class SyntaxRewriterTest extends TestCase
 			'offset after index' => ['<?php $a[1]{0};', '<?php $a[1][0];'],
 			'property offset' => ['<?php $this->name{0};', '<?php $this->name[0];'],
 			'nullsafe property offset' => ['<?php $a?->name{0};', '<?php $a?->name[0];'],
+			'spaced offset' => ['<?php $str {0};', '<?php $str [0];'],
+			'spaced chained offsets' => ['<?php $a {0} {1};', '<?php $a [0] [1];'],
+			'offset on a new line' => ["<?php \$a\n{0};", "<?php \$a\n[0];"],
 			'nested offset' => ['<?php $a{$b{0}};', '<?php $a[$b[0]];'],
 			'offset with string interpolation' => ['<?php $a{"{$b}"};', '<?php $a["{$b}"];'],
 			'offset with dollar brace interpolation' => ['<?php $a{"${b}"};', '<?php $a["${b}"];'],
@@ -56,7 +59,7 @@ final class SyntaxRewriterTest extends TestCase
 			'declare block' => ['<?php declare(ticks=1) { $a = 1; }'],
 			'trait use block' => ['<?php class C { use T { f as g; } }'],
 			'class extends and implements' => ['<?php class C extends B implements I { }'],
-			'brace after whitespace' => ['<?php $str {0};'],
+			'property hook after whitespace' => ["<?php class C { public \$name { get => 'x'; } }"],
 			'bare block after a block' => ['<?php if ($a) { } { $b = 2; }'],
 			'empty offset' => ['<?php $a{};'],
 			'property hook with get block' => [
@@ -107,6 +110,288 @@ final class SyntaxRewriterTest extends TestCase
 
 		$this->assertSame("<?php\n\$a[0];\n\n\$b[\$c[1]][2];\n\$d = \"x\";\n", $rewritten);
 		$this->assertSame(substr_count($source, "\n"), substr_count($rewritten, "\n"));
+	}
+
+	/**
+	 * Uses of the request time constant with the output when the expression is `time_now()`.
+	 *
+	 * @return array<string, array{string, string}>
+	 *   Source and expected output, keyed by case name.
+	 */
+	public static function requestTimeCases(): array
+	{
+		return [
+			'bare constant' => ['<?php $t = REQUEST_TIME;', '<?php $t = time_now();'],
+			'in arithmetic' => [
+				'<?php $t = REQUEST_TIME - 60 * 5;',
+				'<?php $t = time_now() - 60 * 5;',
+			],
+			'fully qualified' => ['<?php $t = \REQUEST_TIME;', '<?php $t = time_now();'],
+			'in a call argument' => [
+				'<?php f($a, REQUEST_TIME + 1);',
+				'<?php f($a, time_now() + 1);',
+			],
+			'in a ternary' => [
+				'<?php $t = $a ? REQUEST_TIME : 0;',
+				'<?php $t = $a ? time_now() : 0;',
+			],
+			'in an array value' => [
+				"<?php \$a = ['t' => REQUEST_TIME];",
+				"<?php \$a = ['t' => time_now()];",
+			],
+			'in a method body' => [
+				'<?php class C { function f() { return REQUEST_TIME; } }',
+				'<?php class C { function f() { return time_now(); } }',
+			],
+			'in a closure body' => [
+				'<?php $f = function ($x) { return REQUEST_TIME; };',
+				'<?php $f = function ($x) { return time_now(); };',
+			],
+			'in an arrow function body' => [
+				'<?php $f = fn($x) => REQUEST_TIME;',
+				'<?php $f = fn($x) => time_now();',
+			],
+			'in a static variable' => [
+				'<?php function f() { static $t = REQUEST_TIME; }',
+				'<?php function f() { static $t = time_now(); }',
+			],
+			'on its own line' => [
+				"<?php\n\$t =\n\tREQUEST_TIME;\n",
+				"<?php\n\$t =\n\ttime_now();\n",
+			],
+			'in a define call' => [
+				"<?php define('X', REQUEST_TIME);",
+				"<?php define('X', time_now());",
+			],
+		];
+	}
+
+	/**
+	 * Source that holds the name and must come back byte-identical.
+	 *
+	 * @return array<string, array{string}>
+	 *   Source keyed by case name.
+	 */
+	public static function requestTimeNegativeCases(): array
+	{
+		return [
+			'single quoted string' => ["<?php \$s = 'REQUEST_TIME';"],
+			'double quoted string' => ['<?php $s = "REQUEST_TIME is a constant";'],
+			'defined check' => ["<?php if (defined('REQUEST_TIME')) { \$a = 1; }"],
+			'define call' => ["<?php define('REQUEST_TIME', 0);"],
+			'comment' => ["<?php // REQUEST_TIME\n/* REQUEST_TIME */ \$a = 1;"],
+			'property' => ['<?php $a->REQUEST_TIME; $b?->REQUEST_TIME;'],
+			'class constant' => ['<?php $a = Clock::REQUEST_TIME;'],
+			'function call' => ['<?php $a = REQUEST_TIME();'],
+			'constant declaration' => ['<?php class C { const REQUEST_TIME = 1; }'],
+			'function declaration' => ['<?php function REQUEST_TIME() { return 1; }'],
+			'longer name' => ['<?php $a = REQUEST_TIME_FLOAT + MY_REQUEST_TIME;'],
+			'named argument' => ['<?php f(REQUEST_TIME: 1);'],
+		];
+	}
+
+	/**
+	 * Uses PHP evaluates at compile time, each with the position it names.
+	 *
+	 * @return array<string, array{string, string}>
+	 *   Source and the reason given, keyed by case name.
+	 */
+	public static function requestTimeRefusedCases(): array
+	{
+		return [
+			'function parameter default' => [
+				'<?php function f($t = REQUEST_TIME) { return $t; }',
+				'a parameter default',
+			],
+			'method parameter default' => [
+				'<?php class C { public function f(int $a, $t = REQUEST_TIME + 1) {} }',
+				'a parameter default',
+			],
+			'function returning a reference' => [
+				'<?php function &f($a, &$b = REQUEST_TIME) { return $b; }',
+				'a parameter default',
+			],
+			'closure parameter default' => [
+				'<?php $f = function ($t = REQUEST_TIME) {};',
+				'a parameter default',
+			],
+			'nested in a parameter default' => [
+				'<?php function f($t = [REQUEST_TIME]) {}',
+				'a parameter default',
+			],
+			'global constant' => ['<?php const STARTED = REQUEST_TIME;', 'a constant declaration'],
+			'class constant' => [
+				'<?php class C { const STARTED = REQUEST_TIME; }',
+				'a constant declaration',
+			],
+			'property default' => [
+				'<?php class C { public $t = REQUEST_TIME; }',
+				'a class body outside a method',
+			],
+			'static property default' => [
+				'<?php class C { public static $t = REQUEST_TIME; }',
+				'a class body outside a method',
+			],
+		];
+	}
+
+	#[DataProvider('requestTimeCases')]
+	public function testRequestTimeBecomesTheExpression(string $source, string $expected): void
+	{
+		$refused = [];
+		$this->assertSame(
+			$expected,
+			(new SyntaxRewriter('time_now()'))->rewrite($source, $refused),
+		);
+		$this->assertSame([], $refused);
+	}
+
+	#[DataProvider('requestTimeCases')]
+	public function testRequestTimeIsLeftAloneWithoutAnExpression(string $source): void
+	{
+		$this->assertSame($source, (new SyntaxRewriter())->rewrite($source));
+	}
+
+	#[DataProvider('requestTimeNegativeCases')]
+	public function testRequestTimeLookalikesAreReturnedByteIdentical(string $source): void
+	{
+		$refused = [];
+		$this->assertSame($source, (new SyntaxRewriter('time_now()'))->rewrite($source, $refused));
+		$this->assertSame([], $refused);
+	}
+
+	#[DataProvider('requestTimeRefusedCases')]
+	public function testRequestTimeInAConstantExpressionIsRefusedByLine(
+		string $source,
+		string $reason,
+	): void {
+		$refused = [];
+		$this->assertSame($source, (new SyntaxRewriter('time_now()'))->rewrite($source, $refused));
+		$this->assertSame([['line' => 1, 'reason' => $reason]], $refused);
+	}
+
+	public function testARefusedUseDoesNotStopTheOthersInTheFile(): void
+	{
+		$source = "<?php\nfunction f(\$t = REQUEST_TIME) {\n\treturn REQUEST_TIME;\n}\n";
+		$refused = [];
+		$out = (new SyntaxRewriter('time_now()'))->rewrite($source, $refused);
+
+		$this->assertSame(
+			"<?php\nfunction f(\$t = REQUEST_TIME) {\n\treturn time_now();\n}\n",
+			$out,
+		);
+		$this->assertSame([['line' => 2, 'reason' => 'a parameter default']], $refused);
+	}
+
+	public function testRequestTimeRewritesPassPhpLintAndKeepTheLineCount(): void
+	{
+		$source =
+			"<?php\nclass C {\n\tpublic function f(\$a) {\n\t\treturn REQUEST_TIME - \$a;\n\t}\n}\n";
+		$out = (new SyntaxRewriter('\Drupal::time()->getRequestTime()'))->rewrite($source);
+
+		$this->assertSame(0, $this->lint($out));
+		$this->assertSame(substr_count($source, "\n"), substr_count($out, "\n"));
+		$this->assertStringContainsString('\Drupal::time()->getRequestTime() - $a', $out);
+	}
+
+	public function testCurlyOffsetsAndRequestTimeRewriteTogether(): void
+	{
+		$out = (new SyntaxRewriter('time_now()'))->rewrite('<?php $a{0} . REQUEST_TIME . $b{1};');
+		$this->assertSame('<?php $a[0] . time_now() . $b[1];', $out);
+	}
+
+	/**
+	 * Parameters named `state` whose array type goes, with the expected output.
+	 *
+	 * @return array<string, array{string, string}>
+	 *   Source and expected output, keyed by case name.
+	 */
+	public static function untypedCases(): array
+	{
+		return [
+			'array' => [
+				'<?php function f($form, array $state) {}',
+				'<?php function f($form,  $state) {}',
+			],
+			'by reference' => [
+				'<?php function f(array &$state) {}',
+				'<?php function f( &$state) {}',
+			],
+			'nullable' => ['<?php function f(?array $state) {}', '<?php function f( $state) {}'],
+			'union with null' => [
+				'<?php function f(array|null $state) {}',
+				'<?php function f( $state) {}',
+			],
+			'with a default' => [
+				'<?php function f(array $state = []) {}',
+				'<?php function f( $state = []) {}',
+			],
+			'method' => [
+				'<?php class C { public function f(array &$state, $x) {} }',
+				'<?php class C { public function f( &$state, $x) {} }',
+			],
+			'closure' => [
+				'<?php $f = function (array $state) {};',
+				'<?php $f = function ( $state) {};',
+			],
+			'arrow function' => [
+				'<?php $f = fn(array $state) => 1;',
+				'<?php $f = fn( $state) => 1;',
+			],
+			'type on its own line' => [
+				"<?php function f(\n\tarray\n\t\$state\n) {}",
+				"<?php function f(\n\t\n\t\$state\n) {}",
+			],
+		];
+	}
+
+	/**
+	 * Source with a parameter named `state` that must come back byte-identical.
+	 *
+	 * @return array<string, array{string}>
+	 *   Source keyed by case name.
+	 */
+	public static function untypedNegativeCases(): array
+	{
+		return [
+			'no type' => ['<?php function f($state) {}'],
+			'other name' => ['<?php function f(array $other) {}'],
+			'other type' => ['<?php function f(FormState $state) {}'],
+			'string type' => ['<?php function f(string $state) {}'],
+			'variable in a body' => ['<?php function f($a) { $x = array($state); return $state; }'],
+			'variable in a call' => ['<?php g(array(), $state);'],
+			'promoted property' => [
+				'<?php class C { public function __construct(public array $state) {} }',
+			],
+		];
+	}
+
+	#[DataProvider('untypedCases')]
+	public function testTheArrayTypeOfANamedParameterIsDropped(
+		string $source,
+		string $expected,
+	): void {
+		$this->assertSame($expected, (new SyntaxRewriter(null, ['state']))->rewrite($source));
+	}
+
+	#[DataProvider('untypedCases')]
+	public function testDroppingATypeKeepsTheLineCountAndPassesPhpLint(string $source): void
+	{
+		$out = (new SyntaxRewriter(null, ['state']))->rewrite($source);
+		$this->assertSame(0, $this->lint($out));
+		$this->assertSame(substr_count($source, "\n"), substr_count($out, "\n"));
+	}
+
+	#[DataProvider('untypedCases')]
+	public function testNoParameterIsUntypedWithoutAName(string $source): void
+	{
+		$this->assertSame($source, (new SyntaxRewriter())->rewrite($source));
+	}
+
+	#[DataProvider('untypedNegativeCases')]
+	public function testOtherParametersKeepTheirTypes(string $source): void
+	{
+		$this->assertSame($source, (new SyntaxRewriter(null, ['state']))->rewrite($source));
 	}
 
 	private function lint(string $code): int
