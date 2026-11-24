@@ -1,7 +1,7 @@
 {
 	"private": true,
 	"name": "@drupflare/anachron",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"type": "module",
 	"description": "Tooling only. The published artifact is the composer package drupflare/anachron.",
 	"scripts": {
