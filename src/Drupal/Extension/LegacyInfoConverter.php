@@ -1,0 +1,184 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupflare\Anachron\Drupal\Extension;
+
+/**
+ * Turns a parsed Drupal 7 `.info` array into the `.info.yml` a current core reads.
+ *
+ * The conversion is data only. A dependency on a core module Drupal 11 renamed is mapped, one on a
+ * core module it removed is dropped, and a version constraint on a dependency is cut because no
+ * extension here carries a Drupal 7 version. Everything dropped is returned beside the result, so a
+ * report can say what the conversion changed.
+ */
+final class LegacyInfoConverter
+{
+	/**
+	 * Drupal 7 core modules that Drupal 11 names differently.
+	 */
+	public const RENAMED = ['list' => 'options', 'menu' => 'menu_ui'];
+
+	/**
+	 * Drupal 7 core modules with no Drupal 11 module of the same job.
+	 */
+	public const REMOVED = [
+		'blog',
+		'color',
+		'dashboard',
+		'field_sql_storage',
+		'number',
+		'openid',
+		'overlay',
+		'php',
+		'poll',
+		'profile',
+		'trigger',
+	];
+
+	/**
+	 * Keys copied to the result as they are.
+	 */
+	private const KEPT = [
+		'name',
+		'description',
+		'package',
+		'version',
+		'project',
+		'configure',
+		'hidden',
+		'base theme',
+		'engine',
+		'regions',
+		'files',
+	];
+
+	/**
+	 * Decides whether an extension is a module, a theme or a profile.
+	 *
+	 * @param array<string, mixed> $info
+	 *   The parsed `.info` array.
+	 * @param list<string> $extensions
+	 *   The file extensions of the files beside the info file, such as `module` or `profile`.
+	 */
+	public static function kind(array $info, array $extensions): string
+	{
+		if (in_array('profile', $extensions, true)) {
+			return 'profile';
+		}
+		if (in_array('module', $extensions, true)) {
+			return 'module';
+		}
+		foreach (['engine', 'regions', 'stylesheets', 'base theme'] as $key) {
+			if (isset($info[$key])) {
+				return 'theme';
+			}
+		}
+		return 'module';
+	}
+
+	/**
+	 * Converts one parsed info array.
+	 *
+	 * @param array<string, mixed> $info
+	 *   The parsed `.info` array.
+	 * @param string $type
+	 *   One of `module`, `theme` or `profile`.
+	 *
+	 * @return array{info: array<string, mixed>, dropped: list<string>}
+	 *   The `.info.yml` content and the keys and dependencies the conversion removed.
+	 */
+	public static function convert(array $info, string $type): array
+	{
+		$dropped = [];
+		$out = ['type' => $type];
+		foreach (self::KEPT as $key) {
+			if (isset($info[$key])) {
+				$out[$key] = $info[$key];
+			}
+		}
+		$out += ['name' => 'Converted extension'];
+		if (isset($info['dependencies']) && is_array($info['dependencies'])) {
+			$dependencies = [];
+			foreach ($info['dependencies'] as $dependency) {
+				$name = self::dependencyName((string) $dependency);
+				if (in_array($name, self::REMOVED, true)) {
+					$dropped[] = "dependencies: $name";
+					continue;
+				}
+				$name = self::RENAMED[$name] ?? $name;
+				if (!in_array($name, $dependencies, true)) {
+					$dependencies[] = $name;
+				}
+			}
+			if ($dependencies !== []) {
+				$out['dependencies'] = $dependencies;
+			}
+		}
+		foreach (['stylesheets', 'scripts'] as $key) {
+			if (isset($info[$key])) {
+				$dropped[] = $key;
+			}
+		}
+		return ['info' => $out, 'dropped' => $dropped];
+	}
+
+	/**
+	 * Cuts the version constraint off a dependency, so `views (>=3.0)` reads `views`.
+	 */
+	public static function dependencyName(string $dependency): string
+	{
+		$name = trim(explode('(', $dependency)[0]);
+		return trim(explode(':', $name)[count(explode(':', $name)) - 1]);
+	}
+
+	/**
+	 * Writes an info array as YAML.
+	 *
+	 * @param array<string, mixed> $info
+	 *   Strings, booleans, integers and nested arrays of them.
+	 */
+	public static function toYaml(array $info): string
+	{
+		return self::emit($info, 0);
+	}
+
+	/**
+	 * Writes one level of an info array as YAML.
+	 *
+	 * @param array<mixed> $value
+	 *   The level to write.
+	 * @param int $depth
+	 *   How many two-space indents the level sits at.
+	 */
+	private static function emit(array $value, int $depth): string
+	{
+		$pad = str_repeat('  ', $depth);
+		$list = array_is_list($value);
+		$out = '';
+		foreach ($value as $key => $item) {
+			if (is_array($item)) {
+				$out .= $pad . self::scalar((string) $key) . ":\n" . self::emit($item, $depth + 1);
+				continue;
+			}
+			$out .= $list
+				? $pad . '- ' . self::scalar($item) . "\n"
+				: $pad . self::scalar((string) $key) . ': ' . self::scalar($item) . "\n";
+		}
+		return $out;
+	}
+
+	/**
+	 * Writes a scalar as YAML: booleans and integers plain, everything else single quoted.
+	 */
+	private static function scalar(mixed $value): string
+	{
+		if (is_bool($value)) {
+			return $value ? 'true' : 'false';
+		}
+		if (is_int($value)) {
+			return (string) $value;
+		}
+		return "'" . str_replace("'", "''", str_replace(["\r", "\n"], ' ', (string) $value)) . "'";
+	}
+}
