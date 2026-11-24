@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 use Drupal\Component\Utility\Html;
+use Drupal\Core\DrupalKernel;
 use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\File\Exception\InvalidStreamWrapperException;
 use Drupal\Core\File\FileExists;
@@ -17,6 +18,7 @@ use Drupal\Core\Utility\Error;
 use Drupal\file\IconMimeTypes;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
+use Drupflare\Anachron\Drupal\Extension\IncludeTimePath;
 
 if (!function_exists('watchdog_exception')) {
 	// Drupal 9.5.11 core/includes/bootstrap.inc:317, Drupal 10.6.21 bootstrap.inc:135
@@ -88,18 +90,31 @@ if (!function_exists('module_load_include')) {
 			$name = $module;
 		}
 
-		if (\Drupal::hasService('extension.list.module')) {
-			$file =
-				\Drupal::root() .
-				'/' .
-				\Drupal::service('extension.list.module')->getPath($module) .
-				"/$name.$type";
+		$root = dirname((string) (new ReflectionClass(DrupalKernel::class))->getFileName(), 5);
+		$path = \Drupal::hasService('extension.list.module')
+			? \Drupal::service('extension.list.module')->getPath($module)
+			: IncludeTimePath::find($module, debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS), $root);
+		if ($path !== null) {
+			$file = "$root/$path/$name.$type";
 			if (is_file($file)) {
 				require_once $file;
 				return $file;
 			}
 		}
 		return false;
+	}
+}
+
+if (!function_exists('module_load_install')) {
+	/**
+	 * Loads a module's install file, as Drupal 7's module_load_install() did.
+	 *
+	 * @return string|false
+	 *   The included file path, or false when the module has none.
+	 */
+	function module_load_install($module)
+	{
+		return module_load_include('install', $module);
 	}
 }
 

@@ -42,6 +42,9 @@ final class FilesAutoloaderPass implements CompilerPassInterface
 		$files = array_unique(array_merge(...$files));
 		foreach ($files as $file) {
 			$matches = [];
+			if (!is_file($file)) {
+				continue;
+			}
 			$contents = file_get_contents($file);
 			if ($contents === false) {
 				continue;

@@ -18,4 +18,12 @@ final class FileClassAutoloaderTest extends IntegrationTestCase
 		self::assertTrue(class_exists(\SomeClass::class));
 		self::assertTrue(class_exists(\FooBar::class));
 	}
+
+	public function testAListedFileThatIsNotDeliveredIsSkipped(): void
+	{
+		$registry = $this->container->getParameter('files_autoload_registry');
+
+		self::assertIsArray($registry);
+		self::assertArrayHasKey('SomeClass', $registry);
+	}
 }

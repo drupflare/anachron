@@ -110,6 +110,198 @@ namespace Symfony\Component\DependencyInjection {
 
 namespace {
 	use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
+	use Drupflare\Anachron\Php\CompatibilityRecord;
+
+	// entity_get_info() names this class as every type's controller; see docs/retrofit/claims.md
+	if (!interface_exists('DrupalEntityControllerInterface', false)) {
+		interface DrupalEntityControllerInterface
+		{
+			public function __construct($entityType);
+
+			public function resetCache(?array $ids = null);
+
+			public function load($ids = [], $conditions = []);
+		}
+
+		class DrupalDefaultEntityController implements DrupalEntityControllerInterface
+		{
+			protected $entityCache = [];
+			protected $entityInfo;
+			protected $hookLoadArguments = [];
+			protected $idKey;
+			protected $revisionKey = false;
+			protected $revisionTable;
+			protected $cache;
+
+			public function __construct(protected $entityType)
+			{
+				$this->entityInfo = entity_get_info($entityType);
+				$this->idKey = $this->entityInfo['entity keys']['id'] ?? 'id';
+				if (!empty($this->entityInfo['entity keys']['revision'])) {
+					$this->revisionKey = $this->entityInfo['entity keys']['revision'];
+					$this->revisionTable = $this->entityInfo['revision table'] ?? null;
+				}
+				$this->cache = !empty($this->entityInfo['static cache']);
+			}
+
+			public function resetCache(?array $ids = null)
+			{
+				if ($ids === null) {
+					$this->entityCache = [];
+					return;
+				}
+				foreach ($ids as $id) {
+					unset($this->entityCache[$id]);
+				}
+			}
+
+			public function load($ids = [], $conditions = [])
+			{
+				$this->refuseADrupalElevenType(__FUNCTION__);
+				$entities = [];
+				$revision_id = false;
+				if ($this->revisionKey && isset($conditions[$this->revisionKey])) {
+					$revision_id = $conditions[$this->revisionKey];
+					unset($conditions[$this->revisionKey]);
+				}
+				$passed_ids = !empty($ids) ? array_flip($ids) : false;
+				if ($this->cache && !$revision_id) {
+					$entities += $this->cacheGet($ids, $conditions);
+					if ($passed_ids) {
+						$ids = array_keys(array_diff_key($passed_ids, $entities));
+					}
+				}
+				if ($ids === false || $ids || $revision_id || ($conditions && !$passed_ids)) {
+					$queried_entities = $this->buildQuery($ids, $conditions, $revision_id)
+						->execute()
+						->fetchAllAssoc($this->idKey);
+				}
+				if (!empty($queried_entities)) {
+					$this->attachLoad($queried_entities, $revision_id);
+					$entities += $queried_entities;
+					if ($this->cache && !$revision_id) {
+						$this->cacheSet($queried_entities);
+					}
+				}
+				if ($passed_ids) {
+					$passed_ids = array_intersect_key($passed_ids, $entities);
+					foreach ($entities as $entity) {
+						$passed_ids[$entity->{$this->idKey}] = $entity;
+					}
+					$entities = $passed_ids;
+				}
+				return $entities;
+			}
+
+			protected function buildQuery($ids, $conditions = [], $revision_id = false)
+			{
+				$query = db_select($this->entityInfo['base table'], 'base');
+				$query->addTag($this->entityType . '_load_multiple');
+				if ($revision_id) {
+					$query->join(
+						$this->revisionTable,
+						'revision',
+						"revision.{$this->idKey} = base.{$this->idKey} AND revision.{$this->revisionKey} = :revisionId",
+						[':revisionId' => $revision_id],
+					);
+				} elseif ($this->revisionKey) {
+					$query->join(
+						$this->revisionTable,
+						'revision',
+						"revision.{$this->revisionKey} = base.{$this->revisionKey}",
+					);
+				}
+				$entity_fields = $this->entityInfo['schema_fields_sql']['base table'];
+				if ($this->revisionKey) {
+					$revision_fields = drupal_map_assoc(
+						$this->entityInfo['schema_fields_sql']['revision table'],
+					);
+					unset($revision_fields[$this->idKey]);
+					$field_keys = array_flip($entity_fields);
+					foreach ($revision_fields as $name) {
+						if (isset($field_keys[$name])) {
+							unset($entity_fields[$field_keys[$name]]);
+						}
+					}
+					$query->fields('revision', $revision_fields);
+				}
+				$query->fields('base', $entity_fields);
+				if ($ids) {
+					$query->condition("base.{$this->idKey}", $ids, 'IN');
+				}
+				foreach ($conditions as $field => $value) {
+					$query->condition('base.' . $field, $value);
+				}
+				return $query;
+			}
+
+			protected function attachLoad(&$queried_entities, $revision_id = false)
+			{
+				if (!empty($this->entityInfo['fieldable'])) {
+					$attach = $revision_id ? 'field_attach_load_revision' : 'field_attach_load';
+					CompatibilityRecord::note(
+						"$attach()",
+						CompatibilityRecord::REFUSED,
+						"the fields of $this->entityType are not loaded: Drupal 11 has no such function",
+					);
+				}
+				foreach (module_implements('entity_load') as $module) {
+					$function = $module . '_entity_load';
+					$function($queried_entities, $this->entityType);
+				}
+				$args = array_merge([$queried_entities], $this->hookLoadArguments);
+				foreach (module_implements($this->entityInfo['load hook']) as $module) {
+					call_user_func_array($module . '_' . $this->entityInfo['load hook'], $args);
+				}
+			}
+
+			protected function cacheGet($ids, $conditions = [])
+			{
+				$entities = [];
+				if (!empty($this->entityCache)) {
+					if ($ids) {
+						$entities += array_intersect_key($this->entityCache, array_flip($ids));
+					} elseif ($conditions) {
+						$entities = $this->entityCache;
+					}
+				}
+				if ($conditions) {
+					foreach ($entities as $entity) {
+						if (array_diff_assoc($conditions, (array) $entity)) {
+							unset($entities[$entity->{$this->idKey}]);
+						}
+					}
+				}
+				return $entities;
+			}
+
+			protected function cacheSet($entities)
+			{
+				$this->entityCache += $entities;
+			}
+
+			private function refuseADrupalElevenType(string $method): void
+			{
+				if (\Drupal::entityTypeManager()->hasDefinition($this->entityType)) {
+					throw new LogicException(
+						"DrupalDefaultEntityController::$method() is refused for $this->entityType: " .
+							'Drupal 11 entities load through the entity storage, which ' .
+							'entity_get_controller() returns.',
+					);
+				}
+			}
+		}
+	}
+
+	if (!class_exists('DrupalQueue', false)) {
+		class DrupalQueue
+		{
+			public static function get($name, $reliable = false)
+			{
+				return \Drupal::queue((string) $name, (bool) $reliable);
+			}
+		}
+	}
 
 	// the new class is aliased only when the old name is first asked for, so node is not autoloaded
 	spl_autoload_register(static function (string $class): void {
