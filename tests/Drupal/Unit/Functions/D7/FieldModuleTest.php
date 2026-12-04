@@ -365,6 +365,27 @@ final class FieldModuleTest extends TestCase
 		]);
 	}
 
+	public function testFieldUpdateInstanceRemovesTheFormComponentOfAHiddenWidget(): void
+	{
+		$config = $this->createMock(FieldConfigBase::class);
+		$configs = $this->createMock(EntityStorageInterface::class);
+		$configs->method('load')->with('node.page.body')->willReturn($config);
+		$form = $this->createMock(EntityDisplayInterface::class);
+		$form->expects($this->never())->method('setComponent');
+		$form->expects($this->once())->method('removeComponent')->with('body');
+		$form->expects($this->once())->method('save');
+		$repository = $this->createMock(EntityDisplayRepositoryInterface::class);
+		$repository->method('getFormDisplay')->with('node', 'page')->willReturn($form);
+		$this->wire(['field_config' => $configs], ['entity_display.repository' => $repository]);
+
+		field_update_instance([
+			'entity_type' => 'node',
+			'bundle' => 'page',
+			'field_name' => 'body',
+			'widget' => ['type' => 'hidden'],
+		]);
+	}
+
 	public function testFieldUpdateInstanceThrowsForMissingInstance(): void
 	{
 		$configs = $this->createMock(EntityStorageInterface::class);

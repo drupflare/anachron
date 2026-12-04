@@ -374,11 +374,16 @@ if (!function_exists('field_update_instance')) {
 		$field_name = $instance['field_name'];
 		if (isset($instance['widget'])) {
 			$form = $repository->getFormDisplay($entity_type, $bundle);
-			$form->setComponent($field_name, [
-				'type' => $instance['widget']['type'],
-				'settings' => $instance['widget']['settings'] ?? [],
-				'weight' => $instance['widget']['weight'] ?? 0,
-			]);
+			// an instance with no form component reads back as widget type hidden, and Drupal 11 has no such plugin
+			if ($instance['widget']['type'] === 'hidden') {
+				$form->removeComponent($field_name);
+			} else {
+				$form->setComponent($field_name, [
+					'type' => $instance['widget']['type'],
+					'settings' => $instance['widget']['settings'] ?? [],
+					'weight' => $instance['widget']['weight'] ?? 0,
+				]);
+			}
 			$form->save();
 		}
 		foreach ($instance['display'] ?? [] as $view_mode => $display) {
