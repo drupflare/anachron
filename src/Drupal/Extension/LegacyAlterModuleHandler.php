@@ -10,6 +10,7 @@ use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ModuleHandler;
 use Drupal\Core\Hook\ImplementationList;
+use Drupflare\Anachron\Drupal\Field\LegacyFieldTypes;
 use Drupflare\Anachron\Drupal\Menu\LegacyLocalTasksAlter;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 
@@ -136,7 +137,47 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}
 			return;
 		}
+		if (
+			is_array($data) &&
+			in_array($type, ['field_formatter_info', 'field_widget_info'], true)
+		) {
+			$stubbed = self::stubFieldTypes($data);
+			try {
+				parent::alter($type, $data, $context1, $context2);
+			} finally {
+				foreach ($stubbed as $id) {
+					unset($data[$id]['field types']);
+				}
+			}
+			return;
+		}
 		parent::alter($type, $data, $context1, $context2);
+	}
+
+	/**
+	 * Gives each plugin definition the Drupal 7 `field types` key an alter reads.
+	 *
+	 * Core's definitions list `field_types`, and a Drupal 7 alter such as File Entity's loops every
+	 * formatter and calls `in_array('image', $formatter['field types'])`.
+	 *
+	 * @param array<string, mixed> $definitions
+	 *   The plugin definitions, keyed by plugin ID.
+	 * @return string[]
+	 *   The IDs that were given the key.
+	 */
+	private static function stubFieldTypes(array &$definitions): array
+	{
+		$stubbed = [];
+		foreach ($definitions as $id => &$definition) {
+			if (is_array($definition) && !array_key_exists('field types', $definition)) {
+				$definition['field types'] = array_map(
+					LegacyFieldTypes::strip(...),
+					$definition['field_types'] ?? [],
+				);
+				$stubbed[] = $id;
+			}
+		}
+		return $stubbed;
 	}
 
 	/**

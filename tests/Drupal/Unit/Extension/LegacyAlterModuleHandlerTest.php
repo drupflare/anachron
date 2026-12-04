@@ -91,6 +91,30 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertSame([], $this->list('anachron_other_hook')->modules);
 	}
 
+	public function testAFormatterAlterReadsTheDrupalSevenFieldTypesKey(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_field_formatter_info_alter(array &\$info) {\n" .
+				"\tforeach (\$info as &\$formatter) {\n" .
+				"\t\t\$formatter['seen'] = in_array('image', \$formatter['field types']);\n" .
+				"\t}\n}\n",
+		);
+		require_once $file;
+		$info = [
+			'image' => ['field_types' => ['retrofit_field:image']],
+			'string' => ['field_types' => ['string']],
+		];
+		$this->handler('field_formatter_info_alter', [
+			'anachron_views_field_formatter_info_alter' => 'anachron_views',
+		])->alter('field_formatter_info', $info);
+
+		self::assertTrue($info['image']['seen']);
+		self::assertFalse($info['string']['seen']);
+		self::assertArrayNotHasKey('field types', $info['image']);
+	}
+
 	private function module(string $function, string $module): void
 	{
 		$file = $this->root . "/modules/$module/$module.module";
@@ -106,11 +130,21 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		string $module = 'anachron_views',
 		array $implementations = [],
 	): ImplementationList {
+		$handler = $this->handler($hook, $implementations, $module);
+		$method = new \ReflectionMethod($handler, 'getHookImplementationList');
+		return $method->invoke($handler, $hook);
+	}
+
+	private function handler(
+		string $hook,
+		array $implementations,
+		string $module = 'anachron_views',
+	): LegacyAlterModuleHandler {
 		$cache = $this->createStub(CacheBackendInterface::class);
 		$cache
 			->method('get')
 			->willReturn((object) ['data' => ['hook_list' => [$hook => $implementations]]]);
-		$handler = new LegacyAlterModuleHandler(
+		return new LegacyAlterModuleHandler(
 			$this->root,
 			[
 				$module => [
@@ -123,7 +157,5 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 			new CallableResolver(new ClassResolver($this->createStub(ContainerInterface::class))),
 			$cache,
 		);
-		$method = new \ReflectionMethod($handler, 'getHookImplementationList');
-		return $method->invoke($handler, $hook);
 	}
 }

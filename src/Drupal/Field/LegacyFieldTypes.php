@@ -115,7 +115,7 @@ final class LegacyFieldTypes
 		return is_array($value) ? implode(' ', array_map('strval', $value)) : (string) $value;
 	}
 
-	private static function strip(string $id): string
+	public static function strip(string $id): string
 	{
 		foreach (self::PREFIXES as $prefix) {
 			if (str_starts_with($id, $prefix)) {
