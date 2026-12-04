@@ -86,16 +86,16 @@ function anachron_d7_translation(mixed $entity, ?string $langcode): ?ContentEnti
  */
 function anachron_taxonomy_vid(Vocabulary $vocabulary): int
 {
-	$vid = $vocabulary->getThirdPartySetting('anachron', 'vid');
+	$vid = $vocabulary->getThirdPartySetting('taxonomy', 'vid');
 	if ($vid !== null) {
 		return (int) $vid;
 	}
 	$max = 0;
 	foreach (Vocabulary::loadMultiple() as $other) {
-		$max = max($max, (int) $other->getThirdPartySetting('anachron', 'vid', 0));
+		$max = max($max, (int) $other->getThirdPartySetting('taxonomy', 'vid', 0));
 	}
 	$vid = $max + 1;
-	$vocabulary->setThirdPartySetting('anachron', 'vid', $vid)->save();
+	$vocabulary->setThirdPartySetting('taxonomy', 'vid', $vid)->save();
 	return $vid;
 }
 
@@ -109,7 +109,7 @@ function anachron_taxonomy_vocabulary_object(Vocabulary $vocabulary): stdClass
 		'name' => $vocabulary->label(),
 		'machine_name' => $vocabulary->id(),
 		'description' => $vocabulary->getDescription(),
-		'hierarchy' => (int) $vocabulary->getThirdPartySetting('anachron', 'hierarchy', 0),
+		'hierarchy' => (int) $vocabulary->getThirdPartySetting('taxonomy', 'hierarchy', 0),
 		'module' => 'taxonomy',
 		'weight' => (int) $vocabulary->get('weight'),
 	];
@@ -148,7 +148,7 @@ function anachron_d7_node_base(string $type): string
 	$node_type = NodeType::load($type);
 	return $node_type === null
 		? 'node'
-		: (string) $node_type->getThirdPartySetting('anachron', 'base', 'node');
+		: (string) $node_type->getThirdPartySetting('node', 'base', 'node');
 }
 
 /**

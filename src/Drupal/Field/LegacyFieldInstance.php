@@ -28,7 +28,7 @@ use Traversable;
  */
 final class LegacyFieldInstance implements ArrayAccess, IteratorAggregate, Countable
 {
-	public const THIRD_PARTY = 'anachron_legacy';
+	public const THIRD_PARTY = 'field';
 
 	public const KEYS = [
 		'id',

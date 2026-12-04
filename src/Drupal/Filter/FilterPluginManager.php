@@ -31,6 +31,24 @@ final class FilterPluginManager extends CoreFilterPluginManager
 		$attribute->setClass(LegacyFilter::class);
 		$attribute->setProvider('filter');
 		$definitions['legacy_filter'] = $attribute->get();
+		// a format keys its filters by plugin ID, so each Drupal 7 filter needs a plugin of its own
+		$this->moduleHandler->invokeAllWith('filter_info', function (
+			callable $hook,
+			string $module,
+		) use (&$definitions) {
+			foreach ((array) $hook() as $name => $info) {
+				$plugin = new Filter(
+					id: 'legacy_' . $name,
+					title: new TranslatableMarkup('@title', [
+						'@title' => (string) ($info['title'] ?? $name),
+					]),
+					type: FilterInterface::TYPE_TRANSFORM_IRREVERSIBLE,
+				);
+				$plugin->setClass(LegacyFilter::class);
+				$plugin->setProvider($module);
+				$definitions['legacy_' . $name] = $plugin->get();
+			}
+		});
 		return $definitions;
 	}
 }

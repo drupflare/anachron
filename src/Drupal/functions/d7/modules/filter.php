@@ -116,7 +116,7 @@ if (!function_exists('filter_format_save')) {
 			$entity->setFilterConfig($mapped['instance'], ['id' => $mapped['plugin']] + $config);
 		}
 		if ($legacy) {
-			$entity->setThirdPartySetting('anachron', 'd7_filters', $legacy);
+			$entity->setThirdPartySetting('filter', 'd7_filters', $legacy);
 		}
 		$entity->save();
 		return $isNew ? SAVED_NEW : SAVED_UPDATED;

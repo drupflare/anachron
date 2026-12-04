@@ -1,0 +1,19 @@
+<?php
+
+/**
+ * Implements hook_filter_info().
+ */
+function filter_info_example_filter_info()
+{
+	return [
+		'filter_info_example_upper' => [
+			'title' => 'Upper case',
+			'process callback' => 'filter_info_example_upper_process',
+		],
+	];
+}
+
+function filter_info_example_upper_process($text, $filter, $format, $langcode, $cache, $cache_id)
+{
+	return strtoupper($text);
+}

@@ -97,7 +97,7 @@ final class FilterModuleTest extends TestCase
 		$format
 			->expects($this->once())
 			->method('setThirdPartySetting')
-			->with('anachron', 'd7_filters', [
+			->with('filter', 'd7_filters', [
 				'my_filter' => [
 					'status' => true,
 					'weight' => 5,

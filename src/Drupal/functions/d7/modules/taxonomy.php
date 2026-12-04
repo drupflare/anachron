@@ -162,7 +162,7 @@ if (!function_exists('taxonomy_vocabulary_save')) {
 		$vocabulary->module = 'taxonomy';
 		if ($existing === null) {
 			$entity = Vocabulary::create(['vid' => $vocabulary->machine_name] + $properties);
-			$entity->setThirdPartySetting('anachron', 'hierarchy', $hierarchy);
+			$entity->setThirdPartySetting('taxonomy', 'hierarchy', $hierarchy);
 			$vocabulary->vid = anachron_taxonomy_vid($entity);
 			field_attach_create_bundle('taxonomy_term', $vocabulary->machine_name);
 			return SAVED_NEW;
@@ -175,12 +175,12 @@ if (!function_exists('taxonomy_vocabulary_save')) {
 			foreach ($properties as $key => $value) {
 				$existing->set($key, $value);
 			}
-			$existing->setThirdPartySetting('anachron', 'hierarchy', $hierarchy);
+			$existing->setThirdPartySetting('taxonomy', 'hierarchy', $hierarchy);
 			return $existing->save();
 		}
 		$renamed = Vocabulary::create(['vid' => $new] + $properties);
-		$renamed->setThirdPartySetting('anachron', 'hierarchy', $hierarchy);
-		$renamed->setThirdPartySetting('anachron', 'vid', $vid);
+		$renamed->setThirdPartySetting('taxonomy', 'hierarchy', $hierarchy);
+		$renamed->setThirdPartySetting('taxonomy', 'vid', $vid);
 		$renamed->save();
 		$storage = \Drupal::entityTypeManager()->getStorage('taxonomy_term');
 		foreach ($storage->loadByProperties(['vid' => $old]) as $term) {

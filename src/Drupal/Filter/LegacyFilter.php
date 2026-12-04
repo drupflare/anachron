@@ -17,7 +17,7 @@ final class LegacyFilter extends FilterBase
 	 */
 	public function process($text, $langcode)
 	{
-		$name = (string) ($this->settings['d7_filter'] ?? '');
+		$name = (string) ($this->settings['d7_filter'] ?? substr($this->getPluginId(), 7));
 		$callback = filter_get_filters()[$name]['process callback'] ?? null;
 		if ($callback === null) {
 			return new FilterProcessResult($text);

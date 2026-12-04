@@ -1,0 +1,5 @@
+name: Filter info example
+description: Declares a Drupal 7 text filter through hook_filter_info.
+package: Example modules
+type: module
+core_version_requirement: ^10

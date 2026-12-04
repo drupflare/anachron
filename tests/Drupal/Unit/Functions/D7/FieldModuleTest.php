@@ -410,11 +410,8 @@ final class FieldModuleTest extends TestCase
 		$config
 			->expects($this->once())
 			->method('setThirdPartySetting')
-			->with('anachron_legacy', 'custom', 'x');
-		$config
-			->expects($this->once())
-			->method('unsetThirdPartySetting')
-			->with('anachron_legacy', 'gone');
+			->with('field', 'custom', 'x');
+		$config->expects($this->once())->method('unsetThirdPartySetting')->with('field', 'gone');
 		$config->expects($this->once())->method('save');
 		$this->wireInstances(['node.page.body' => $config]);
 
