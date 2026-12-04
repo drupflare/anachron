@@ -69,6 +69,7 @@ final class HookMenuRoutes extends RouteSubscriberBase
 		$pathParts = [];
 		$parameters = [];
 		$key = 0;
+		$segments = count(explode('/', $path));
 		foreach (explode('/', $path) as $item) {
 			if (!str_starts_with($item, '%')) {
 				$pathParts[] = $item;
@@ -134,6 +135,7 @@ final class HookMenuRoutes extends RouteSubscriberBase
 				),
 				default => new \ReflectionFunction($pageCallback),
 			};
+			$position = 0;
 			foreach (
 				array_slice(
 					$reflectedPageCallback->getParameters(),
@@ -143,7 +145,7 @@ final class HookMenuRoutes extends RouteSubscriberBase
 				)
 				as $arg
 			) {
-				$placeholder = "arg$key";
+				$placeholder = 'arg' . ($segments + $position++);
 				if ($arg->isOptional()) {
 					$default = $arg->getDefaultValue();
 					switch (gettype($default)) {
@@ -165,10 +167,12 @@ final class HookMenuRoutes extends RouteSubscriberBase
 							break 2;
 					}
 				}
-				$parameters[$placeholder] = ['converter' => PageArgumentsConverter::class];
-				$pathParts[] = '{' . $placeholder . '}';
+				// an access or title argument can already have added this part
+				if (!isset($parameters[$placeholder])) {
+					$parameters[$placeholder] = ['converter' => PageArgumentsConverter::class];
+					$pathParts[] = '{' . $placeholder . '}';
+				}
 				$pageArguments[] = '{' . $placeholder . '}';
-				++$key;
 			}
 		}
 

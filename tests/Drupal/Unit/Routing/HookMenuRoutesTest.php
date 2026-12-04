@@ -56,4 +56,27 @@ class HookMenuRoutesTest extends TestCase
 		);
 		self::assertEquals(['_access' => 'TRUE'], $route->getRequirements());
 	}
+
+	public function testAnOptionalPageParameterDoesNotRepeatAPlaceholderTheAccessArgumentsAdded(): void
+	{
+		require_once __DIR__ . '/fixtures/optional_arg_menu.php';
+		$moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+		$moduleHandler
+			->method('invokeAllWith')
+			->willReturnCallback(static function (string $hook, callable $callback): void {
+				if ($hook === 'menu') {
+					$callback('optional_arg_menu_menu', 'optional_arg_menu');
+				}
+			});
+		$sut = new HookMenuRoutes(
+			$moduleHandler,
+			new HookMenuRegistry($moduleHandler, new NullBackend('foo')),
+		);
+		$collection = new RouteCollection();
+
+		$sut->onAlterRoutes(new RouteBuildEvent($collection));
+
+		$route = array_values($collection->all())[0];
+		self::assertSame('/optional/switch/{arg2}', $route->getPath());
+	}
 }

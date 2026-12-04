@@ -32,6 +32,11 @@ final class MenuLinkDeriver extends DeriverBase implements ContainerDeriverInter
 				if (!in_array($definition['type'], [MENU_NORMAL_ITEM, MENU_SUGGESTED_ITEM])) {
 					continue;
 				}
+				// Drupal 7 showed no link for a path with a wildcard unless a to_arg function filled it
+				// in, and a Drupal 11 link to a route with a required parameter throws when it renders
+				if (str_contains($path, '%')) {
+					continue;
+				}
 				$menuLinkDefinition = [
 					'id' => $definition['route_name'],
 					'title' => $definition['title'] ?? '',

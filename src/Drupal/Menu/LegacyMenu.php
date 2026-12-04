@@ -324,7 +324,7 @@ final class LegacyMenu
 			self::menuCacheClear();
 			self::invokeHook($existing ? 'menu_link_update' : 'menu_link_insert', $item);
 		}
-		return $item['mlid'];
+		return (int) $item['mlid'];
 	}
 
 	/**
@@ -1277,8 +1277,15 @@ final class LegacyMenu
 			]
 			as $service
 		) {
-			if (\Drupal::hasService($service)) {
-				\Drupal::service($service)->clearCachedDefinitions();
+			if (!\Drupal::hasService($service)) {
+				continue;
+			}
+			$manager = \Drupal::service($service);
+			// the menu link manager has resetDefinitions() and no cached discovery to clear
+			if (method_exists($manager, 'clearCachedDefinitions')) {
+				$manager->clearCachedDefinitions();
+			} elseif (method_exists($manager, 'resetDefinitions')) {
+				$manager->resetDefinitions();
 			}
 		}
 		if (\Drupal::hasService('cache.menu')) {

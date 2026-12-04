@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Functions\D7;
 
 use Drupal;
 use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityTypeRepositoryInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\State\StateInterface;
@@ -37,6 +38,25 @@ require_once __DIR__ . '/../../../../../src/Drupal/functions/theme.php';
 
 final class MenuTest extends TestCase
 {
+	public function testMenuCacheClearResetsAManagerThatHasNoCachedDiscovery(): void
+	{
+		$manager = new class {
+			public int $resets = 0;
+
+			public function resetDefinitions(): void
+			{
+				$this->resets++;
+			}
+		};
+		$container = new ContainerBuilder();
+		$container->set('plugin.manager.menu.link', $manager);
+		Drupal::setContainer($container);
+
+		LegacyMenu::menuCacheClear();
+
+		$this->assertSame(1, $manager->resets);
+	}
+
 	/**
 	 * @var array<string, mixed>
 	 */
