@@ -24,6 +24,7 @@ use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 use Drupflare\Anachron\Drupal\Field\FieldTypePluginManager;
 use Drupflare\Anachron\Drupal\Filter\FilterPluginManager;
 use Drupflare\Anachron\Drupal\Form\FormBuilder;
+use Drupflare\Anachron\Drupal\Form\FormValidator;
 use Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders;
 use Drupflare\Anachron\Drupal\Language\GlobalLanguageSetter;
 use Drupflare\Anachron\Drupal\Menu\LocalActionManager;
@@ -197,6 +198,13 @@ class Provider extends ServiceProviderBase
 		$container->setDefinition(
 			FormBuilder::class,
 			(new ChildDefinition('form_builder'))->setDecoratedService('form_builder'),
+		);
+
+		$container->setDefinition(
+			FormValidator::class,
+			(new ChildDefinition('form_validator'))
+				->setClass(FormValidator::class)
+				->setDecoratedService('form_validator'),
 		);
 
 		$container->setDefinition(

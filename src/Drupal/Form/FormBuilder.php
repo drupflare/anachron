@@ -7,9 +7,29 @@ namespace Drupflare\Anachron\Drupal\Form;
 use Drupal\Core\Form\FormBuilder as CoreFormBuilder;
 use Drupal\Core\Form\FormStateInterface;
 use Drupflare\Anachron\Drupal\Form\ArrayAccessFormState;
+use Drupflare\Anachron\Drupal\Render\LegacyElements;
 
 class FormBuilder extends CoreFormBuilder
 {
+	/**
+	 * Builds an element after dropping the scalar children Drupal 7 skipped.
+	 *
+	 * @param string $form_id
+	 *   The form ID.
+	 * @param array<int|string, mixed> $element
+	 *   The element.
+	 * @param FormStateInterface $form_state
+	 *   The form state.
+	 * @return array<int|string, mixed>
+	 */
+	public function doBuildForm($form_id, &$element, FormStateInterface &$form_state)
+	{
+		if (is_array($element)) {
+			LegacyElements::dropScalarChildren($element);
+		}
+		return parent::doBuildForm($form_id, $element, $form_state);
+	}
+
 	/**
 	 * @param FormStateInterface|mixed[] $form_state
 	 * @param-out FormStateInterface $form_state

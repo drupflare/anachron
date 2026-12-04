@@ -22,6 +22,21 @@ final class LegacyRendererTest extends IntegrationTestCase
 		self::assertInstanceOf(LegacyRenderer::class, \Drupal::service('renderer'));
 	}
 
+	public function testAScalarChildIsSkippedAsDrupalSevenSkippedIt(): void
+	{
+		$build = [
+			'shown' => ['#markup' => 'kept'],
+			'hidden' => false,
+			'also_hidden' => 'text',
+			'#weight' => 3,
+		];
+
+		$html = (string) \Drupal::service('renderer')->renderInIsolation($build);
+
+		self::assertStringContainsString('kept', $html);
+		self::assertStringNotContainsString('text', $html);
+	}
+
 	public function testAProceduralPreRenderOfADeliveredModuleRuns(): void
 	{
 		$build = ['#pre_render' => ['element_info_example_pre_render']];

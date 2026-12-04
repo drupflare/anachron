@@ -41,9 +41,9 @@ function drupal_get_form(string $form_id, mixed ...$args): array
 /**
  * @param mixed[] $element
  */
-function form_error(array &$element, string $message = ''): void
+function form_error(array &$element, string|\Stringable $message = ''): void
 {
-	form_set_error(implode('][', (array) $element['#parents']), $message);
+	form_set_error(implode('][', (array) $element['#parents']), (string) $message);
 }
 
 function form_load_include(
@@ -61,7 +61,7 @@ function form_load_include(
  */
 function form_set_error(
 	?string $name = null,
-	string $message = '',
+	string|\Stringable $message = '',
 	?array $limit_validation_errors = null,
 ): array {
 	// @todo Find a way to get form state to this really works.
@@ -86,7 +86,7 @@ function form_set_error(
 			}
 		}
 		if ($record) {
-			$form[$name] = $message;
+			$form[$name] = (string) $message;
 		}
 	}
 	return $form;

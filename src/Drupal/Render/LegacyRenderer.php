@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Drupal\Render;
 
+use Drupal\Component\Render\MarkupInterface;
+use Drupal\Core\Render\RenderContext;
 use Drupal\Core\Render\Renderer;
 
 /**
@@ -38,6 +40,20 @@ class LegacyRenderer extends Renderer
 			return $callable(...array_values($args));
 		}
 		return parent::doCallback($callback_type, $callback, $args);
+	}
+
+	/**
+	 * Renders an element after dropping the scalar children Drupal 7 skipped.
+	 *
+	 * @param array<int|string, mixed> $elements
+	 *   The element.
+	 * @param RenderContext $context
+	 *   The render context.
+	 */
+	protected function doRender(array &$elements, RenderContext $context): string|MarkupInterface
+	{
+		LegacyElements::dropScalarChildren($elements);
+		return parent::doRender($elements, $context);
 	}
 
 	/**
