@@ -106,6 +106,29 @@
 	</rule>
 
 	<!--
+		The ported Drupal 7 functions keep Drupal 7's own calls: t() receives the string a caller
+		built, and an exception message goes through t() where Drupal 7 did it. Rewording either
+		would change what a Drupal 7 caller gets back, so these two checks are off for that tree.
+	-->
+	<rule ref="Drupal.Semantics.FunctionT.NotLiteralString">
+		<exclude-pattern>src/Drupal/functions/d7/*</exclude-pattern>
+	</rule>
+	<rule ref="DrupalPractice.General.ExceptionT.ExceptionT">
+		<exclude-pattern>src/Drupal/functions/d7/*</exclude-pattern>
+	</rule>
+
+	<!--
+		The tests call theme_*() functions directly because they test those functions, and one
+		test feeds a literal form error message to a stub.
+	-->
+	<rule ref="DrupalPractice.FunctionCalls.Theme.ThemeFunctionDirect">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="DrupalPractice.FunctionCalls.FormErrorT.ErrorMessage">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+
+	<!--
 		Layout is not phpcs's job here. The house style is tabs rendered 4 wide at a 100-character
 		line (.editorconfig, .prettierrc) and @prettier/plugin-php enforces it. The Drupal standard
 		hard-codes two spaces and its own brace placement, so the two cannot both be right and
