@@ -84,11 +84,14 @@ final class LegacyInfoConverter
 	 *   The parsed `.info` array.
 	 * @param string $type
 	 *   One of `module`, `theme` or `profile`.
+	 * @param array<string, string> $aliases
+	 *   Drupal 7 machine names mapped to the names their renamed modules take, as
+	 *   ModuleAliases::TABLE. Empty unless the rename is on.
 	 *
 	 * @return array{info: array<string, mixed>, dropped: list<string>}
 	 *   The `.info.yml` content and the keys and dependencies the conversion removed.
 	 */
-	public static function convert(array $info, string $type): array
+	public static function convert(array $info, string $type, array $aliases = []): array
 	{
 		$dropped = [];
 		$out = ['type' => $type];
@@ -107,6 +110,7 @@ final class LegacyInfoConverter
 					continue;
 				}
 				$name = self::RENAMED[$name] ?? $name;
+				$name = $aliases[$name] ?? $name;
 				if (!in_array($name, $dependencies, true)) {
 					$dependencies[] = $name;
 				}

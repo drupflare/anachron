@@ -9,6 +9,7 @@ use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ModuleHandler;
+use Drupal\Core\Hook\ImplementationList;
 use Drupflare\Anachron\Drupal\Menu\LegacyLocalTasksAlter;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 
@@ -34,6 +35,67 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		'taxonomy_vocabulary',
 		'file',
 	];
+
+	/**
+	 * Implementation lists with the kept Drupal 7 functions of aliased modules added, by hook.
+	 *
+	 * @var array<string, ImplementationList>
+	 */
+	private array $aliasLists = [];
+
+	/**
+	 * True while module files are being included, so a file that invokes a hook cannot re-enter.
+	 */
+	private bool $includingModuleFiles = false;
+
+	/**
+	 * Clears the implementation cache, including the alias lists.
+	 */
+	public function resetImplementations()
+	{
+		$this->aliasLists = [];
+		parent::resetImplementations();
+	}
+
+	/**
+	 * Adds the kept Drupal 7 implementations of aliased modules to a hook's implementation list.
+	 *
+	 * A module in ModuleAliases::TABLE has its colliding functions renamed, so core finds those.
+	 * Its other implementations keep the Drupal 7 name, and core does not look for that name.
+	 *
+	 * @param string $hook
+	 *   The hook name.
+	 */
+	protected function getHookImplementationList(string $hook): ImplementationList
+	{
+		if (!isset($this->hookImplementationLists[$hook])) {
+			$this->includeModuleFiles();
+		}
+		if (!ModuleAliases::enabled()) {
+			return parent::getHookImplementationList($hook);
+		}
+		if (isset($this->aliasLists[$hook])) {
+			return $this->aliasLists[$hook];
+		}
+		$list = parent::getHookImplementationList($hook);
+		$listeners = $list->listeners;
+		$modules = $list->modules;
+		foreach (ModuleAliases::TABLE as $legacy => $module) {
+			if (!$this->moduleExists($module) || in_array($module, $modules, true)) {
+				continue;
+			}
+			$function = ModuleAliases::keptImplementation(
+				$legacy,
+				$hook,
+				$this->root . '/' . $this->getModule($module)->getPath(),
+			);
+			if ($function !== null) {
+				$listeners[] = $function;
+				$modules[] = $module;
+			}
+		}
+		return $this->aliasLists[$hook] = new ImplementationList($listeners, $modules);
+	}
 
 	/**
 	 * Alters data, giving legacy local task implementations the Drupal 7 arguments.
@@ -162,6 +224,28 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			);
 		}
 		return AccessResult::neutral();
+	}
+
+	/**
+	 * Includes the `.module` file of every enabled module that has not been included yet.
+	 *
+	 * Core includes these in loadAll() at boot. A module delivered later in the same request is
+	 * not included, and core resolves its hook functions by name, which then do not exist. Only
+	 * the `.module` file is included here; `loadInclude()` guards against including it twice.
+	 */
+	private function includeModuleFiles(): void
+	{
+		if ($this->includingModuleFiles) {
+			return;
+		}
+		$this->includingModuleFiles = true;
+		try {
+			foreach (array_keys($this->moduleList) as $module) {
+				$this->loadInclude($module, 'module');
+			}
+		} finally {
+			$this->includingModuleFiles = false;
+		}
 	}
 
 	private function isLoadHookWithoutDrupalSeven(string $hook): bool

@@ -5,27 +5,67 @@
  * Copies a Drupal 7 tree and writes an `.info.yml` beside every `.info` file that has none.
  *
  * Usage: php convert-info.php <source directory> <output directory>
+ *     [--rename-core-collisions --collisions=<module>=<collisions.tsv> ...]
  *
  * The source is only read. The output directory must not exist or must be empty. The `.info` files
  * stay, because the layer reads their `files[]` lists. A JSON report goes to standard output: the
  * extensions converted with their type and dependencies, and what each conversion dropped.
+ *
+ * With the rename flag, a module whose machine name is also a Drupal 11 core module (the names in
+ * ModuleAliases::TABLE) is copied to a directory and file set under its alias, and the functions
+ * that collide with core, listed as `function` rows of that module's collisions file, are renamed in
+ * every runtime file of the output. A module whose directory is shared with another aliased module
+ * is not moved, and its names are left out, so no call is renamed to a function that stays unrenamed.
  */
 
 declare(strict_types=1);
 
+use Drupflare\Anachron\Drupal\Extension\CollisionIngest;
 use Drupflare\Anachron\Drupal\Extension\HookInfoRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyInfoConverter;
+use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
 
 require_once dirname(__DIR__) . '/src/Drupal/Extension/HookInfoRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyInfoConverter.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/ModuleAliases.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/CollisionIngest.php';
+require_once dirname(__DIR__) . '/src/Php/CollisionRenamer.php';
 require_once dirname(__DIR__) . '/src/Drupal/functions/common.php';
 
-$from = isset($argv[1]) ? realpath($argv[1]) : false;
-$to = $argv[2] ?? null;
+$options = array_values(
+	array_filter(
+		array_slice($argv, 1),
+		static fn(string $arg): bool => str_starts_with($arg, '--'),
+	),
+);
+$args = array_values(array_diff(array_slice($argv, 1), $options));
+$from = isset($args[0]) ? realpath($args[0]) : false;
+$to = $args[1] ?? null;
+$renameCollisions = in_array('--rename-core-collisions', $options, true);
+$collisionFiles = [];
+foreach ($options as $option) {
+	if (preg_match('/^--collisions=([a-z_]+)=(.+)$/', $option, $match)) {
+		$collisionFiles[$match[1]] = $match[2];
+	}
+}
+$usage =
+	'usage: php convert-info.php <source directory> <output directory> ' .
+	"[--rename-core-collisions --collisions=<module>=<collisions.tsv> ...]\n";
 if ($from === false || !is_dir($from) || $to === null) {
-	fwrite(STDERR, "usage: php convert-info.php <source directory> <output directory>\n");
+	fwrite(STDERR, $usage);
 	exit(2);
 }
+if ($renameCollisions && $collisionFiles === []) {
+	fwrite(STDERR, $usage);
+	exit(2);
+}
+foreach ($collisionFiles as $file) {
+	if (!is_file($file)) {
+		fwrite(STDERR, "no collisions file: $file\n");
+		exit(2);
+	}
+}
+$aliases = $renameCollisions ? ModuleAliases::TABLE : [];
 if (is_dir($to) && (scandir($to) ?: []) !== ['.', '..']) {
 	fwrite(STDERR, "the output directory is not empty: $to\n");
 	exit(2);
@@ -50,12 +90,69 @@ foreach ($files as $relative) {
 	$byDir[dirname($relative)][] = basename($relative);
 }
 
+$moduleDirs = [];
+foreach ($files as $relative) {
+	if (str_ends_with($relative, '.info') && isset($aliases[basename($relative, '.info')])) {
+		$moduleDirs[dirname($relative)][] = basename($relative, '.info');
+	}
+}
+$movedTo = [];
+$aliasDirs = [];
+$collisionSkipped = [];
+foreach ($moduleDirs as $dir => $legacyNames) {
+	if ($dir === '.' || count($legacyNames) > 1) {
+		$collisionSkipped[] = [
+			'path' => $dir,
+			'modules' => $legacyNames,
+			'reason' =>
+				$dir === '.'
+					? 'module at the source root'
+					: 'two aliased modules share a directory',
+		];
+		continue;
+	}
+	$legacy = $legacyNames[0];
+	$alias = $aliases[$legacy];
+	$newDir = dirname($dir) === '.' ? $alias : dirname($dir) . '/' . $alias;
+	$aliasDirs[$newDir] = ['legacy' => $legacy, 'alias' => $alias];
+	foreach ($files as $relative) {
+		if (!str_starts_with($relative, "$dir/")) {
+			continue;
+		}
+		$rest = substr($relative, strlen($dir) + 1);
+		$entry = in_array(
+			pathinfo($rest, PATHINFO_EXTENSION),
+			['info', 'module', 'install', 'theme', 'profile'],
+			true,
+		);
+		if (!str_contains($rest, '/') && $entry && str_starts_with($rest, "$legacy.")) {
+			$rest = $alias . substr($rest, strlen($legacy));
+		}
+		$movedTo[$relative] = "$newDir/$rest";
+	}
+}
+
+$names = [];
+foreach ($aliasDirs as $alias) {
+	$tsv = $collisionFiles[$alias['legacy']] ?? null;
+	if ($tsv === null) {
+		continue;
+	}
+	foreach (array_slice(file($tsv, FILE_IGNORE_NEW_LINES) ?: [], 1) as $line) {
+		[$kind, $name] = array_pad(explode("\t", $line), 2, '');
+		if ($kind === 'function' && $name !== '') {
+			$names[] = $name;
+		}
+	}
+}
+$names = array_values(array_unique($names));
+
 $converted = [];
 $hookInfo = new HookInfoRewriter();
 $hookInfoWrapped = [];
 $phpExtensions = ['module', 'inc', 'install', 'profile', 'theme'];
 foreach ($files as $relative) {
-	$target = $to . '/' . $relative;
+	$target = $to . '/' . ($movedTo[$relative] ?? $relative);
 	if (!is_dir(dirname($target))) {
 		mkdir(dirname($target), 0777, true);
 	}
@@ -82,7 +179,7 @@ foreach ($files as $relative) {
 		array_filter($byDir[$dir], static fn(string $f): bool => str_starts_with($f, "$name.")),
 	);
 	$type = LegacyInfoConverter::kind($info, array_values($extensions));
-	$result = LegacyInfoConverter::convert($info, $type);
+	$result = LegacyInfoConverter::convert($info, $type, $aliases);
 	if ($type === 'theme' && !in_array("$name.theme", $byDir[$dir], true)) {
 		if (in_array('template.php', $byDir[$dir], true)) {
 			copy($from . '/' . $dir . '/template.php', $to . '/' . $dir . "/$name.theme");
@@ -98,8 +195,26 @@ foreach ($files as $relative) {
 	];
 }
 
+$coreCollisions = [];
+foreach ($aliasDirs as $newDir => $alias) {
+	$report = CollisionIngest::apply($to . '/' . $newDir, $names);
+	$coreCollisions[] = [
+		'module' => $alias['alias'],
+		'from' => $alias['legacy'],
+		'path' => $newDir,
+		'renamed' => $report['renamed'],
+		'refused' => $report['refused'],
+	];
+}
+
 echo json_encode(
-	['files' => count($files), 'hookInfoWrapped' => $hookInfoWrapped, 'converted' => $converted],
+	[
+		'files' => count($files),
+		'hookInfoWrapped' => $hookInfoWrapped,
+		'converted' => $converted,
+		'coreCollisions' => $coreCollisions,
+		'coreCollisionSkipped' => $collisionSkipped,
+	],
 	JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,
 ),
 	"\n";

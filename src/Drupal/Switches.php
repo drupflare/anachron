@@ -19,6 +19,8 @@ final class Switches
 
 	public const LEGACY_FIELD_ACCESS = 'anachron_legacy_field_access';
 
+	public const RENAME_CORE_COLLISIONS = 'anachron_rename_core_collisions';
+
 	/**
 	 * Tells whether a switch is on.
 	 *

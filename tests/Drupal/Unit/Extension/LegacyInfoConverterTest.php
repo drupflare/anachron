@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Extension;
 
 use Drupal\Component\Serialization\Yaml;
 use Drupflare\Anachron\Drupal\Extension\LegacyInfoConverter;
+use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
 use PHPUnit\Framework\TestCase;
 
 final class LegacyInfoConverterTest extends TestCase
@@ -30,6 +31,20 @@ final class LegacyInfoConverterTest extends TestCase
 			'module',
 		);
 		self::assertSame(['views', 'block', 'ctools'], $result['info']['dependencies']);
+	}
+
+	public function testADependencyOnAnAliasedModuleMapsToItsAliasWhenTheAliasesAreGiven(): void
+	{
+		$info = ['name' => 'x', 'dependencies' => ['views', 'list', 'media']];
+		self::assertSame(
+			['views', 'options', 'media'],
+			LegacyInfoConverter::convert($info, 'module')['info']['dependencies'],
+		);
+		$converted = LegacyInfoConverter::convert($info, 'module', ModuleAliases::TABLE)['info'];
+		self::assertSame(
+			['anachron_views', 'options', 'anachron_media'],
+			$converted['dependencies'],
+		);
 	}
 
 	public function testRenamedCoreModulesAreMappedAndRemovedOnesAreDroppedAndReported(): void
@@ -137,5 +152,92 @@ final class LegacyInfoConverterTest extends TestCase
 			file_get_contents("$base/in/m/m.info"),
 		);
 		self::assertFileDoesNotExist("$base/in/m/m.info.yml");
+	}
+
+	public function testTheRenameFlagMovesAnAliasedModuleAndRenamesItsCollidingFunctions(): void
+	{
+		$base = sys_get_temp_dir() . '/anachron-convert-alias-' . bin2hex(random_bytes(4));
+		mkdir("$base/in/views", 0777, true);
+		file_put_contents(
+			"$base/in/views/views.info",
+			"name = Views\ncore = 7.x\nfiles[] = views.inc\n",
+		);
+		file_put_contents(
+			"$base/in/views/views.module",
+			"<?php\nfunction views_theme() {}\nviews_theme();\n",
+		);
+		file_put_contents("$base/in/views/views.inc", "<?php\n");
+		file_put_contents(
+			"$base/collisions.tsv",
+			"kind\tname\tlocation\nfunction\tviews_theme\tviews.module:2\n",
+		);
+
+		$bin = dirname(__DIR__, 4) . '/bin/convert-info.php';
+		exec(
+			escapeshellarg(PHP_BINARY) .
+				' ' .
+				escapeshellarg($bin) .
+				' ' .
+				escapeshellarg("$base/in") .
+				' ' .
+				escapeshellarg("$base/out") .
+				' --rename-core-collisions --collisions=' .
+				escapeshellarg("views=$base/collisions.tsv"),
+			$output,
+			$status,
+		);
+		$report = json_decode(implode("\n", $output), true);
+
+		self::assertSame(0, $status);
+		self::assertSame('anachron_views', $report['coreCollisions'][0]['module']);
+		self::assertSame([], $report['coreCollisionSkipped']);
+		self::assertFileDoesNotExist("$base/out/views");
+		self::assertSame(
+			"<?php\nfunction anachron_views_theme() {}\nanachron_views_theme();\n",
+			file_get_contents("$base/out/anachron_views/anachron_views.module"),
+		);
+		self::assertFileExists("$base/out/anachron_views/anachron_views.info");
+		self::assertFileExists("$base/out/anachron_views/views.inc");
+		self::assertFileExists("$base/out/anachron_views/anachron_views.info.yml");
+	}
+
+	public function testTwoAliasedModulesInOneDirectoryAreNotMovedAndTheirNamesAreLeftOut(): void
+	{
+		$base = sys_get_temp_dir() . '/anachron-convert-shared-' . bin2hex(random_bytes(4));
+		mkdir("$base/in/views", 0777, true);
+		file_put_contents("$base/in/views/views.info", "name = Views\ncore = 7.x\n");
+		file_put_contents("$base/in/views/views_ui.info", "name = Views UI\ncore = 7.x\n");
+		file_put_contents("$base/in/views/views.module", "<?php\nfunction views_theme() {}\n");
+		file_put_contents(
+			"$base/collisions.tsv",
+			"kind\tname\tlocation\nfunction\tviews_theme\tviews.module:2\n",
+		);
+
+		$bin = dirname(__DIR__, 4) . '/bin/convert-info.php';
+		exec(
+			escapeshellarg(PHP_BINARY) .
+				' ' .
+				escapeshellarg($bin) .
+				' ' .
+				escapeshellarg("$base/in") .
+				' ' .
+				escapeshellarg("$base/out") .
+				' --rename-core-collisions --collisions=' .
+				escapeshellarg("views=$base/collisions.tsv"),
+			$output,
+			$status,
+		);
+		$report = json_decode(implode("\n", $output), true);
+
+		self::assertSame(0, $status);
+		self::assertSame([], $report['coreCollisions']);
+		self::assertSame(
+			'two aliased modules share a directory',
+			$report['coreCollisionSkipped'][0]['reason'],
+		);
+		self::assertSame(
+			"<?php\nfunction views_theme() {}\n",
+			file_get_contents("$base/out/views/views.module"),
+		);
 	}
 }
