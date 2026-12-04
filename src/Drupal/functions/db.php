@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
-use Drupal\Core\Database\SupportsTemporaryTablesInterface;
 use Drupflare\Anachron\Drupal\DB;
+use Drupflare\Anachron\Drupal\Role\RoleTables;
+use Drupflare\Anachron\Drupal\Role\RoleTableSelect;
+use Drupflare\Anachron\Drupal\Role\RoleTableSql;
+use Drupflare\Anachron\Drupal\Role\RoleTableWrite;
 
 /**
  * @file
@@ -17,6 +20,9 @@ use Drupflare\Anachron\Drupal\DB;
 function db_query(string $query, array $args = [], array $options = [])
 {
 	[$query, $args] = DB::expandArrays($query, $args);
+	if (RoleTableSql::mentions($query)) {
+		return RoleTableSql::run($query, $args);
+	}
 	return DB::raw(
 		$query,
 		$options,
@@ -32,6 +38,9 @@ function db_query_range(
 	array $options = [],
 ) {
 	[$query, $args] = DB::expandArrays($query, $args);
+	if (RoleTableSql::mentions($query)) {
+		return RoleTableSql::run($query, $args, [(int) $from, (int) $count]);
+	}
 	return DB::raw(
 		$query,
 		$options,
@@ -48,44 +57,59 @@ function db_query_range(
 function db_query_temporary($query, array $args = [], array $options = [])
 {
 	$connection = DB::get($options);
-	if ($connection instanceof SupportsTemporaryTablesInterface) {
-		return $connection->queryTemporary($query, $args, $options);
-	}
-	throw new \RuntimeException('Driver does not support temporary queries');
+	return DB::temporary($connection, $query, $args, $options);
 }
 
 function db_insert(string $table, array $options = [])
 {
+	if (RoleTables::handles($table)) {
+		return new RoleTableWrite($table, 'insert');
+	}
 	$connection = DB::forTable($table, $options);
 	return DB::writing($table, $connection->insert($table, $options), $connection);
 }
 
 function db_merge(string $table, array $options = [])
 {
+	if (RoleTables::handles($table)) {
+		return new RoleTableWrite($table, 'merge');
+	}
 	$connection = DB::forTable($table, $options);
 	return DB::writing($table, $connection->merge($table, $options), $connection);
 }
 
 function db_update(string $table, array $options = [])
 {
+	if (RoleTables::handles($table)) {
+		return new RoleTableWrite($table, 'update');
+	}
 	$connection = DB::forTable($table, $options);
 	return DB::writing($table, $connection->update($table, $options), $connection);
 }
 
 function db_delete(string $table, array $options = [])
 {
+	if (RoleTables::handles($table)) {
+		return new RoleTableWrite($table, 'delete');
+	}
 	$connection = DB::forTable($table, $options);
 	return DB::writing($table, $connection->delete($table, $options), $connection);
 }
 
 function db_truncate(string $table, array $options = [])
 {
+	if (RoleTables::handles($table)) {
+		return new RoleTableWrite($table, 'truncate');
+	}
 	$connection = DB::forTable($table, $options);
 	return DB::writing($table, $connection->truncate($table, $options), $connection);
 }
 
 function db_select(string $table, ?string $alias = null, array $options = [])
 {
+	if (RoleTables::handles($table)) {
+		return new RoleTableSelect($table);
+	}
 	$select = DB::forTable($table, $options)->select($table, $alias, $options);
 	return DB::reading($table, $select);
 }

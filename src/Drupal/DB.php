@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Drupal;
 
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Database as CoreDb;
+use Drupal\Core\Database\SupportsTemporaryTablesInterface;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\Cache\LegacyTables;
 use Drupflare\Anachron\Drupal\Cache\QueryTables;
@@ -20,6 +21,32 @@ final class DB
 		$target = $options['target'] ?? 'default';
 		unset($options['target']);
 		return CoreDb::getConnection($target);
+	}
+
+	/**
+	 * Runs a query into a temporary table and returns the table name, as Drupal 7 did.
+	 *
+	 * A driver without temporary tables gets a normal table with a random name, dropped when the
+	 * request ends.
+	 *
+	 * @param array<string, mixed> $args
+	 * @param array<string, mixed> $options
+	 */
+	public static function temporary(
+		Connection $connection,
+		string $query,
+		array $args,
+		array $options,
+	): string {
+		[$query, $args] = self::expandArrays($query, $args);
+		if ($connection instanceof SupportsTemporaryTablesInterface) {
+			return $connection->queryTemporary($query, $args, $options);
+		}
+		$name = 'db_temporary_' . bin2hex(random_bytes(12));
+		$connection->query('CREATE TABLE {' . $name . '} AS ' . $query, $args, $options);
+		$schema = $connection->schema();
+		register_shutdown_function(static fn() => $schema->dropTable($name));
+		return $name;
 	}
 
 	/**
