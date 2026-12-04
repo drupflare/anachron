@@ -11,6 +11,7 @@ use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\File\Exception\InvalidStreamWrapperException;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\node\NodeInterface;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes;
 
 if (!function_exists('drupal_strlen')) {
 	/**
@@ -503,8 +504,10 @@ if (!function_exists('node_access')) {
 	 * Checks node access for an operation, as Drupal 7's node_access() did.
 	 *
 	 * Fails closed: a missing node, an unsupported operation, an unresolvable account or a node
-	 * type string with any operation other than "create" returns false. Access is decided by the
-	 * node entity access handler, not by Drupal 7's hook_node_access() and node_access table.
+	 * type string with any operation other than "create" returns false. For a node, the order is
+	 * Drupal 7's: bypass grants, a missing "access content" denies, any hook_node_access() deny
+	 * refuses, any allow grants, and otherwise the node_access grants decide through the entity
+	 * access handler.
 	 *
 	 * @param string $op
 	 *   The operation: "view", "update", "delete" or "create".
@@ -536,7 +539,36 @@ if (!function_exists('node_access')) {
 		}
 
 		if ($node instanceof NodeInterface) {
-			return $node->access($op, $account);
+			if ($account->hasPermission('bypass node access')) {
+				return true;
+			}
+			if (!$account->hasPermission('access content')) {
+				return false;
+			}
+			$hooks = \Drupal::moduleHandler()->invokeAll('node_access', [$node, $op, $account]);
+			foreach ($hooks as $result) {
+				if ($result->isForbidden()) {
+					return false;
+				}
+			}
+			foreach ($hooks as $result) {
+				if ($result->isAllowed()) {
+					return true;
+				}
+			}
+			// the entity handler's rule; $node->access() would run the hooks again
+			if (
+				$op === 'view' &&
+				!$node->isPublished() &&
+				$account->isAuthenticated() &&
+				$account->hasPermission('view own unpublished content') &&
+				$account->id() == $node->getOwnerId()
+			) {
+				return true;
+			}
+			return \Drupal::service('node.grant_storage')
+				->access($node, $op, $account)
+				->isAllowed();
 		}
 		if (is_string($node) && $op === 'create') {
 			return \Drupal::entityTypeManager()
@@ -556,11 +588,20 @@ if (!function_exists('entity_label')) {
 	 * @param mixed $entity
 	 *   The entity.
 	 *
-	 * @return string|false
+	 * @return mixed
 	 *   The label, or false when the value is not an entity or has no label.
 	 */
 	function entity_label($entity_type, $entity)
 	{
+		$declared = LegacyEntityTypes::find((string) $entity_type);
+		if ($declared !== []) {
+			$callback = $declared['label callback'] ?? null;
+			if (is_string($callback) && function_exists($callback)) {
+				return $callback($entity, $entity_type);
+			}
+			$key = $declared['entity keys']['label'] ?? '';
+			return $key !== '' && isset($entity->$key) ? $entity->$key : false;
+		}
 		if (!($entity instanceof EntityInterface)) {
 			return false;
 		}
@@ -601,7 +642,7 @@ if (!function_exists('file_load')) {
 	 */
 	function file_load($fid)
 	{
-		$files = entity_load('file', [$fid]);
+		$files = file_load_multiple([$fid]);
 		return reset($files);
 	}
 }

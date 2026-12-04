@@ -1,0 +1,307 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupflare\Anachron\Tests\Drupal\Unit\Functions\D7;
+
+use Drupal;
+use Drupal\Core\State\StateInterface;
+use Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders;
+use Drupflare\Anachron\Drupal\Render\LegacyPageState;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+
+final class FormTest extends TestCase
+{
+	/**
+	 * @var array<string, mixed>
+	 */
+	private array $server = [];
+
+	private ?Request $request = null;
+
+	protected function setUp(): void
+	{
+		$this->server = $_SERVER;
+		$this->container([]);
+		LegacyResponseHeaders::reset();
+		LegacyPageState::reset();
+		drupal_save_session(true);
+		unset($GLOBALS['theme'], $GLOBALS['theme_key']);
+	}
+
+	protected function tearDown(): void
+	{
+		$_SERVER = $this->server;
+		LegacyResponseHeaders::reset();
+		LegacyPageState::reset();
+		drupal_save_session(true);
+		drupal_page_is_cacheable(true);
+		unset(
+			$GLOBALS['timers'],
+			$_GET['order'],
+			$_GET['sort'],
+			$_GET['q'],
+			$_GET['page'],
+			$_POST['form_build_id'],
+		);
+		Drupal::unsetContainer();
+		parent::tearDown();
+	}
+
+	/**
+	 * @param array<string, object> $services
+	 */
+	private function container(array $services): void
+	{
+		$this->request ??= Request::create('/');
+		$requestStack = new RequestStack();
+		$requestStack->push($this->request);
+		$services += [
+			'request_stack' => $requestStack,
+			'state' => new class {
+				public function get($name, $default = null)
+				{
+					return $default;
+				}
+			},
+			'config.factory' => new class {
+				public function get($name)
+				{
+					return new class {
+						public function get($key)
+						{
+							return null;
+						}
+					};
+				}
+			},
+		];
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('has')->willReturnCallback(fn($id) => array_key_exists($id, $services));
+		$container->method('get')->willReturnCallback(fn($id) => $services[$id] ?? null);
+		Drupal::setContainer($container);
+	}
+
+	/**
+	 * @param array<string, object> $services
+	 */
+	private function useServicesKeyed(array $services): void
+	{
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('has')->willReturnCallback(fn($id) => array_key_exists($id, $services));
+		$container->method('get')->willReturnCallback(fn($id) => $services[$id]);
+		\Drupal::setContainer($container);
+	}
+
+	/**
+	 * Registers form builder, validator and submitter services that log their calls to $log.
+	 */
+	private function formProcessingContainer(object $log, bool $validation_error = false): void
+	{
+		$builder = new class ($log) {
+			public function __construct(private object $log) {}
+
+			public function buildForm($form_object, &$form_state)
+			{
+				$this->log->calls[] = 'build';
+				$form_state->setSubmitted();
+				if ($this->log->cache) {
+					$form_state->setFormState(['cache' => true]);
+				}
+				return ['#built' => true, '#build_id' => 'build-1'];
+			}
+		};
+		$cache = new class ($log) {
+			public function __construct(private object $log) {}
+
+			public function deleteCache($form_build_id)
+			{
+				$this->log->calls[] = 'delete:' . $form_build_id;
+			}
+		};
+		$validator = new class ($log, $validation_error) {
+			public function __construct(private object $log, private bool $error) {}
+
+			public function validateForm($form_id, &$form, &$form_state)
+			{
+				$this->log->calls[] = 'validate';
+				if ($this->error) {
+					$form_state->setErrorByName('title', 'Required');
+				}
+			}
+		};
+		$submitter = new class ($log) {
+			public function __construct(private object $log) {}
+
+			public function doSubmitForm(&$form, &$form_state)
+			{
+				$this->log->calls[] = 'submit';
+			}
+		};
+		$resolver = new class {
+			public function getInstanceFromDefinition($class)
+			{
+				return new class {
+					public function setFormId($id) {}
+				};
+			}
+		};
+		$this->container([
+			'form_builder' => $builder,
+			'form_validator' => $validator,
+			'form_submitter' => $submitter,
+			'form_cache' => $cache,
+			'class_resolver' => $resolver,
+		]);
+	}
+
+	private function formLog(): object
+	{
+		return new class {
+			public array $calls = [];
+
+			public bool $cache = false;
+		};
+	}
+
+	public function testFormStateDefaultsMatchTheDrupal7Array(): void
+	{
+		$defaults = form_state_defaults();
+
+		$this->assertSame('post', $defaults['method']);
+		$this->assertSame(['args' => [], 'files' => []], $defaults['build_info']);
+		$this->assertFalse($defaults['submitted']);
+		$this->assertFalse($defaults['cache']);
+	}
+
+	public function testDrupalRetrieveFormCallsTheConstructorWithArgs(): void
+	{
+		$form_state = ['build_info' => ['args' => ['hello'], 'files' => ['menu' => 'x']]];
+		$form_id = __NAMESPACE__ . '\form_test_anachron_test_form_ctor';
+		$form = drupal_retrieve_form($form_id, $form_state);
+		self::assertSame(['#arg' => 'hello'], $form);
+		self::assertSame($form_id, $form_state['build_info']['form_id']);
+	}
+
+	public function testDrupalProcessFormBuildsValidatesAndSubmitsSubmittedInput(): void
+	{
+		$log = $this->formLog();
+		$this->formProcessingContainer($log);
+		$form = [];
+		$form_state = ['method' => 'post', 'process_input' => true, 'no_redirect' => true];
+		drupal_process_form('anachron_form', $form, $form_state);
+		self::assertSame(['build', 'validate', 'submit'], $log->calls);
+		self::assertSame(['#built' => true, '#build_id' => 'build-1'], $form);
+		self::assertTrue($form_state['submitted']);
+		self::assertTrue($form_state['executed']);
+		self::assertSame([], $form_state['values']);
+	}
+
+	public function testDrupalProcessFormDeletesTheCachedFormAfterSubmit(): void
+	{
+		$log = $this->formLog();
+		$log->cache = true;
+		$this->formProcessingContainer($log);
+		$form = [];
+		$form_state = ['method' => 'post', 'process_input' => true, 'no_redirect' => true];
+		drupal_process_form('anachron_form', $form, $form_state);
+		self::assertSame(['build', 'validate', 'submit', 'delete:build-1'], $log->calls);
+	}
+
+	public function testDrupalProcessFormDoesNotSubmitAfterAValidationError(): void
+	{
+		$log = $this->formLog();
+		$this->formProcessingContainer($log, true);
+		$form = [];
+		$form_state = ['method' => 'post', 'process_input' => true, 'no_redirect' => true];
+		drupal_process_form('anachron_form', $form, $form_state);
+		self::assertSame(['build', 'validate'], $log->calls);
+		self::assertFalse($form_state['executed']);
+	}
+
+	public function testDrupalProcessFormOnlyBuildsAFormWithoutInput(): void
+	{
+		$log = $this->formLog();
+		$this->formProcessingContainer($log);
+		$form = [];
+		$form_state = ['method' => 'get', 'process_input' => false, 'no_redirect' => true];
+		drupal_process_form('anachron_form', $form, $form_state);
+		self::assertSame(['build'], $log->calls);
+		self::assertSame(['#built' => true, '#build_id' => 'build-1'], $form);
+		self::assertSame([], $form_state['values']);
+	}
+
+	public function testFormOptionsFlattenKeepsEveryNestedKey(): void
+	{
+		$option = new \stdClass();
+		$option->option = ['x' => 'X'];
+		self::assertSame(
+			['a' => 1, 'b' => 1, 'x' => 1],
+			form_options_flatten(['a' => 'A', 'g' => ['b' => 'B'], 'o' => $option]),
+		);
+	}
+
+	public function testDrupalRedirectFormDoesNothingWhenRebuilding(): void
+	{
+		self::assertNull(drupal_redirect_form(['rebuild' => true]));
+		self::assertNull(drupal_redirect_form(['redirect' => false]));
+		self::assertNull(drupal_redirect_form(['programmed' => true]));
+	}
+
+	public function testFormSetClassAddsRequiredAndErrorClasses(): void
+	{
+		form_set_error('tail_b_name', 'Name is required.');
+		$element = ['#required' => true, '#parents' => ['tail_b_name'], '#validated' => true];
+		_form_set_class($element, ['form-text']);
+
+		$this->assertSame(['form-text', 'required', 'error'], $element['#attributes']['class']);
+	}
+
+	public function testFormProcessRadiosExpandsEachOption(): void
+	{
+		$element = [
+			'#options' => ['y' => 'Yes', 'n' => 'No'],
+			'#parents' => ['choice'],
+			'#default_value' => 'y',
+			'#attributes' => [],
+		];
+		$this->useServicesKeyed(['state' => $this->createMock(StateInterface::class)]);
+
+		$processed = form_process_radios($element);
+
+		$this->assertSame('radio', $processed['y']['#type']);
+		$this->assertSame('No', $processed['n']['#title']);
+		$this->assertSame('y', $processed['y']['#default_value']);
+		$this->assertSame('y', $processed['n']['#default_value']);
+		$this->assertLessThan($processed['n']['#weight'], $processed['y']['#weight']);
+	}
+
+	public function testFormProcessCheckboxesCheckOnlyValuesSet(): void
+	{
+		$element = [
+			'#options' => [0 => 'Zero', 'a' => 'A'],
+			'#value' => ['a' => 'a'],
+			'#attributes' => [],
+		];
+
+		$processed = form_process_checkboxes($element);
+
+		$this->assertTrue($processed['#tree']);
+		$this->assertSame('0', $processed['0']['#return_value']);
+		$this->assertNull($processed['0']['#default_value']);
+		$this->assertSame('a', $processed['a']['#default_value']);
+	}
+}
+
+if (!function_exists('form_test_anachron_test_form_ctor')) {
+	/**
+	 * Form constructor used by drupal_retrieve_form() in the test.
+	 */
+	function form_test_anachron_test_form_ctor(array $form, array &$form_state, string $arg): array
+	{
+		return ['#arg' => $arg];
+	}
+}

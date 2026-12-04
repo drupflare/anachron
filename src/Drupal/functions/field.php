@@ -6,6 +6,7 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\FieldConfigInterface;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field\FieldStorageConfigInterface;
+use Drupflare\Anachron\Drupal\Field\LegacyFieldIds;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldInstance;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldTypes;
 use Drupflare\Anachron\Php\CompatibilityRecord;
@@ -122,16 +123,13 @@ function anachron_legacy_field_types(): LegacyFieldTypes
 }
 
 /**
- * Reports the instance keys read with no mapping and the writes refused, since the last reset.
+ * Reports the instance keys read with no value, since the last reset.
  *
- * @return array{unmapped: array<string, int>, refusals: array<string, int>}
+ * @return array{unmapped: array<string, int>}
  */
 function anachron_field_instance_gaps(): array
 {
-	return [
-		'unmapped' => LegacyFieldInstance::unmappedReads(),
-		'refusals' => LegacyFieldInstance::refusedWrites(),
-	];
+	return ['unmapped' => LegacyFieldInstance::unmappedReads()];
 }
 
 /**
@@ -192,9 +190,12 @@ function field_info_instance(
 /**
  * Reads field instances matching Drupal 7 conditions, as a flat list.
  *
- * Only `entity_type`, `bundle`, `field_name` and `deleted` are conditions here. Drupal 11 keeps no
- * deleted instances to read, so `deleted` true answers an empty list. Another key is refused and
- * recorded, and the read answers an empty list rather than every instance.
+ * The conditions are the Drupal 7 instance columns: `id`, `field_id`, `field_name`, `entity_type`,
+ * `bundle` and `deleted`. `id` and `field_id` are the integers from `LegacyFieldIds`. A list value
+ * matches any of its items, as Drupal 7's query did. Drupal 11 keeps no deleted instances, so
+ * `deleted` true answers an empty list. The `data` column holds Drupal 7's serialized instance,
+ * which Drupal 11 does not store, so a condition on it answers an empty list. Any other key is
+ * refused and recorded.
  *
  * @param array<string, mixed> $params
  *
@@ -202,14 +203,20 @@ function field_info_instance(
  */
 function field_read_instances(array $params = [], array $include_additional = []): array
 {
-	$known = ['entity_type', 'bundle', 'field_name', 'deleted'];
-	$unknown = array_diff(array_keys($params), $known);
-	if ($unknown !== []) {
+	$unsupported = array_diff(array_keys($params), [
+		'id',
+		'field_id',
+		'field_name',
+		'entity_type',
+		'bundle',
+		'deleted',
+	]);
+	if ($unsupported !== []) {
 		CompatibilityRecord::note(
 			'field_read_instances()',
 			CompatibilityRecord::REFUSED,
 			'the condition ' .
-				implode(', ', $unknown) .
+				implode(', ', $unsupported) .
 				' is not read, so the read answers nothing',
 		);
 		return [];
@@ -220,23 +227,30 @@ function field_read_instances(array $params = [], array $include_additional = []
 			CompatibilityRecord::CHANGED,
 			'deleted instances are not kept, so only live ones are read',
 		);
-		if (!empty($params['deleted'])) {
-			return [];
-		}
+	}
+	$wanted = [];
+	foreach ($params as $column => $value) {
+		$wanted[$column] = array_map(
+			static fn(mixed $item): string => $column === 'deleted'
+				? (string) (int) (bool) $item
+				: (string) $item,
+			(array) $value,
+		);
 	}
 	$read = [];
 	foreach (FieldConfig::loadMultiple() as $instance) {
-		if (
-			isset($params['entity_type']) &&
-			$instance->getTargetEntityTypeId() !== $params['entity_type']
-		) {
-			continue;
-		}
-		if (isset($params['bundle']) && $instance->getTargetBundle() !== $params['bundle']) {
-			continue;
-		}
-		if (isset($params['field_name']) && $instance->getName() !== $params['field_name']) {
-			continue;
+		$row = [
+			'id' => (string) LegacyFieldIds::instanceId((string) $instance->id()),
+			'field_id' => (string) LegacyFieldIds::storageId($instance->getName()),
+			'field_name' => $instance->getName(),
+			'entity_type' => $instance->getTargetEntityTypeId(),
+			'bundle' => $instance->getTargetBundle(),
+			'deleted' => '0',
+		];
+		foreach ($wanted as $column => $items) {
+			if (!in_array((string) $row[$column], $items, true)) {
+				continue 2;
+			}
 		}
 		$read[] = new LegacyFieldInstance($instance);
 	}

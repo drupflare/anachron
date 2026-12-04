@@ -210,9 +210,29 @@ function entity_get_controller(string $entity_type): object
 	return \Drupal::entityTypeManager()->getStorage($entity_type);
 }
 
-function entity_uri(string $entity_type, EntityInterface $entity): string
+/**
+ * For a declared type, the uri callback's array as Drupal 7 returned it; null when none is set.
+ *
+ * @return array<string, mixed>|string|null
+ */
+function entity_uri(string $entity_type, EntityInterface|stdClass $entity): array|string|null
 {
-	return $entity->toUrl()->toString();
+	$declared = LegacyEntityTypes::find($entity_type);
+	if ($declared === []) {
+		return $entity instanceof EntityInterface ? $entity->toUrl()->toString() : null;
+	}
+	$bundle_key = $declared['entity keys']['bundle'] ?? '';
+	$bundle =
+		$bundle_key !== '' && isset($entity->$bundle_key) ? $entity->$bundle_key : $entity_type;
+	$callback =
+		$declared['bundles'][$bundle]['uri callback'] ?? ($declared['uri callback'] ?? null);
+	if (!is_string($callback) || !function_exists($callback)) {
+		return null;
+	}
+	$uri = $callback($entity);
+	$uri['options']['entity_type'] = $entity_type;
+	$uri['options']['entity'] = $entity;
+	return $uri;
 }
 
 /**

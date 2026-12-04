@@ -11,6 +11,9 @@ use Drupflare\Anachron\Drupal\Form\FormBuilder;
  * @param-out FormStateInterface $form_state
  * @return mixed[]
  */
+/**
+ * @param-out FormStateInterface|array $form_state
+ */
 function drupal_build_form(string $form_id, array &$form_state): array
 {
 	$form_object = \Drupal::classResolver(DrupalGetForm::class);
