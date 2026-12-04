@@ -7,7 +7,10 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Extension;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\DependencyInjection\ClassResolver;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Hook\ImplementationList;
+use Drupal\Core\Path\CurrentPathStack;
+use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
 use Drupal\Core\Utility\CallableResolver;
 use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
@@ -133,6 +136,91 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		])->invokeAll('entity_presave', [$entity]);
 
 		self::assertSame('node', $GLOBALS['anachron_presave_type']);
+	}
+
+	public function testAnImplementationTypedForADrupalElevenEntityIsSkippedForALegacyObject(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_entity_insert(\\Drupal\\Core\\Entity\\EntityInterface \$entity) {\n" .
+				"\t\$GLOBALS['anachron_typed_calls'] = (\$GLOBALS['anachron_typed_calls'] ?? 0) + 1;\n}\n",
+		);
+		require_once $file;
+		unset($GLOBALS['anachron_typed_calls']);
+		$handler = $this->handler('entity_insert', [
+			'anachron_views_entity_insert' => 'anachron_views',
+		]);
+
+		$handler->invokeAll('entity_insert', [(object) ['id' => 1], 'search_api_index']);
+		self::assertArrayNotHasKey('anachron_typed_calls', $GLOBALS);
+
+		$entity = $this->createStub(EntityInterface::class);
+		$handler->invokeAll('entity_insert', [$entity]);
+		self::assertSame(1, $GLOBALS['anachron_typed_calls']);
+	}
+
+	public function testAHelpHookGetsTheDrupalSevenPathAndArgumentList(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_help(\$path, array \$arg = []) {\n" .
+				"\treturn \$path . '|' . implode(',', \$arg);\n}\n",
+		);
+		require_once $file;
+		$current = $this->createStub(CurrentPathStack::class);
+		$current->method('getPath')->willReturn('/admin/help/node');
+		$container = new ContainerBuilder();
+		$container->set('path.current', $current);
+		\Drupal::setContainer($container);
+
+		$result = $this->handler('help', ['anachron_views_help' => 'anachron_views'])->invokeAll(
+			'help',
+			['help.page.node', $this->createStub(RouteMatchInterface::class)],
+		);
+
+		self::assertSame(['admin/help#node|admin,help,node'], $result);
+	}
+
+	public function testARebuildFunctionOfADrupalSevenModuleIsNotCalledAsAHook(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_rebuild() {\n\t\$GLOBALS['anachron_rebuild_calls'] = " .
+				"(\$GLOBALS['anachron_rebuild_calls'] ?? 0) + 1;\n}\n",
+		);
+		require_once $file;
+		unset($GLOBALS['anachron_rebuild_calls']);
+		$handler = $this->handler('rebuild', ['anachron_views_rebuild' => 'anachron_views']);
+
+		$handler->invokeAll('rebuild');
+		self::assertSame(1, $GLOBALS['anachron_rebuild_calls']);
+
+		file_put_contents(
+			$this->root . '/modules/anachron_views/anachron_views.info',
+			"name = Views\n",
+		);
+		unset($GLOBALS['anachron_rebuild_calls']);
+		$handler->invokeAll('rebuild');
+		self::assertArrayNotHasKey('anachron_rebuild_calls', $GLOBALS);
+	}
+
+	public function testARebuildFunctionThatThrowsDoesNotStopTheHook(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_throwing_rebuild() {\n\tarray_keys(false);\n}\n",
+		);
+		require_once $file;
+
+		$this->handler('rebuild', ['anachron_throwing_rebuild' => 'anachron_views'])->invokeAll(
+			'rebuild',
+		);
+
+		$this->addToAssertionCount(1);
 	}
 
 	private function module(string $function, string $module): void

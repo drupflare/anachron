@@ -7,10 +7,13 @@ namespace Drupflare\Anachron\Drupal\Extension;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ModuleHandler;
 use Drupal\Core\Hook\ImplementationList;
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldTypes;
 use Drupflare\Anachron\Drupal\Menu\LegacyLocalTasksAlter;
 use Drupflare\Anachron\Php\CompatibilityRecord;
@@ -37,6 +40,14 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		'taxonomy_vocabulary',
 		'file',
 	];
+
+	/**
+	 * Hooks Drupal 11 invokes that Drupal 7 never defined.
+	 *
+	 * A Drupal 7 module can own a function by that name for another reason (Features' own
+	 * `features_rebuild()`), and Drupal 11 would call it as the hook.
+	 */
+	private const HOOKS_WITHOUT_DRUPAL_SEVEN = ['rebuild'];
 
 	/**
 	 * The generic entity hooks Drupal 7 called as `hook_entity_presave($entity, $type)`.
@@ -222,7 +233,42 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				$this->getHookImplementationList($hook)->iterateByModule()
 				as $module => $listener
 			) {
-				$callback(self::withEntityType($listener), $module);
+				$callback(self::withEntityType($listener, true), $module);
+			}
+			return;
+		}
+		if ($this->isEntityLifecycleHook($hook)) {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(self::withEntityType($listener, false), $module);
+			}
+			return;
+		}
+		if (in_array($hook, self::HOOKS_WITHOUT_DRUPAL_SEVEN, true)) {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				if (is_string($listener) && $this->isDrupalSevenModule($module)) {
+					CompatibilityRecord::note(
+						'hook without Drupal 7 counterpart',
+						CompatibilityRecord::REFUSED,
+						"$listener skipped: Drupal 7 had no $hook hook",
+					);
+					continue;
+				}
+				$callback(self::recordingFailure($hook, $listener), $module);
+			}
+			return;
+		}
+		if ($hook === 'help') {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(self::withHelpArguments($listener), $module);
 			}
 			return;
 		}
@@ -277,25 +323,127 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	}
 
 	/**
-	 * Passes the entity type ID as the second argument to a procedural implementation that takes it.
+	 * Fits an implementation of a generic entity hook to the arguments a caller passes.
 	 *
-	 * Drupal 11 passes the entity alone, and a Drupal 7 implementation with two required
-	 * parameters would be an ArgumentCountError.
+	 * Drupal 11 passes the entity alone, and a Drupal 7 implementation with two parameters
+	 * (`hook_entity_presave($entity, $type)`) gets the entity type ID as the second. A legacy entity
+	 * object, such as a Search API index, is no Drupal 11 entity, and an implementation typed for
+	 * one is skipped and recorded: Drupal 7 had no such implementation.
 	 */
-	private static function withEntityType(mixed $listener): mixed
+	private static function withEntityType(callable $listener, bool $generic): callable
 	{
-		if (!is_string($listener) || !function_exists($listener)) {
-			return $listener;
-		}
-		return static function (mixed ...$args) use ($listener) {
+		return static function (mixed ...$args) use ($listener, $generic) {
+			$function = new \ReflectionFunction(\Closure::fromCallable($listener));
+			$first = $function->getParameters()[0]?->getType();
 			if (
+				isset($args[0]) &&
+				!($args[0] instanceof EntityInterface) &&
+				$first instanceof \ReflectionNamedType &&
+				!$first->isBuiltin() &&
+				is_a($first->getName(), EntityInterface::class, true)
+			) {
+				CompatibilityRecord::note(
+					'entity hook',
+					CompatibilityRecord::REFUSED,
+					$function->getName() .
+						' skipped: it takes a Drupal 11 entity and got ' .
+						get_debug_type($args[0]),
+				);
+				return null;
+			}
+			if (
+				$generic &&
 				count($args) === 1 &&
 				$args[0] instanceof EntityInterface &&
-				(new \ReflectionFunction($listener))->getNumberOfParameters() > 1
+				$function->getNumberOfParameters() > 1
 			) {
 				$args[] = $args[0]->getEntityTypeId();
 			}
+			// an untyped first parameter is a Drupal 7 implementation, which reads Drupal 7 properties
+			if (
+				is_string($listener) &&
+				$first === null &&
+				($args[0] ?? null) instanceof ContentEntityInterface &&
+				$function->getParameters() !== []
+			) {
+				$view = new LegacyEntity($args[0]);
+				$args[0] = $view;
+				try {
+					return $listener(...$args);
+				} finally {
+					$view->commit();
+				}
+			}
 			return $listener(...$args);
+		};
+	}
+
+	/**
+	 * Gives a procedural `hook_help($path, $arg)` the Drupal 7 arguments.
+	 *
+	 * Drupal 11 passes a route name and a route match. A Drupal 7 implementation reads the router
+	 * path (`admin/help#module` for a module's help page) and the list of path parts, and one typed
+	 * `array $arg` is a TypeError with the route match.
+	 */
+	private static function withHelpArguments(callable $listener): callable
+	{
+		return static function (mixed ...$args) use ($listener) {
+			$second =
+				(new \ReflectionFunction(\Closure::fromCallable($listener)))->getParameters()[1] ??
+				null;
+			$type = $second?->getType();
+			$route_name = $args[0] ?? '';
+			if (
+				!is_string($listener) ||
+				!is_string($route_name) ||
+				($type instanceof \ReflectionNamedType &&
+					is_a($type->getName(), RouteMatchInterface::class, true))
+			) {
+				return $listener(...$args);
+			}
+			$path = str_starts_with($route_name, 'help.page.')
+				? 'admin/help#' . substr($route_name, strlen('help.page.'))
+				: self::rootPath($route_name);
+			$arg = explode('/', trim(\Drupal::service('path.current')->getPath(), '/'));
+			return $listener($path, $arg);
+		};
+	}
+
+	/**
+	 * Tells a Drupal 7 module, which ships a `.info` file, from one written for a later core.
+	 */
+	private function isDrupalSevenModule(string $module): bool
+	{
+		$path = $this->root . '/' . $this->getModule($module)->getPath();
+		return is_file("$path/$module.info");
+	}
+
+	/**
+	 * Keeps a procedural implementation that throws from stopping a hook Drupal 7 never had.
+	 *
+	 * The function may only share the hook's name, so what it raises is not the site's failure.
+	 */
+	private static function recordingFailure(string $hook, callable $listener): callable
+	{
+		if (!is_string($listener)) {
+			return $listener;
+		}
+		return static function (mixed ...$args) use ($hook, $listener) {
+			try {
+				return $listener(...$args);
+			} catch (\Throwable $error) {
+				CompatibilityRecord::note(
+					'hook without Drupal 7 counterpart',
+					CompatibilityRecord::REFUSED,
+					"$listener raised " .
+						get_class($error) .
+						' as the ' .
+						$hook .
+						' hook: ' .
+						$error->getMessage(),
+				);
+				return null;
+			}
 		};
 	}
 
@@ -331,6 +479,22 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		} finally {
 			$this->includingModuleFiles = false;
 		}
+	}
+
+	/**
+	 * Tells `hook_node_presave()` and its kin from other hooks.
+	 *
+	 * Drupal 7's user hooks of this kind take `$edit` first, so they are left as they were.
+	 */
+	private function isEntityLifecycleHook(string $hook): bool
+	{
+		if (!preg_match('/^(.+)_(presave|insert|update|predelete|delete)$/', $hook, $match)) {
+			return false;
+		}
+		if ($match[1] === 'user' && $match[2] !== 'delete' && $match[2] !== 'predelete') {
+			return false;
+		}
+		return \Drupal::hasContainer() && \Drupal::entityTypeManager()->hasDefinition($match[1]);
 	}
 
 	private function isLoadHookWithoutDrupalSeven(string $hook): bool
