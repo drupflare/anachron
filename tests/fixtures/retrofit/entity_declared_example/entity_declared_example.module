@@ -10,9 +10,16 @@ function entity_declared_example_entity_info()
 			'label' => 'Declared',
 			'base table' => 'entity_declared_rows',
 			'entity keys' => ['id' => 'id', 'label' => 'name'],
+			'uri callback' => 'entity_declared_example_uri',
+			'label callback' => 'entity_declared_example_label',
 		],
 		'node' => ['label' => 'Bogus node'],
 	];
+}
+
+function entity_declared_example_entity_info_alter(&$info)
+{
+	$info['entity_declared']['altered'] = true;
 }
 
 function entity_declared_example_entity_declared_load($entities)
@@ -20,4 +27,14 @@ function entity_declared_example_entity_declared_load($entities)
 	foreach ($entities as $entity) {
 		$entity->hooked = true;
 	}
+}
+
+function entity_declared_example_uri($entity)
+{
+	return ['path' => 'declared/' . $entity->id];
+}
+
+function entity_declared_example_label($entity)
+{
+	return 'Labelled ' . $entity->name;
 }

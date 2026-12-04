@@ -71,20 +71,41 @@ final class SystemTableTest extends IntegrationTestCase
 		self::assertSame(11, $this->weight('user'));
 	}
 
-	public function testStatusAndRowChangesNeverEnableOrDisableAModule(): void
+	public function testAnInsertAndADeleteAreKeptInStateAndReadBack(): void
 	{
-		$before = $this->config('core.extension')->get('module');
-		db_update('system')
-			->fields(['status' => 0])
-			->condition('name', 'node')
-			->execute();
-		db_delete('system')->condition('name', 'user')->execute();
+		db_delete('system')->condition('name', 'user')->condition('type', 'module')->execute();
 		db_insert('system')
 			->fields(['name' => 'ghost', 'type' => 'module', 'status' => 1, 'filename' => 'x'])
 			->execute();
 
-		self::assertSame($before, $this->config('core.extension')->get('module'));
-		self::assertSame([], CompatibilityRecord::all());
+		$names = db_select('system', 's')
+			->fields('s', ['name'])
+			->execute()
+			->fetchCol();
+		self::assertContains('ghost', $names);
+		self::assertNotContains('user', $names);
+	}
+
+	public function testAStatusWriteInstallsTheModuleAtOnce(): void
+	{
+		db_update('system')
+			->fields(['status' => 1])
+			->condition('name', 'comment')
+			->condition('type', 'module')
+			->execute();
+
+		self::assertArrayHasKey('comment', $this->config('core.extension')->get('module'));
+	}
+
+	public function testASchemaWriteGoesToTheKeyValueStore(): void
+	{
+		db_update('system')
+			->fields(['schema_version' => 7123])
+			->condition('name', 'node')
+			->condition('type', 'module')
+			->execute();
+
+		self::assertSame(7123, (int) \Drupal::keyValue('system.schema')->get('node'));
 	}
 
 	public function testRebuildModuleDataListsModulesWithStatusAndDependencies(): void

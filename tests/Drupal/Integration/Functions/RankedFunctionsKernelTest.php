@@ -222,8 +222,8 @@ final class RankedFunctionsKernelTest extends KernelTestBase
 		$file->save();
 
 		$loaded = file_load($file->id());
-		self::assertInstanceOf(File::class, $loaded);
-		self::assertSame('a.txt', $loaded->getFilename());
+		self::assertIsObject($loaded);
+		self::assertSame('a.txt', $loaded->filename);
 		self::assertFalse(file_load(9999));
 	}
 

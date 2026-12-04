@@ -9,6 +9,7 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\filter\Entity\FilterFormat;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use Drupflare\Anachron\Drupal\Field\LegacyFieldIds;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldInstance;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Tests\Drupal\Integration\IntegrationTestCase;
@@ -187,8 +188,8 @@ final class EntityInfoTest extends IntegrationTestCase
 		$this->addNoteField();
 		$instance = field_info_instance('node', 'field_note', 'page');
 
-		self::assertSame('node.page.field_note', $instance['id']);
-		self::assertSame('node.field_note', $instance['field_id']);
+		self::assertSame(LegacyFieldIds::instanceId('node.page.field_note'), $instance['id']);
+		self::assertSame(LegacyFieldIds::storageId('field_note'), $instance['field_id']);
 		self::assertSame('field_note', $instance['field_name']);
 		self::assertSame('node', $instance['entity_type']);
 		self::assertSame('page', $instance['bundle']);
@@ -208,29 +209,16 @@ final class EntityInfoTest extends IntegrationTestCase
 		self::assertInstanceOf(FieldConfig::class, $instance->entity());
 	}
 
-	public function testAWriteToAnInstanceIsRefusedAndRecorded(): void
+	public function testAWriteToAnInstanceIsKeptOnTheCopyUntilTheFieldIsUpdated(): void
 	{
 		$this->addNoteField();
-		LegacyFieldInstance::resetGaps();
-
-		try {
-			field_array_example_rename('node', 'page', 'field_note');
-			self::fail('the write was accepted');
-		} catch (\LogicException $e) {
-			self::assertStringContainsString(
-				"write of 'label' by field_array_example",
-				$e->getMessage(),
-			);
-		}
-
-		self::assertSame(
-			['write label by field_array_example' => 1],
-			anachron_field_instance_gaps()['refusals'],
-		);
-		self::assertSame('Note', FieldConfig::loadByName('node', 'page', 'field_note')->label());
 		$instance = field_info_instance('node', 'field_note', 'page');
-		$this->expectException(\LogicException::class);
-		unset($instance['label']);
+
+		$instance['label'] = 'Renamed';
+
+		self::assertSame('Renamed', $instance['label']);
+		self::assertSame('Renamed', $instance->toArray()['label']);
+		self::assertSame('Note', FieldConfig::loadByName('node', 'page', 'field_note')->label());
 	}
 
 	public function testFieldInfoFieldAnswersAnArrayOrNull(): void
@@ -351,6 +339,38 @@ final class EntityInfoTest extends IntegrationTestCase
 		self::assertArrayHasKey('entity_declared', entity_get_info());
 	}
 
+	public function testADeclaredTypesUriAndLabelCallbacksAnswerAsDrupalSevenDid(): void
+	{
+		$entity = (object) ['id' => 4, 'name' => 'four'];
+
+		self::assertSame(
+			[
+				'path' => 'declared/4',
+				'options' => ['entity_type' => 'entity_declared', 'entity' => $entity],
+			],
+			entity_uri('entity_declared', $entity),
+		);
+		self::assertSame('Labelled four', entity_label('entity_declared', $entity));
+	}
+
+	public function testAnEntityInfoAlterReachesADeclaredType(): void
+	{
+		self::assertTrue(entity_get_info('entity_declared')['altered']);
+		self::assertTrue(entity_get_info()['entity_declared']['altered']);
+	}
+
+	public function testAFieldCallOnADeclaredTypeIsRecordedAsNotStored(): void
+	{
+		CompatibilityRecord::reset();
+
+		field_attach_insert('entity_declared', (object) ['id' => 4]);
+
+		self::assertStringContainsString(
+			'entity_declared',
+			array_column(CompatibilityRecord::all(), 'detail', 'shim')['field_attach_insert()'],
+		);
+	}
+
 	public function testADeclarationNamedLikeADrupalElevenTypeIsIgnored(): void
 	{
 		self::assertSame('Content', entity_get_info('node')['label']);
@@ -412,9 +432,9 @@ final class EntityInfoTest extends IntegrationTestCase
 	{
 		CompatibilityRecord::reset();
 
-		self::assertSame([], field_read_instances(['field_id' => 3]));
+		self::assertSame([], field_read_instances(['data' => 'a:0:{}']));
 		self::assertStringContainsString(
-			'field_id',
+			'data',
 			array_column(CompatibilityRecord::all(), 'detail', 'shim')['field_read_instances()'],
 		);
 		self::assertSame([], field_read_instances(['deleted' => 1]));

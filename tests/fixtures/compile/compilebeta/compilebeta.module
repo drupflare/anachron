@@ -1,0 +1,6 @@
+<?php
+
+function compilebeta_menu()
+{
+	return ['beta'];
+}

@@ -9,6 +9,7 @@ use Drupal\Core\DependencyInjection\ServiceProviderBase;
 use Drupal\Core\Template\Loader\FilesystemLoader;
 use Drupflare\Anachron\Drupal\Asset\RetrofitJsCollectionRenderer;
 use Drupflare\Anachron\Drupal\Asset\RetrofitLibraryDiscovery;
+use Drupflare\Anachron\Drupal\Breadcrumb\LegacyBreadcrumbBuilder;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheSubscriber;
 use Drupflare\Anachron\Drupal\Controller\RetrofitTitleResolver;
@@ -21,7 +22,9 @@ use Drupflare\Anachron\Drupal\Extension\BuildModules;
 use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
 use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 use Drupflare\Anachron\Drupal\Field\FieldTypePluginManager;
+use Drupflare\Anachron\Drupal\Filter\FilterPluginManager;
 use Drupflare\Anachron\Drupal\Form\FormBuilder;
+use Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders;
 use Drupflare\Anachron\Drupal\Language\GlobalLanguageSetter;
 use Drupflare\Anachron\Drupal\Menu\LocalActionManager;
 use Drupflare\Anachron\Drupal\Menu\LocalTaskManager;
@@ -29,6 +32,7 @@ use Drupflare\Anachron\Drupal\Menu\MenuLinkManager;
 use Drupflare\Anachron\Drupal\ParamConverter\PageArgumentsConverter;
 use Drupflare\Anachron\Drupal\Path\CurrentPathStack;
 use Drupflare\Anachron\Drupal\Render\AttachmentResponseSubscriber;
+use Drupflare\Anachron\Drupal\Render\LegacyPageState;
 use Drupflare\Anachron\Drupal\Render\LegacyRenderer;
 use Drupflare\Anachron\Drupal\Render\RetrofitHtmlResponseAttachmentsProcessor;
 use Drupflare\Anachron\Drupal\Routing\HookAdminPaths;
@@ -48,7 +52,10 @@ class Provider extends ServiceProviderBase
 		$namespaces = $container->getParameter('container.namespaces');
 		$namespaces['Drupflare\Anachron\Drupal'] = __DIR__;
 		$container->setParameter('container.namespaces', $namespaces);
-		BuildModules::record($container->getParameter('container.modules'));
+		BuildModules::record(
+			$container->getParameter('container.modules'),
+			$container->getParameter('app.root'),
+		);
 
 		$container
 			->register(HookMenuRegistry::class)
@@ -172,6 +179,15 @@ class Provider extends ServiceProviderBase
 			),
 		);
 
+		if ($container->has('plugin.manager.filter')) {
+			$container->setDefinition(
+				FilterPluginManager::class,
+				(new ChildDefinition('plugin.manager.filter'))
+					->setClass(FilterPluginManager::class)
+					->setDecoratedService('plugin.manager.filter'),
+			);
+		}
+
 		$container
 			->register(RetrofitTitleResolver::class)
 			->setDecoratedService('title_resolver')
@@ -206,6 +222,14 @@ class Provider extends ServiceProviderBase
 			->addArgument(new Reference('module_handler'))
 			->setAutowired(true)
 			->addTag('event_subscriber');
+
+		$container->register(LegacyResponseHeaders::class)->addTag('event_subscriber');
+
+		$container->register(LegacyPageState::class)->addTag('event_subscriber');
+
+		$container
+			->register(LegacyBreadcrumbBuilder::class)
+			->addTag('breadcrumb_builder', ['priority' => 1000]);
 
 		$container
 			->register(HookAdminPaths::class)

@@ -38,7 +38,10 @@ final class RetrofitExtension extends AbstractExtension
 	 */
 	public function theme(array $context): MarkupInterface|string
 	{
-		$themeFunction = 'theme_' . $context['theme_hook_original'];
+		$hook = $context['theme_hook_original'];
+		$themeFunction =
+			\Drupal::service('theme.registry')->get()[$hook]['retrofit function'] ??
+			'theme_' . $hook;
 		if (function_exists($themeFunction)) {
 			return Markup::create($themeFunction($context));
 		}

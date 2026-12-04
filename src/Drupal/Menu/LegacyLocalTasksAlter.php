@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Drupal\Menu;
 
 use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Url;
@@ -19,12 +20,19 @@ use Drupflare\Anachron\Php\CompatibilityRecord;
  * is a Drupal 11 one and is called as core calls it. Any other is a Drupal 7 one: it gets the
  * tabs rebuilt in the Drupal 7 shape and its edits are folded back. Tabs it removes are removed,
  * tabs it adds are added with an access check, a changed title or weight is kept. Local actions
- * it adds are not applied, because Drupal 11 builds actions in another manager, and each one is
- * recorded as refused. `LegacyAlterModuleHandler` routes the alter here.
+ * it adds are kept per route and returned by `actionsForRoute()`, which `LocalActionManager`
+ * merges in. `LegacyAlterModuleHandler` routes the alter here.
  */
 final class LegacyLocalTasksAlter
 {
 	private const MARK = '#anachron_key';
+
+	/**
+	 * Local actions the Drupal 7 implementations added, keyed by route name.
+	 *
+	 * @var array<string, array<string, array<string, mixed>>>
+	 */
+	private static array $actions = [];
 
 	/**
 	 * @param \Drupal\Core\Extension\ModuleHandlerInterface $handler
@@ -49,6 +57,7 @@ final class LegacyLocalTasksAlter
 	 */
 	public function run(array &$data, string $route_name, CacheableMetadata $cacheability): void
 	{
+		unset(self::$actions[$route_name]);
 		$this->handler->invokeAllWith('menu_local_tasks_alter', function (
 			callable $hook,
 			string $module,
@@ -109,15 +118,33 @@ final class LegacyLocalTasksAlter
 		];
 		$hook($legacy, $router_item, $root_path);
 
-		$added = count($legacy['actions']['output'] ?? []);
-		if ($added > 0) {
-			CompatibilityRecord::note(
-				'hook_menu_local_tasks_alter',
-				CompatibilityRecord::REFUSED,
-				"$module added $added local action(s) on $root_path; Drupal 11 builds actions elsewhere",
-			);
-		}
 		$this->foldBack($data, $legacy['tabs'], $module, $cacheability);
+		foreach ($legacy['actions']['output'] ?? [] as $i => $action) {
+			$link = $this->legacyLink($action, $module, $cacheability);
+			if ($link !== null) {
+				self::$actions[$route_name]["legacy.$module.$i"] = [
+					'#theme' => 'menu_local_action',
+					'#link' => [
+						'title' => $action['#link']['title'] ?? '',
+						'url' => $link['url'],
+						'localized_options' => $action['#link']['localized_options'] ?? [],
+					],
+					'#access' => $link['access'],
+					'#weight' => $action['#weight'] ?? 0,
+				];
+			}
+		}
+	}
+
+	/**
+	 * Local actions the Drupal 7 implementations added for a route, in the Drupal 11 shape.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 *   The `menu_local_action` render arrays keyed by a `legacy.<module>.<index>` key.
+	 */
+	public static function actionsForRoute(string $route_name): array
+	{
+		return self::$actions[$route_name] ?? [];
 	}
 
 	/**
@@ -259,8 +286,41 @@ final class LegacyLocalTasksAlter
 		string $module,
 		CacheableMetadata $cacheability,
 	): void {
-		$href = (string) ($tab['#link']['href'] ?? ($tab['#link']['path'] ?? ''));
-		$access = AccessResult::forbidden('a legacy tab that did not map to a route');
+		$link = $this->legacyLink($tab, $module, $cacheability);
+		if ($link === null) {
+			return;
+		}
+		$data['tabs'][$level][$key] = [
+			'#theme' => 'menu_local_task',
+			'#link' => ['title' => $tab['#link']['title'] ?? '', 'url' => $link['url']],
+			'#active' => (bool) ($tab['#active'] ?? false),
+			'#weight' => $tab['#weight'] ?? 0,
+			'#access' => $link['access'],
+		];
+		CompatibilityRecord::note(
+			'hook_menu_local_tasks_alter',
+			CompatibilityRecord::CHANGED,
+			"$module added the tab '" . self::hrefOf($tab) . "'",
+		);
+	}
+
+	/**
+	 * Resolves a Drupal 7 link to a routed URL the visitor may open, or records it as refused.
+	 *
+	 * @param array<string, mixed> $tab
+	 *   The `menu_local_task` or `menu_local_action` render array.
+	 * @param string $module
+	 *   The module that added it.
+	 * @param \Drupal\Core\Cache\CacheableMetadata $cacheability
+	 *   The cacheability to add the access result to.
+	 *
+	 * @return array{url: Url, access: AccessResultInterface}|null
+	 *   The URL and access result, or null when the link is refused.
+	 */
+	private function legacyLink(array $tab, string $module, CacheableMetadata $cacheability): ?array
+	{
+		$href = self::hrefOf($tab);
+		$access = AccessResult::forbidden('a legacy link that did not map to a route');
 		$url = null;
 		if ($href !== '') {
 			try {
@@ -277,21 +337,21 @@ final class LegacyLocalTasksAlter
 			CompatibilityRecord::note(
 				'hook_menu_local_tasks_alter',
 				CompatibilityRecord::REFUSED,
-				"$module added a tab for '$href' that is not routed or not accessible",
+				"$module added a link for '$href' that is not routed or not accessible",
 			);
-			return;
+			return null;
 		}
-		$data['tabs'][$level][$key] = [
-			'#theme' => 'menu_local_task',
-			'#link' => ['title' => $tab['#link']['title'] ?? '', 'url' => $url],
-			'#active' => (bool) ($tab['#active'] ?? false),
-			'#weight' => $tab['#weight'] ?? 0,
-			'#access' => $access,
-		];
-		CompatibilityRecord::note(
-			'hook_menu_local_tasks_alter',
-			CompatibilityRecord::CHANGED,
-			"$module added the tab '$href'",
-		);
+		return ['url' => $url, 'access' => $access];
+	}
+
+	/**
+	 * The Drupal 7 path of a tab or action.
+	 *
+	 * @param array<string, mixed> $tab
+	 *   The render array.
+	 */
+	private static function hrefOf(array $tab): string
+	{
+		return (string) ($tab['#link']['href'] ?? ($tab['#link']['path'] ?? ''));
 	}
 }

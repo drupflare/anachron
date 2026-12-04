@@ -1,0 +1,3 @@
+name: Compile beta
+type: module
+core_version_requirement: '*'

@@ -31,6 +31,19 @@ final class BuildModulesTest extends IntegrationTestCase
 		}
 	}
 
+	public function testModuleListAnswersFromTheBuildListWhenNoContainerIsSet(): void
+	{
+		$container = \Drupal::getContainer();
+		BuildModules::record(['system' => [], 'node' => []]);
+		\Drupal::unsetContainer();
+		try {
+			self::assertSame(['node' => 'node', 'system' => 'system'], module_list(sort: true));
+		} finally {
+			\Drupal::setContainer($container);
+			BuildModules::reset();
+		}
+	}
+
 	public function testModuleExistsWithNoContainerAndNoBuildStillThrows(): void
 	{
 		$container = \Drupal::getContainer();

@@ -25,15 +25,21 @@ final class ElementInfoAlterTest extends IntegrationTestCase
 		self::assertContains('element_info_example_pre_render', $info['#pre_render']);
 	}
 
-	public function testTheStubsDoNotSurviveTheAlter(): void
+	public function testTheRenderedTypesKeepTheirCallbacksAndTheEditsToThem(): void
 	{
 		$manager = \Drupal::service('plugin.manager.element_info');
 
-		self::assertArrayNotHasKey('#pre_render', $manager->getInfo('styles'));
-		self::assertArrayNotHasKey('#pre_render', $manager->getInfo('markup'));
+		self::assertContains(
+			'element_info_example_pre_render',
+			$manager->getInfo('markup')['#pre_render'],
+		);
+		self::assertContains(
+			'element_info_example_last',
+			$manager->getInfo('styles')['#pre_render'],
+		);
 	}
 
-	public function testEachDroppedChangeIsRecordedAsRefused(): void
+	public function testAnEditToARenderedTypeIsNotRecordedAsDropped(): void
 	{
 		CompatibilityRecord::reset();
 		\Drupal::service('plugin.manager.element_info')->clearCachedDefinitions();
@@ -46,10 +52,7 @@ final class ElementInfoAlterTest extends IntegrationTestCase
 			'detail',
 		);
 
-		self::assertContains(
-			'changes to the styles element dropped: Drupal 11 has no such element type',
-			$details,
-		);
+		self::assertSame([], $details);
 	}
 
 	public function testATypeDrupalElevenRegistersIsNotStubbed(): void
@@ -60,6 +63,7 @@ final class ElementInfoAlterTest extends IntegrationTestCase
 		self::assertNotContains('textfield', $stubbed);
 		self::assertSame(['#size' => 60], $info['textfield']);
 		LegacyElementInfoTypes::drop($info, $stubbed);
-		self::assertSame(['textfield' => ['#size' => 60]], $info);
+		self::assertSame(['textfield', 'styles', 'scripts', 'markup'], array_keys($info));
+		self::assertSame(['#size' => 60], $info['textfield']);
 	}
 }

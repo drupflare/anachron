@@ -13,12 +13,10 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 /**
  * Builds the Drupal 7 `entity_get_info()` array from Drupal 11 entity type definitions.
  *
- * Only keys that map one to one are given. The callbacks Drupal 7 carried (`load hook`,
- * `uri callback`, `access callback`) have no equivalent and are left out, so legacy code that
- * tests for one finds it missing instead of calling something that is not the same thing. The
- * exception is `controller class`: Drupal 7 set it on every type and contrib code passes it to
- * `class_implements()` unguarded, so it names `DrupalDefaultEntityController`, a class whose
- * methods all refuse.
+ * Only keys that map one to one are given. For a Drupal 11 type the callbacks Drupal 7 carried
+ * (`load hook`, `uri callback`, `access callback`) have no equivalent and are left out. A declared
+ * type keeps the callbacks its module declared. `controller class` is set on every type, as Drupal
+ * 7 did, and names `DrupalDefaultEntityController` for a Drupal 11 type, whose load refuses.
  */
 final class LegacyEntityInfo
 {
@@ -44,16 +42,29 @@ final class LegacyEntityInfo
 	 */
 	public function get(?string $entity_type = null): array
 	{
-		if ($entity_type === null) {
-			$info = [];
-			foreach ($this->manager->getDefinitions() as $id => $definition) {
-				$info[$id] = $this->describe($definition);
-			}
-			return $info + LegacyEntityTypes::declared();
+		$alters = \Drupal::moduleHandler()->hasImplementations('entity_info_alter');
+		if ($entity_type === null || $alters) {
+			$info = $this->all();
+			\Drupal::moduleHandler()->alter('entity_info', $info);
+			return $entity_type === null ? $info : $info[$entity_type] ?? [];
 		}
 		return $this->manager->hasDefinition($entity_type)
 			? $this->describe($this->manager->getDefinition($entity_type))
 			: LegacyEntityTypes::find($entity_type);
+	}
+
+	/**
+	 * Describes every type, the Drupal 11 ones and the declared ones.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function all(): array
+	{
+		$info = [];
+		foreach ($this->manager->getDefinitions() as $id => $definition) {
+			$info[$id] = $this->describe($definition);
+		}
+		return $info + LegacyEntityTypes::declared();
 	}
 
 	/**

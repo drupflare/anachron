@@ -112,7 +112,7 @@ namespace {
 	use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 	use Drupflare\Anachron\Php\CompatibilityRecord;
 
-	// entity_get_info() names this class as every type's controller; see docs/retrofit/claims.md
+	// entity_get_info() names this class as every type's controller; see docs/claims.md
 	if (!interface_exists('DrupalEntityControllerInterface', false)) {
 		interface DrupalEntityControllerInterface
 		{

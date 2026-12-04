@@ -7,6 +7,7 @@ namespace Drupflare\Anachron\Drupal\Controller;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupflare\Anachron\Drupal\Render\LegacyPageState;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -72,6 +73,9 @@ final class PageCallbackController implements ContainerInjectionInterface
 			MENU_SITE_OFFLINE => throw new ServiceUnavailableHttpException(),
 			default => null,
 		};
+		if (LegacyPageState::pageContent() !== null) {
+			return LegacyPageState::pageContent();
+		}
 		return is_string($result)
 			? [
 				'#markup' => Markup::create($result),

@@ -13,7 +13,7 @@ use Drupflare\Anachron\Php\CompatibilityRecord;
  * and `array_unshift()` on the missing key is a TypeError. Each Drupal 7 core type that Drupal 11
  * does not register is added as an empty stub for the length of the alter and removed afterwards,
  * because nothing in Drupal 11 renders those types. A stub an implementation changed is recorded
- * as refused, so the loss is data.
+ * as refused, so the loss is data. `styles`, `scripts` and `markup` render, so they stay.
  */
 final class LegacyElementInfoTypes
 {
@@ -63,6 +63,24 @@ final class LegacyElementInfoTypes
 	];
 
 	/**
+	 * The types that render: `LegacyElementRenderer` gives them their Drupal 7 callbacks.
+	 */
+	private const RENDERED = [
+		'styles' => [
+			'#items' => [],
+			'#pre_render' => [[LegacyElementRenderer::class, 'preRenderStyles']],
+		],
+		'scripts' => [
+			'#items' => [],
+			'#pre_render' => [[LegacyElementRenderer::class, 'preRenderScripts']],
+		],
+		'markup' => [
+			'#markup' => '',
+			'#pre_render' => [[LegacyElementRenderer::class, 'preRenderMarkup']],
+		],
+	];
+
+	/**
 	 * The callback lists a Drupal 7 alter appends to.
 	 */
 	private const LISTS = [
@@ -75,21 +93,26 @@ final class LegacyElementInfoTypes
 	];
 
 	/**
-	 * Adds an empty stub for every Drupal 7 type the info lacks.
+	 * Adds a stub for every Drupal 7 type the info lacks; rendered types keep their callbacks.
 	 *
 	 * @param array<string, mixed> $info
 	 *   The element info, edited in place.
 	 * @return list<string>
-	 *   The types that were stubbed.
+	 *   The empty stubs that were added.
 	 */
 	public static function stub(array &$info): array
 	{
 		$stubbed = [];
 		foreach (self::D7_TYPES as $type) {
-			if (!array_key_exists($type, $info)) {
-				$info[$type] = array_fill_keys(self::LISTS, []);
-				$stubbed[] = $type;
+			if (array_key_exists($type, $info)) {
+				continue;
 			}
+			if (isset(self::RENDERED[$type])) {
+				$info[$type] = self::RENDERED[$type];
+				continue;
+			}
+			$info[$type] = array_fill_keys(self::LISTS, []);
+			$stubbed[] = $type;
 		}
 		return $stubbed;
 	}

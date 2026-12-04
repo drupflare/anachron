@@ -1,0 +1,11 @@
+<?php
+
+function compilealpha_menu()
+{
+	return ['alpha'];
+}
+
+function compilealpha_greet($name)
+{
+	return "hi $name";
+}

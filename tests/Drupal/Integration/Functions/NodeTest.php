@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Tests\Drupal\Integration\Functions;
 
+use Drupal\Core\Field\Entity\BaseFieldOverride;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupflare\Anachron\Php\CompatibilityRecord;
@@ -44,7 +45,11 @@ final class NodeTest extends IntegrationTestCase
 		self::assertSame('An event.', NodeType::load('example_event')?->getDescription());
 		self::assertNotNull(NodeType::load('example_page'));
 		$notes = array_column(CompatibilityRecord::all(), 'detail', 'outcome');
-		self::assertStringContainsString('not applied: title_label, locked', $notes['changed']);
+		self::assertSame(
+			'Name',
+			BaseFieldOverride::loadByName('node', 'example_event', 'title')?->getLabel(),
+		);
+		self::assertStringContainsString('not applied: locked', $notes['changed']);
 		self::assertStringContainsString('example_page', $notes['preserved']);
 	}
 

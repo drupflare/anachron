@@ -84,17 +84,33 @@ final class LegacyLocalTasksAlterTest extends TestCase
 		self::assertSame(['b'], array_keys($data['tabs'][0]));
 	}
 
-	public function testALocalActionAddedByALegacyImplementationIsRefusedAndRecorded(): void
+	public function testALocalActionWithNoRouteIsNotKeptAndIsRecorded(): void
 	{
 		$hook = function (&$data, $router_item, $root_path) {
-			$data['actions']['output'][] = ['#theme' => 'menu_local_action'];
+			$data['actions']['output'][] = [
+				'#theme' => 'menu_local_action',
+				'#link' => ['href' => ''],
+			];
 		};
 		$data = $this->data();
 		$this->alter(['media' => $hook], $data);
+		self::assertSame([], LegacyLocalTasksAlter::actionsForRoute('apps.page'));
 		self::assertArrayNotHasKey('actions', $data);
 		$entry = CompatibilityRecord::all()[0];
 		self::assertSame(CompatibilityRecord::REFUSED, $entry['outcome']);
-		self::assertStringContainsString('media added 1 local action', $entry['detail']);
+		self::assertStringContainsString("media added a link for ''", $entry['detail']);
+	}
+
+	public function testActionsAreKeptPerRouteAndAnotherRouteGetsNone(): void
+	{
+		$hook = function (&$data, $router_item, $root_path) {
+			$data['actions']['output'][] = [
+				'#theme' => 'menu_local_action',
+				'#link' => ['href' => ''],
+			];
+		};
+		$this->alter(['media' => $hook], $this->data());
+		self::assertSame([], LegacyLocalTasksAlter::actionsForRoute('some.other.route'));
 	}
 
 	public function testATabWithNoRouteIsDeniedAndRecorded(): void

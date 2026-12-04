@@ -8,6 +8,7 @@ use Drupal\Core\Routing\RouteBuildEvent;
 use Drupal\Core\Routing\RoutingEvents;
 use Drupal\Core\State\StateInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\Routing\RouteCollection;
 
 final class HookAdminPaths implements EventSubscriberInterface
 {
@@ -35,9 +36,8 @@ final class HookAdminPaths implements EventSubscriberInterface
 
 	public function calculate(RouteBuildEvent $event): void
 	{
-		// @todo support `hook_admin_paths_alter` with the routes marked
-		//   and adjust the option if changed or added.
 		$collection = $event->getRouteCollection();
+		$this->markAdminRoutes($collection);
 
 		$admin = [];
 		$non_admin = [];
@@ -57,6 +57,27 @@ final class HookAdminPaths implements EventSubscriberInterface
 			'admin' => implode("\n", $admin),
 			'non_admin' => implode("\n", $non_admin),
 		];
+	}
+
+	/**
+	 * Sets `_admin_route` on routes that match the Drupal 7 `hook_admin_paths()` patterns.
+	 *
+	 * Later patterns win, as they did when Drupal 7 ran the list in order. Only `*` is a wildcard;
+	 * a route placeholder such as `{name}` matches as `%`, the way Drupal 7 wrote router paths.
+	 */
+	private function markAdminRoutes(RouteCollection $collection): void
+	{
+		$patterns = \Drupal::moduleHandler()->invokeAll('admin_paths');
+		\Drupal::moduleHandler()->alter('admin_paths', $patterns);
+		foreach ($collection->all() as $route) {
+			$path = trim((string) preg_replace('/\{[^}]+\}/', '%', $route->getPath()), '/');
+			foreach ($patterns as $pattern => $enabled) {
+				$regex = '/^' . str_replace('\*', '.*', preg_quote((string) $pattern, '/')) . '$/';
+				if (preg_match($regex, $path) === 1) {
+					$route->setOption('_admin_route', (bool) $enabled);
+				}
+			}
+		}
 	}
 
 	public function store(): void

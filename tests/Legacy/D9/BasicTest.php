@@ -61,8 +61,11 @@ final class BasicTest extends LegacyTestCase
 
 	public function testThemeFunctionKeyRendersTheHookThroughRender(): void
 	{
-		$this->gap(
-			'hook_theme function key: Twig\Error\LoaderError: Template "../../tests/fixtures/legacy/d9/legacy_d9_basic/templates/legacy-d9-basic-list.html.twig" is not defined',
+		$this->enableLegacy('legacy_d9_basic');
+		$this->doRequest(Request::create('/legacy-d9/theme'));
+		self::assertSame(
+			'<ul class="legacy-d9-basic-report"><li>alpha</li><li>beta</li></ul>',
+			trim($this->getRawContent()),
 		);
 	}
 

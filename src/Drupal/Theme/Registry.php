@@ -48,10 +48,11 @@ final class Registry extends CoreRegistry
 					HookPreprocess::class . '::' . $theme_hook;
 			}
 			if ($type === 'module') {
-				$theme_function = 'theme_' . $theme_hook;
-				if (function_exists($theme_function)) {
+				$theme_function = $info['function'] ?? 'theme_' . $theme_hook;
+				if (is_string($theme_function) && function_exists($theme_function)) {
 					$cache[$theme_hook]['template'] = 'theme-function';
 					$cache[$theme_hook]['path'] = '@retrofit';
+					$cache[$theme_hook]['retrofit function'] = $theme_function;
 				} else {
 					// In Drupal 7, the `path` did not append the `templates` directory
 					// if the `path` was not set. In Drupal 8 this changed to follow community

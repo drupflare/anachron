@@ -9,25 +9,27 @@ use ArrayIterator;
 use Countable;
 use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
 use Drupal\field\FieldConfigInterface;
-use Drupflare\Anachron\Php\CompatibilityRecord;
 use IteratorAggregate;
-use LogicException;
 use Traversable;
 
 /**
- * A Drupal 11 field config entity read the way Drupal 7 module code reads a field instance.
+ * A Drupal 11 field config read and written the way Drupal 7 module code uses an instance.
  *
  * Drupal 7 handed out instances as arrays, so a module writes `$instance['widget']['type']`. The
- * keys are mapped from the entity on each read. A key with no counterpart answers null and is
- * listed in `unmappedReads()`; a write throws, because no write mapping exists until a module
- * needs one. Widget and formatter types are Drupal 11 plugin ids, not Drupal 7 type names, and
- * `id` and `field_id` are strings.
+ * keys are mapped from the entity on each read. The first read by reference, write or unset copies
+ * the whole array; later reads and writes change the copy, and `toArray()` gives it to
+ * `field_update_instance()`, which persists it. A key outside `KEYS` lives in the config's
+ * third-party settings under `THIRD_PARTY`. A key with no value answers null and is listed in
+ * `unmappedReads()`. Widget and formatter types are Drupal 11 plugin ids, not Drupal 7 type names.
+ * `id` and `field_id` are the integers from `LegacyFieldIds`.
  *
  * @implements ArrayAccess<string, mixed>
  * @implements IteratorAggregate<string, mixed>
  */
 final class LegacyFieldInstance implements ArrayAccess, IteratorAggregate, Countable
 {
+	public const THIRD_PARTY = 'anachron_legacy';
+
 	public const KEYS = [
 		'id',
 		'field_id',
@@ -52,11 +54,11 @@ final class LegacyFieldInstance implements ArrayAccess, IteratorAggregate, Count
 	private static array $unmapped = [];
 
 	/**
-	 * Writes refused so far, as "key by module" to a count.
+	 * The Drupal 7 array once the caller has read it by reference, written or unset a key.
 	 *
-	 * @var array<string, int>
+	 * @var array<int|string, mixed>|null
 	 */
-	private static array $refusals = [];
+	private ?array $copy = null;
 
 	public function __construct(private readonly FieldConfigInterface $entity) {}
 
@@ -79,64 +81,76 @@ final class LegacyFieldInstance implements ArrayAccess, IteratorAggregate, Count
 	}
 
 	/**
-	 * Lists the writes refused since the last reset.
-	 *
-	 * @return array<string, int>
-	 */
-	public static function refusedWrites(): array
-	{
-		return self::$refusals;
-	}
-
-	/**
-	 * Forgets the recorded reads and refusals.
+	 * Forgets the recorded reads.
 	 */
 	public static function resetGaps(): void
 	{
 		self::$unmapped = [];
-		self::$refusals = [];
 	}
 
 	/**
-	 * Builds the whole Drupal 7 array.
+	 * Builds the whole Drupal 7 array, with the caller's changes if there are any.
 	 *
-	 * @return array<string, mixed>
+	 * @return array<int|string, mixed>
 	 */
 	public function toArray(): array
+	{
+		return $this->copy ?? $this->fromEntity();
+	}
+
+	/**
+	 * @return array<int|string, mixed>
+	 */
+	private function fromEntity(): array
 	{
 		$all = [];
 		foreach (self::KEYS as $key) {
 			$all[$key] = $this->value($key);
 		}
-		return $all;
+		return $all + $this->entity->getThirdPartySettings(self::THIRD_PARTY);
 	}
 
 	public function offsetExists(mixed $offset): bool
 	{
-		if (!is_string($offset) || !in_array($offset, self::KEYS, true)) {
-			$this->recordUnmapped($offset);
-			return false;
+		$key = $this->key($offset);
+		$this->copy ??= $this->fromEntity();
+		if (!array_key_exists($key, $this->copy) && !in_array($key, self::KEYS, true)) {
+			$this->recordUnmapped($key);
 		}
-		return $this->value($offset) !== null;
+		return isset($this->copy[$key]);
 	}
 
-	public function offsetGet(mixed $offset): mixed
+	/**
+	 * Returns a reference, so `$instance['widget']['weight'] = 5` changes the copy.
+	 */
+	public function &offsetGet(mixed $offset): mixed
 	{
-		if (!is_string($offset) || !in_array($offset, self::KEYS, true)) {
-			$this->recordUnmapped($offset);
-			return null;
+		$key = $this->key($offset);
+		$this->copy ??= $this->fromEntity();
+		if (!array_key_exists($key, $this->copy)) {
+			if (!in_array($key, self::KEYS, true)) {
+				$this->recordUnmapped($key);
+			}
+			$none = null;
+			return $none;
 		}
-		return $this->value($offset);
+		return $this->copy[$key];
 	}
 
 	public function offsetSet(mixed $offset, mixed $value): void
 	{
-		$this->refuse('write', $offset);
+		$this->copy ??= $this->fromEntity();
+		if ($offset === null) {
+			$this->copy[] = $value;
+			return;
+		}
+		$this->copy[$this->key($offset)] = $value;
 	}
 
 	public function offsetUnset(mixed $offset): void
 	{
-		$this->refuse('unset', $offset);
+		$this->copy ??= $this->fromEntity();
+		unset($this->copy[$this->key($offset)]);
 	}
 
 	public function getIterator(): Traversable
@@ -146,14 +160,14 @@ final class LegacyFieldInstance implements ArrayAccess, IteratorAggregate, Count
 
 	public function count(): int
 	{
-		return count(self::KEYS);
+		return count($this->toArray());
 	}
 
 	private function value(string $key): mixed
 	{
 		return match ($key) {
-			'id' => $this->entity->id(),
-			'field_id' => $this->entity->getTargetEntityTypeId() . '.' . $this->entity->getName(),
+			'id' => LegacyFieldIds::instanceId((string) $this->entity->id()),
+			'field_id' => LegacyFieldIds::storageId($this->entity->getName()),
 			'field_name' => $this->entity->getName(),
 			'entity_type' => $this->entity->getTargetEntityTypeId(),
 			'bundle' => $this->entity->getTargetBundle(),
@@ -230,26 +244,17 @@ final class LegacyFieldInstance implements ArrayAccess, IteratorAggregate, Count
 		return $definition['provider'] ?? null;
 	}
 
-	private function recordUnmapped(mixed $key): void
+	private function key(mixed $offset): string
 	{
-		$name = is_scalar($key) ? (string) $key : get_debug_type($key);
+		return is_scalar($offset) ? (string) $offset : get_debug_type($offset);
+	}
+
+	private function recordUnmapped(string $name): void
+	{
 		$entry =
 			"{$this->entity->getTargetEntityTypeId()}.{$this->entity->getTargetBundle()}.$name by " .
 			self::caller();
 		self::$unmapped[$entry] = (self::$unmapped[$entry] ?? 0) + 1;
-	}
-
-	private function refuse(string $action, mixed $key): never
-	{
-		$name = is_scalar($key) ? (string) $key : get_debug_type($key);
-		$caller = self::caller();
-		$entry = "$action $name by $caller";
-		self::$refusals[$entry] = (self::$refusals[$entry] ?? 0) + 1;
-		CompatibilityRecord::note('field instance array', CompatibilityRecord::REFUSED, $entry);
-		throw new LogicException(
-			"Field instance '{$this->entity->id()}' is read-only through array access: $action of " .
-				"'$name' by $caller is refused. Use the field config entity to change an instance.",
-		);
 	}
 
 	/**

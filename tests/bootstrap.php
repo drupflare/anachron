@@ -21,6 +21,7 @@ foreach (['block', 'field', 'node', 'serialization', 'sqlite', 'taxonomy', 'user
 }
 $loader->addPsr4('Drupal\\entity_test\\', $core . '/modules/system/tests/modules/entity_test/src');
 $loader->addPsr4('Drupal\\Tests\\user\\Traits\\', $core . '/modules/user/tests/src/Traits');
+require_once $core . '/includes/common.inc';
 
 file_put_contents(
 	$root . '/vendor/drupal/autoload.php',

@@ -110,17 +110,19 @@ final class ApiTest extends LegacyTestCase
 
 	public function testThemeGetRegistry(): void
 	{
-		$this->gap(
-			'theme_get_registry: Call to undefined function ' .
-				'Drupal\legacy_d10_api\Controller\theme_get_registry()',
-		);
+		$this->enableLegacy('legacy_d10_api');
+		$response = $this->doRequest(Request::create('/legacy-d10/theme-registry'));
+		self::assertSame(['html' => true], json_decode((string) $response->getContent(), true));
 	}
 
 	public function testSystemTimeZones(): void
 	{
-		$this->gap(
-			'system_time_zones: Call to undefined function ' .
-				'Drupal\legacy_d10_api\Controller\system_time_zones()',
+		$this->enableLegacy('legacy_d10_api');
+		$response = $this->doRequest(Request::create('/legacy-d10/time-zones'));
+		$zones = json_decode((string) $response->getContent(), true);
+		self::assertMatchesRegularExpression(
+			'!^Europe/London: .+ [+-]\d{4}$!',
+			$zones['Europe/London'],
 		);
 	}
 }

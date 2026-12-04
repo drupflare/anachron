@@ -1,0 +1,3 @@
+name: Compile alpha
+type: module
+core_version_requirement: '*'

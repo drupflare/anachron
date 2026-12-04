@@ -64,4 +64,12 @@ final class AttachmentResponseSubscriber implements EventSubscriberInterface
 		}
 		$this->attachments = BubbleableMetadata::mergeAttachments($this->attachments, $attachments);
 	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	public function drupalSettings(): array
+	{
+		return $this->attachments['drupalSettings'] ?? [];
+	}
 }
