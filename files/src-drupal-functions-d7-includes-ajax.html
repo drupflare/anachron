@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="en" id="top-of-site">
+	<head>
+		<meta name="viewport" content="width=device-width,initial-scale=1">
+		<meta charset="utf-8"/>
+		<title>
+							drupflare/anachron
+					</title>
+		<meta name="author" content=""/>
+		<meta name="description" content=""/>
+		<base href="../">
+
+		<link href="resources/css/bootstrap.min.css" rel="stylesheet" media="all"/>
+		<link href="resources/css/bootstrap-responsive.min.css" rel="stylesheet" media="all"/>
+		<link href="resources/css/style.css" rel="stylesheet" media="all"/>
+		<link href="resources/css/prism.min.css" rel="stylesheet" media="all"/>
+		<link href="resources/font/css/all.min.css" rel="stylesheet" media="all"/>
+		
+<link rel="apple-touch-icon" sizes="72x72" href="resources/images/apple-touch-icon-72x72.png"/>
+		<link rel="icon" type="image/png" href="../favicon.png"/>
+		<link rel="shortcut icon" href="../favicon.ico"/>
+		<link rel="apple-touch-icon" href="../favicon.png"/>
+	</head>
+	<body>
+
+		<nav class="navbar navbar-fixed-top navbar-inverse">
+			<div class="navbar-inner">
+				<div class="container">
+					<a class="btn btn-navbar" data-toggle="collapse" data-target=".nav-collapse">
+						<i class="fa-solid fa-bars"></i>
+					</a>
+					<a class="brand" href="index.html">drupflare/anachron</a>
+
+					<div class="nav-collapse navbar-responsive-collapse collapse">
+						<ul class="nav pull-right">
+															<li class="dropdown" id="api-menu">
+									<a href="#" class="dropdown-toggle" data-toggle="dropdown" aria-labelledby="api-menu">
+										API Documentation
+										<b class="caret"></b>
+									</a>
+									<ul class="dropdown-menu" role="menu" aria-labelledby="api-menu">
+																					<li><a href="namespaces/drupflare.html"><abbr title="\Drupflare">Drupflare</abbr></a></li>
+																			</ul>
+								</li>
+																					<li class="dropdown">
+								<a href="#" class="dropdown-toggle" data-toggle="dropdown">
+									Reports
+									<b class="caret"></b>
+								</a>
+								<ul class="dropdown-menu" role="menu" aria-labelledby="dropdownMenu">
+									<li>
+										<a href="reports/errors.html">
+																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																															<i class="fa-solid fa-bug"></i>&#160;Errors
+											<span class="label label-important pull-right">2</span>
+										</a>
+									</li>
+									<li>
+										<a href="reports/markers.html">
+																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																															<i class="fa-solid fa-location-dot"></i>&#160;&#160;Markers
+											<span class="label label-warning pull-right">16</span>
+										</a>
+									</li>
+									<li>
+										<a href="reports/deprecated.html">
+																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																							<i class="fa-solid fa-file-circle-xmark"></i>&#160;Deprecated
+											<span class="label label-info pull-right">0</span>
+										</a>
+									</li>
+								</ul>
+							</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<div class="go_to_top">
+				<a href="#top-of-site" style="color: inherit">Back To Top&#160;&#160;<i class="fa-solid fa-chevron-up"></i></a>
+			</div>
+		</nav>
+
+		<div id="___" class="container-fluid"> 	<section class="row-fluid">
+		<div class="span2 sidebar">
+								<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle " data-toggle="collapse" data-target="#namespace-1125763792"></a>
+								<a href="namespaces/default.html" style="margin-left: 30px; padding-left: 0">\</a>
+			</div>
+			<div id="namespace-1125763792" class="accordion-body collapse in">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-2008862784"></a>
+								<a href="namespaces/drupflare.html" style="margin-left: 30px; padding-left: 0">Drupflare</a>
+			</div>
+			<div id="namespace-2008862784" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1302521703"></a>
+								<a href="namespaces/drupflare-anachron.html" style="margin-left: 30px; padding-left: 0">Anachron</a>
+			</div>
+			<div id="namespace-1302521703" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-2116164394"></a>
+								<a href="namespaces/drupflare-anachron-drupal.html" style="margin-left: 30px; padding-left: 0">Drupal</a>
+			</div>
+			<div id="namespace-2116164394" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-2090310437"></a>
+								<a href="namespaces/drupflare-anachron-drupal-access.html" style="margin-left: 30px; padding-left: 0">Access</a>
+			</div>
+			<div id="namespace-2090310437" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Access-CustomControllerAccessCallback.html"><abbr title="\Drupflare\Anachron\Drupal\Access\CustomControllerAccessCallback">CustomControllerAccessCallback</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1004733565"></a>
+								<a href="namespaces/drupflare-anachron-drupal-asset.html" style="margin-left: 30px; padding-left: 0">Asset</a>
+			</div>
+			<div id="namespace-1004733565" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Asset-RetrofitJsCollectionRenderer.html"><abbr title="\Drupflare\Anachron\Drupal\Asset\RetrofitJsCollectionRenderer">RetrofitJsCollectionRenderer</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Asset-RetrofitLibraryDiscovery.html"><abbr title="\Drupflare\Anachron\Drupal\Asset\RetrofitLibraryDiscovery">RetrofitLibraryDiscovery</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1064145292"></a>
+								<a href="namespaces/drupflare-anachron-drupal-breadcrumb.html" style="margin-left: 30px; padding-left: 0">Breadcrumb</a>
+			</div>
+			<div id="namespace-1064145292" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Breadcrumb-LegacyBreadcrumbBuilder.html"><abbr title="\Drupflare\Anachron\Drupal\Breadcrumb\LegacyBreadcrumbBuilder">LegacyBreadcrumbBuilder</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-165342662"></a>
+								<a href="namespaces/drupflare-anachron-drupal-cache.html" style="margin-left: 30px; padding-left: 0">Cache</a>
+			</div>
+			<div id="namespace-165342662" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-LegacyCacheCollector.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector">LegacyCacheCollector</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-LegacyCacheSubscriber.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\LegacyCacheSubscriber">LegacyCacheSubscriber</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-LegacyCondition.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\LegacyCondition">LegacyCondition</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-LegacyTables.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\LegacyTables">LegacyTables</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-MemoryCacheFactory.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\MemoryCacheFactory">MemoryCacheFactory</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-QueryTables.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\QueryTables">QueryTables</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-TrackedQuery.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\TrackedQuery">TrackedQuery</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-15345880"></a>
+								<a href="namespaces/drupflare-anachron-drupal-controller.html" style="margin-left: 30px; padding-left: 0">Controller</a>
+			</div>
+			<div id="namespace-15345880" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Controller-DrupalGetFormController.html"><abbr title="\Drupflare\Anachron\Drupal\Controller\DrupalGetFormController">DrupalGetFormController</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Controller-PageCallbackController.html"><abbr title="\Drupflare\Anachron\Drupal\Controller\PageCallbackController">PageCallbackController</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Controller-RetrofitTitleResolver.html"><abbr title="\Drupflare\Anachron\Drupal\Controller\RetrofitTitleResolver">RetrofitTitleResolver</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1928443750"></a>
+								<a href="namespaces/drupflare-anachron-drupal-dependencyinjection.html" style="margin-left: 30px; padding-left: 0">DependencyInjection</a>
+			</div>
+			<div id="namespace-1928443750" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1329304026"></a>
+								<a href="namespaces/drupflare-anachron-drupal-dependencyinjection-compiler.html" style="margin-left: 30px; padding-left: 0">Compiler</a>
+			</div>
+			<div id="namespace-1329304026" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-DependencyInjection-Compiler-FilesAutoloaderPass.html"><abbr title="\Drupflare\Anachron\Drupal\DependencyInjection\Compiler\FilesAutoloaderPass">FilesAutoloaderPass</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-DependencyInjection-Compiler-MemoryCacheFactoryPass.html"><abbr title="\Drupflare\Anachron\Drupal\DependencyInjection\Compiler\MemoryCacheFactoryPass">MemoryCacheFactoryPass</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																							</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1827267052"></a>
+								<a href="namespaces/drupflare-anachron-drupal-entity.html" style="margin-left: 30px; padding-left: 0">Entity</a>
+			</div>
+			<div id="namespace-1827267052" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-EntityTypeManager.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\EntityTypeManager">EntityTypeManager</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-LegacyEntity.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\LegacyEntity">LegacyEntity</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-LegacyEntityInfo.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\LegacyEntityInfo">LegacyEntityInfo</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-LegacyEntityTypes.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes">LegacyEntityTypes</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-Role.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\Role">Role</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-WrappedConfigEntity.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\WrappedConfigEntity">WrappedConfigEntity</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-WrappedContentEntity.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\WrappedContentEntity">WrappedContentEntity</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-685744228"></a>
+								<a href="namespaces/drupflare-anachron-drupal-eventsubscriber.html" style="margin-left: 30px; padding-left: 0">EventSubscriber</a>
+			</div>
+			<div id="namespace-685744228" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-EventSubscriber-HookExit.html"><abbr title="\Drupflare\Anachron\Drupal\EventSubscriber\HookExit">HookExit</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-EventSubscriber-HookInit.html"><abbr title="\Drupflare\Anachron\Drupal\EventSubscriber\HookInit">HookInit</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-854575517"></a>
+								<a href="namespaces/drupflare-anachron-drupal-extension.html" style="margin-left: 30px; padding-left: 0">Extension</a>
+			</div>
+			<div id="namespace-854575517" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-BuildModules.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\BuildModules">BuildModules</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-CollisionIngest.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\CollisionIngest">CollisionIngest</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-ExtensionWrapper.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\ExtensionWrapper">ExtensionWrapper</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-HookInfoRewriter.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\HookInfoRewriter">HookInfoRewriter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-IncludeTimePath.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\IncludeTimePath">IncludeTimePath</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyAlterModuleHandler.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler">LegacyAlterModuleHandler</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyElementInfoTypes.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyElementInfoTypes">LegacyElementInfoTypes</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyElementRenderer.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyElementRenderer">LegacyElementRenderer</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyHookInfo.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyHookInfo">LegacyHookInfo</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyInfoConverter.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyInfoConverter">LegacyInfoConverter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyInfoParser.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyInfoParser">LegacyInfoParser</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacySystemInfoAlter.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacySystemInfoAlter">LegacySystemInfoAlter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-ModuleAliases.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\ModuleAliases">ModuleAliases</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-SystemTable.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\SystemTable">SystemTable</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-SystemTableQuery.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\SystemTableQuery">SystemTableQuery</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-172562677"></a>
+								<a href="namespaces/drupflare-anachron-drupal-field.html" style="margin-left: 30px; padding-left: 0">Field</a>
+			</div>
+			<div id="namespace-172562677" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Field-FieldTypePluginManager.html"><abbr title="\Drupflare\Anachron\Drupal\Field\FieldTypePluginManager">FieldTypePluginManager</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Field-FieldValidationException.html"><abbr title="\Drupflare\Anachron\Drupal\Field\FieldValidationException">FieldValidationException</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Field-LegacyFieldIds.html"><abbr title="\Drupflare\Anachron\Drupal\Field\LegacyFieldIds">LegacyFieldIds</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Field-LegacyFieldInstance.html"><abbr title="\Drupflare\Anachron\Drupal\Field\LegacyFieldInstance">LegacyFieldInstance</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Field-LegacyFieldTypes.html"><abbr title="\Drupflare\Anachron\Drupal\Field\LegacyFieldTypes">LegacyFieldTypes</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1981112523"></a>
+								<a href="namespaces/drupflare-anachron-drupal-file.html" style="margin-left: 30px; padding-left: 0">File</a>
+			</div>
+			<div id="namespace-1981112523" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-File-D7MimeData.html"><abbr title="\Drupflare\Anachron\Drupal\File\D7MimeData">D7MimeData</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-784089281"></a>
+								<a href="namespaces/drupflare-anachron-drupal-filter.html" style="margin-left: 30px; padding-left: 0">Filter</a>
+			</div>
+			<div id="namespace-784089281" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Filter-FilterPluginManager.html"><abbr title="\Drupflare\Anachron\Drupal\Filter\FilterPluginManager">FilterPluginManager</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Filter-LegacyFilter.html"><abbr title="\Drupflare\Anachron\Drupal\Filter\LegacyFilter">LegacyFilter</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-2125079919"></a>
+								<a href="namespaces/drupflare-anachron-drupal-form.html" style="margin-left: 30px; padding-left: 0">Form</a>
+			</div>
+			<div id="namespace-2125079919" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Form-ArrayAccessFormState.html"><abbr title="\Drupflare\Anachron\Drupal\Form\ArrayAccessFormState">ArrayAccessFormState</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Form-DrupalGetForm.html"><abbr title="\Drupflare\Anachron\Drupal\Form\DrupalGetForm">DrupalGetForm</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Form-FormBuilder.html"><abbr title="\Drupflare\Anachron\Drupal\Form\FormBuilder">FormBuilder</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Form-FormValidator.html"><abbr title="\Drupflare\Anachron\Drupal\Form\FormValidator">FormValidator</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1239019368"></a>
+								<a href="namespaces/drupflare-anachron-drupal-http.html" style="margin-left: 30px; padding-left: 0">Http</a>
+			</div>
+			<div id="namespace-1239019368" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Http-LegacyResponseHeaders.html"><abbr title="\Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders">LegacyResponseHeaders</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-816135977"></a>
+								<a href="namespaces/drupflare-anachron-drupal-language.html" style="margin-left: 30px; padding-left: 0">Language</a>
+			</div>
+			<div id="namespace-816135977" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Language-GlobalLanguage.html"><abbr title="\Drupflare\Anachron\Drupal\Language\GlobalLanguage">GlobalLanguage</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Language-GlobalLanguageSetter.html"><abbr title="\Drupflare\Anachron\Drupal\Language\GlobalLanguageSetter">GlobalLanguageSetter</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1944591569"></a>
+								<a href="namespaces/drupflare-anachron-drupal-menu.html" style="margin-left: 30px; padding-left: 0">Menu</a>
+			</div>
+			<div id="namespace-1944591569" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Menu-LegacyLocalTasksAlter.html"><abbr title="\Drupflare\Anachron\Drupal\Menu\LegacyLocalTasksAlter">LegacyLocalTasksAlter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Menu-LegacyMenu.html"><abbr title="\Drupflare\Anachron\Drupal\Menu\LegacyMenu">LegacyMenu</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Menu-LocalActionManager.html"><abbr title="\Drupflare\Anachron\Drupal\Menu\LocalActionManager">LocalActionManager</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Menu-LocalTaskManager.html"><abbr title="\Drupflare\Anachron\Drupal\Menu\LocalTaskManager">LocalTaskManager</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Menu-MenuLinkManager.html"><abbr title="\Drupflare\Anachron\Drupal\Menu\MenuLinkManager">MenuLinkManager</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-339940622"></a>
+								<a href="namespaces/drupflare-anachron-drupal-paramconverter.html" style="margin-left: 30px; padding-left: 0">ParamConverter</a>
+			</div>
+			<div id="namespace-339940622" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-ParamConverter-PageArgumentsConverter.html"><abbr title="\Drupflare\Anachron\Drupal\ParamConverter\PageArgumentsConverter">PageArgumentsConverter</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-811192707"></a>
+								<a href="namespaces/drupflare-anachron-drupal-path.html" style="margin-left: 30px; padding-left: 0">Path</a>
+			</div>
+			<div id="namespace-811192707" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Path-CurrentPathStack.html"><abbr title="\Drupflare\Anachron\Drupal\Path\CurrentPathStack">CurrentPathStack</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1555152715"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin.html" style="margin-left: 30px; padding-left: 0">Plugin</a>
+			</div>
+			<div id="namespace-1555152715" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-843772790"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-block.html" style="margin-left: 30px; padding-left: 0">Block</a>
+			</div>
+			<div id="namespace-843772790" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Block-Block.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Block\Block">Block</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1263570868"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-derivative.html" style="margin-left: 30px; padding-left: 0">Derivative</a>
+			</div>
+			<div id="namespace-1263570868" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-BlockDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\BlockDeriver">BlockDeriver</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-FieldFormatterDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\FieldFormatterDeriver">FieldFormatterDeriver</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-FieldItemDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\FieldItemDeriver">FieldItemDeriver</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-LocalActionDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\LocalActionDeriver">LocalActionDeriver</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-LocalTaskDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\LocalTaskDeriver">LocalTaskDeriver</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-MenuLinkDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\MenuLinkDeriver">MenuLinkDeriver</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-12954784"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-discovery.html" style="margin-left: 30px; padding-left: 0">Discovery</a>
+			</div>
+			<div id="namespace-12954784" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Discovery-InfoHookDeriverDiscovery.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Discovery\InfoHookDeriverDiscovery">InfoHookDeriverDiscovery</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1164219871"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-field.html" style="margin-left: 30px; padding-left: 0">Field</a>
+			</div>
+			<div id="namespace-1164219871" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-12145458"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-field-fieldformatter.html" style="margin-left: 30px; padding-left: 0">FieldFormatter</a>
+			</div>
+			<div id="namespace-12145458" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Field-FieldFormatter-FieldFormatter.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Field\FieldFormatter\FieldFormatter">FieldFormatter</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1150530599"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-field-fieldtype.html" style="margin-left: 30px; padding-left: 0">FieldType</a>
+			</div>
+			<div id="namespace-1150530599" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Field-FieldType-DecoratedFieldItem.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Field\FieldType\DecoratedFieldItem">DecoratedFieldItem</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Field-FieldType-DecoratedOptionsFieldItem.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Field\FieldType\DecoratedOptionsFieldItem">DecoratedOptionsFieldItem</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Field-FieldType-FieldItem.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Field\FieldType\FieldItem">FieldItem</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Field-FieldType-FieldItemList.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Field\FieldType\FieldItemList">FieldItemList</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																							</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																							</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-800124615"></a>
+								<a href="namespaces/drupflare-anachron-drupal-render.html" style="margin-left: 30px; padding-left: 0">Render</a>
+			</div>
+			<div id="namespace-800124615" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Render-AttachmentResponseSubscriber.html"><abbr title="\Drupflare\Anachron\Drupal\Render\AttachmentResponseSubscriber">AttachmentResponseSubscriber</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Render-LegacyElements.html"><abbr title="\Drupflare\Anachron\Drupal\Render\LegacyElements">LegacyElements</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Render-LegacyPageState.html"><abbr title="\Drupflare\Anachron\Drupal\Render\LegacyPageState">LegacyPageState</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Render-LegacyRenderer.html"><abbr title="\Drupflare\Anachron\Drupal\Render\LegacyRenderer">LegacyRenderer</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Render-RetrofitHtmlResponseAttachmentsProcessor.html"><abbr title="\Drupflare\Anachron\Drupal\Render\RetrofitHtmlResponseAttachmentsProcessor">RetrofitHtmlResponseAttachmentsProcessor</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1833340140"></a>
+								<a href="namespaces/drupflare-anachron-drupal-role.html" style="margin-left: 30px; padding-left: 0">Role</a>
+			</div>
+			<div id="namespace-1833340140" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTableConditions.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTableConditions">RoleTableConditions</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTableResult.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTableResult">RoleTableResult</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTables.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTables">RoleTables</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTableSelect.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTableSelect">RoleTableSelect</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTableSql.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTableSql">RoleTableSql</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTableWrite.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTableWrite">RoleTableWrite</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1315897756"></a>
+								<a href="namespaces/drupflare-anachron-drupal-routing.html" style="margin-left: 30px; padding-left: 0">Routing</a>
+			</div>
+			<div id="namespace-1315897756" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Routing-HookAdminPaths.html"><abbr title="\Drupflare\Anachron\Drupal\Routing\HookAdminPaths">HookAdminPaths</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Routing-HookMenuRegistry.html"><abbr title="\Drupflare\Anachron\Drupal\Routing\HookMenuRegistry">HookMenuRegistry</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Routing-HookMenuRoutes.html"><abbr title="\Drupflare\Anachron\Drupal\Routing\HookMenuRoutes">HookMenuRoutes</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-878681993"></a>
+								<a href="namespaces/drupflare-anachron-drupal-template.html" style="margin-left: 30px; padding-left: 0">Template</a>
+			</div>
+			<div id="namespace-878681993" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Template-RetrofitExtension.html"><abbr title="\Drupflare\Anachron\Drupal\Template\RetrofitExtension">RetrofitExtension</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1922247618"></a>
+								<a href="namespaces/drupflare-anachron-drupal-theme.html" style="margin-left: 30px; padding-left: 0">Theme</a>
+			</div>
+			<div id="namespace-1922247618" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Theme-HookPreprocess.html"><abbr title="\Drupflare\Anachron\Drupal\Theme\HookPreprocess">HookPreprocess</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Theme-Registry.html"><abbr title="\Drupflare\Anachron\Drupal\Theme\Registry">Registry</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-163426481"></a>
+								<a href="namespaces/drupflare-anachron-drupal-user.html" style="margin-left: 30px; padding-left: 0">User</a>
+			</div>
+			<div id="namespace-163426481" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-User-GlobalUser.html"><abbr title="\Drupflare\Anachron\Drupal\User\GlobalUser">GlobalUser</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-User-GlobalUserSetter.html"><abbr title="\Drupflare\Anachron\Drupal\User\GlobalUserSetter">GlobalUserSetter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-User-HookPermissions.html"><abbr title="\Drupflare\Anachron\Drupal\User\HookPermissions">HookPermissions</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-CoreReturnTypes.html"><abbr title="\Drupflare\Anachron\Drupal\CoreReturnTypes">CoreReturnTypes</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-DB.html"><abbr title="\Drupflare\Anachron\Drupal\DB">DB</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Provider.html"><abbr title="\Drupflare\Anachron\Drupal\Provider">Provider</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Switches.html"><abbr title="\Drupflare\Anachron\Drupal\Switches">Switches</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1408711406"></a>
+								<a href="namespaces/drupflare-anachron-php.html" style="margin-left: 30px; padding-left: 0">Php</a>
+			</div>
+			<div id="namespace-1408711406" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Php-CollisionRenamer.html"><abbr title="\Drupflare\Anachron\Php\CollisionRenamer">CollisionRenamer</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Php-CompatibilityRecord.html"><abbr title="\Drupflare\Anachron\Php\CompatibilityRecord">CompatibilityRecord</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Php-LegacyRisk.html"><abbr title="\Drupflare\Anachron\Php\LegacyRisk">LegacyRisk</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Php-ReturnTypeRewriter.html"><abbr title="\Drupflare\Anachron\Php\ReturnTypeRewriter">ReturnTypeRewriter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Php-SyntaxRewriter.html"><abbr title="\Drupflare\Anachron\Php\SyntaxRewriter">SyntaxRewriter</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																							</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																							</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																									<li class="class"><a href="classes/EntityAPIController.html"><abbr title="\EntityAPIController">EntityAPIController</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+		</div>
+	</section>
+	<section class="row-fluid">
+		<div class="span10 offset2">
+			<div class="row-fluid">
+				<div class="span8 content file">
+					<nav>											</nav>
+
+										<h1>
+						<small>src/Drupal/functions/d7/includes</small>
+						ajax.php</h1>
+					<p>
+						<em></em>
+					</p>
+					
+
+					
+					
+									</div>
+
+				<aside class="span4 detailsbar">
+					<dl>
+													<dt>Package</dt>
+							<dd>
+								<div class="namespace-wrapper">\Application</div>
+							</dd>
+						
+																																
+					</dl>
+					<h2>Tags</h2>
+					<table class="table table-condensed">
+																					<tr>
+									<th>
+										file
+									</th>
+									<td>
+																																<p>Drupal 7 functions from includes/ajax.</p>
+
+																			</td>
+								</tr>
+																												<tr>
+									<td colspan="2">
+										<em>None found</em>
+									</td>
+								</tr>
+																		</table>
+
+				</aside>
+			</div>
+
+			
+							<div class="row-fluid">
+					<section class="span8 content file">
+						<h2>Functions</h2>
+					</section>
+					<aside class="span4 detailsbar"></aside>
+				</div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_replace" name="method_ajax_command_replace" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_replace()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_replace(string|null  <span class="argument">$selector</span>, mixed  <span class="argument">$html</span>, array|null  <span class="argument">$settings = null</span>) : array</pre>
+                <p><em>Builds an insert command that replaces matched elements, as Drupal 7&#039;s ajax_command_replace() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>mixed</td>
+                                <td>$html </td>
+                                <td><p>The content to insert.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array|null</td>
+                                <td>$settings </td>
+                                <td><p>Settings for this command only.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The command for an Ajax response.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_html" name="method_ajax_command_html" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_html()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_html(string|null  <span class="argument">$selector</span>, mixed  <span class="argument">$html</span>, array|null  <span class="argument">$settings = null</span>) : array</pre>
+                <p><em>Builds an insert command that sets the HTML of matched elements, as Drupal 7&#039;s ajax_command_html() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>mixed</td>
+                                <td>$html </td>
+                                <td><p>The content to insert.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array|null</td>
+                                <td>$settings </td>
+                                <td><p>Settings for this command only.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The command for an Ajax response.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_prepend" name="method_ajax_command_prepend" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_prepend()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_prepend(string|null  <span class="argument">$selector</span>, mixed  <span class="argument">$html</span>, array|null  <span class="argument">$settings = null</span>) : array</pre>
+                <p><em>Builds an insert command that prepends content, as Drupal 7&#039;s ajax_command_prepend() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>mixed</td>
+                                <td>$html </td>
+                                <td><p>The content to insert.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array|null</td>
+                                <td>$settings </td>
+                                <td><p>Settings for this command only.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The command for an Ajax response.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_append" name="method_ajax_command_append" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_append()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_append(string|null  <span class="argument">$selector</span>, mixed  <span class="argument">$html</span>, array|null  <span class="argument">$settings = null</span>) : array</pre>
+                <p><em>Builds an insert command that appends content, as Drupal 7&#039;s ajax_command_append() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>mixed</td>
+                                <td>$html </td>
+                                <td><p>The content to insert.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array|null</td>
+                                <td>$settings </td>
+                                <td><p>Settings for this command only.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The command for an Ajax response.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_remove" name="method_ajax_command_remove" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_remove()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_remove(string|null  <span class="argument">$selector</span>) : array</pre>
+                <p><em>Builds a command that removes matched elements, as Drupal 7&#039;s ajax_command_remove() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The command for an Ajax response.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_changed" name="method_ajax_command_changed" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_changed()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_changed(string|null  <span class="argument">$selector</span>, string  <span class="argument">$asterisk = &#039;&#039;</span>) : array</pre>
+                <p><em>Builds a command that marks matched elements as changed, as Drupal 7&#039;s ajax_command_changed() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>string</td>
+                                <td>$asterisk </td>
+                                <td><p>An optional selector inside $selector that gets an asterisk appended.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The command for an Ajax response.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_css" name="method_ajax_command_css" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_css()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_css(string|null  <span class="argument">$selector</span>, array  <span class="argument">$argument</span>) : array</pre>
+                <p><em>Builds a command that applies CSS to matched elements, as Drupal 7&#039;s ajax_command_css() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array</td>
+                                <td>$argument </td>
+                                <td><p>Key/value pairs of CSS properties.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The command for an Ajax response.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_render" name="method_ajax_render" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_render()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_render(array  <span class="argument">$commands = []</span>) : string</pre>
+                <p><em>Renders Ajax commands as JSON, as Drupal 7&#039;s ajax_render() did.</em></p>
+                <p>Drupal settings added with drupal_add_js() go out as a settings command. The CSS and
+JavaScript diff that Drupal 7 computed from the page state is not made, so files already
+on the page are not filtered out.</p>
+
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>array</td>
+                                <td>$commands </td>
+                                <td><p>The commands built with the ajax_command_*() functions.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    string
+                                            &mdash; <p>The JSON encoded commands.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_footer" name="method_ajax_footer" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_footer()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_footer() : mixed</pre>
+                <p><em>Runs the exit hooks and saves the session after an Ajax request, as Drupal 7&#039;s ajax_footer() did.</em></p>
+                
+
+                
+                
+                                    <h4>Returns</h4>
+                    mixed
+                                            &mdash; 
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_alert" name="method_ajax_command_alert" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_alert()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_alert(string  <span class="argument">$text</span>) : array</pre>
+                <p><em>Creates the Ajax &#039;alert&#039; command, as Drupal 7&#039;s ajax_command_alert() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string</td>
+                                <td>$text </td>
+                                <td><p>The text to show in the alert box.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>A command array for ajax_render().</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_insert" name="method_ajax_command_insert" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_insert()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_insert(string|null  <span class="argument">$selector</span>, mixed  <span class="argument">$html</span>, array|null  <span class="argument">$settings = null</span>) : array</pre>
+                <p><em>Creates the Ajax &#039;insert&#039; command, as Drupal 7&#039;s ajax_command_insert() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string, or null for a response to an #ajax element.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>mixed</td>
+                                <td>$html </td>
+                                <td><p>The data to insert.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array|null</td>
+                                <td>$settings </td>
+                                <td><p>Optional settings for this command only.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>A command array for ajax_render().</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_restripe" name="method_ajax_command_restripe" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_restripe()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_restripe(string  <span class="argument">$selector</span>) : array</pre>
+                <p><em>Creates the Ajax &#039;restripe&#039; command, as Drupal 7&#039;s ajax_command_restripe() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string for the table to restripe.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>A command array for ajax_render().</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_get_form" name="method_ajax_get_form" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_get_form()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_get_form() : array</pre>
+                <p><em>Rebuilds a cached form for an Ajax request, as Drupal 7&#039;s ajax_get_form() did.</em></p>
+                <p>An unknown form build ID is logged and ends the request, as in Drupal 7. The commands
+are always empty: Drupal 11 never replaces the build ID of a cached form, so there is no
+update_build_id command to send.</p>
+
+
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The form, the form state, the form ID, the form build ID and the commands, in that order.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_invoke" name="method_ajax_command_invoke" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_invoke()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_invoke(string|null  <span class="argument">$selector</span>, string  <span class="argument">$method</span>, array  <span class="argument">$arguments = []</span>) : array</pre>
+                <p><em>Builds a command that calls a jQuery method, as Drupal 7&#039;s ajax_command_invoke() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>string</td>
+                                <td>$method </td>
+                                <td><p>The jQuery method to call.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array</td>
+                                <td>$arguments </td>
+                                <td><p>Arguments for the method.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The command for an Ajax response.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_command_after" name="method_ajax_command_after" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_command_after()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_command_after(string|null  <span class="argument">$selector</span>, mixed  <span class="argument">$html</span>, array|null  <span class="argument">$settings = null</span>) : array</pre>
+                <p><em>Builds an insert command that places HTML after matched elements, as Drupal 7&#039;s ajax_command_after() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$selector </td>
+                                <td><p>A jQuery selector string.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>mixed</td>
+                                <td>$html </td>
+                                <td><p>The content to insert.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array|null</td>
+                                <td>$settings </td>
+                                <td><p>Settings for this command only.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The command for an Ajax response.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_ajax_deliver" name="method_ajax_deliver" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">ajax_deliver()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">ajax_deliver(mixed  <span class="argument">$pageCallbackResult</span>) : mixed</pre>
+                <p><em>Prints the Ajax response for a page callback result, as Drupal 7&#039;s ajax_deliver() did.</em></p>
+                <p>Uploads through an iframe get the JSON inside a textarea, as Drupal 7 sent them.</p>
+
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>mixed</td>
+                                <td>$pageCallbackResult </td>
+                                <td><p>The result of the page callback.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    mixed
+                                            &mdash; 
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-includes-ajax.html"><div class="path-wrapper">src/Drupal/functions/d7/includes/ajax.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+							
+		</div>
+	</section>
+
+	<div id="source-view" class="modal hide fade" tabindex="-1" role="dialog" aria-labelledby="source-view-label" aria-hidden="true">
+		<div class="modal-header">
+			<button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+			<h3 id="source-view-label"></h3>
+		</div>
+		<div class="modal-body">
+			<pre data-src="files/src/Drupal/functions/d7/includes/ajax.php.txt" class="language-php line-numbers"></pre>
+		</div>
+	</div>
+
+			<footer class="row-fluid">
+				<section class="span10 offset2">
+					<section class="row-fluid">
+						<section class="span10 offset1">
+							<section class="row-fluid footer-sections">
+								<section
+									class="span4">
+																		<h1>
+										<i class="fa-solid fa-code"></i>
+									</h1>
+									<div>
+										<ul>
+																							<li><a href="namespaces/drupflare.html"><abbr title="\Drupflare">Drupflare</abbr></a></li>
+																					</ul>
+									</div>
+								</section>
+								<section
+									class="span4">
+																		<h1>
+										<i class="fa-solid fa-project-diagram"></i>
+									</h1>
+									<div>
+										<ul>
+											<li><a href="graphs/class.html">Class Hierarchy Diagram</a></li>
+										</ul>
+									</div>
+								</section>
+								<section
+									class="span4">
+																		<h1>
+										<i class="fa-solid fa-thumbtack"></i>
+									</h1>
+									<div>
+										<ul>
+											<li><a href="reports/errors.html">Errors</a></li>
+											<li><a href="reports/markers.html">Markers</a></li>
+										</ul>
+									</div>
+								</section>
+							</section>
+						</section>
+					</section>
+					<section class="row-fluid">
+						<section class="span10 offset1">
+							<hr/>
+							Documentation is powered by
+							<a href="https://www.phpdoc.org/">phpDocumentor
+							</a>
+							and authored
+							                    on
+							December 4th, 2026 at 17:21.
+						</section>
+					</section>
+				</section>
+			</footer>
+		</div>
+		<script src="resources/js/jquery-1.11.0.min.js"></script>
+		<script src="resources/js/ui/1.10.4/jquery-ui.min.js"></script>
+		<script src="resources/js/jquery.smooth-scroll.js"></script>
+		<script src="resources/js/prism.min.js"></script>
+		<script src="resources/js/bootstrap.js"></script>
+		<script src="resources/js/custom.js"></script>
+			</body>
+</html>
