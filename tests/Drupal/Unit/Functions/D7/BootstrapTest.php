@@ -164,6 +164,12 @@ final class BootstrapTest extends TestCase
 		\Drupal::setContainer($container);
 	}
 
+	public function testCheckPlainOfNullIsAnEmptyString(): void
+	{
+		$this->assertSame('', check_plain(null));
+		$this->assertSame('1', check_plain(1));
+	}
+
 	public function testDrupalPlaceholderEscapesText(): void
 	{
 		$this->assertSame(

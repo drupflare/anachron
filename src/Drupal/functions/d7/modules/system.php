@@ -416,6 +416,24 @@ if (!function_exists('system_admin_menu_block')) {
 	}
 }
 
+if (!function_exists('system_sort_modules_by_info_name')) {
+	/**
+	 * Orders two module or theme objects by the name in their info, as Drupal 7 did.
+	 *
+	 * @param object $a
+	 *   The first extension object, with an info array.
+	 * @param object $b
+	 *   The second extension object.
+	 *
+	 * @return int
+	 *   Less than, equal to or greater than zero, case-insensitively.
+	 */
+	function system_sort_modules_by_info_name($a, $b)
+	{
+		return strcasecmp($a->info['name'], $b->info['name']);
+	}
+}
+
 if (!function_exists('image_gd_check_settings')) {
 	/**
 	 * Reports whether the GD toolkit is available, as Drupal 7's image_gd_check_settings() did.

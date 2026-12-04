@@ -9,7 +9,7 @@ use Drupal\Core\Controller\TitleResolverInterface;
 use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupflare\Anachron\Drupal\Controller\RetrofitTitleResolver;
 
-function check_plain(MarkupInterface|\Stringable|string $text): string
+function check_plain(MarkupInterface|\Stringable|string|int|float|bool|null $text): string
 {
 	return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
 }

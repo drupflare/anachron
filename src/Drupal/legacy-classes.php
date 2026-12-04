@@ -303,6 +303,37 @@ namespace {
 		}
 	}
 
+	// Drupal 7 named its database classes without a namespace, and modules type their parameters
+	// with them (`file_entity_query_file_access_alter(QueryAlterableInterface $query)`). PHP does not
+	// autoload a name used only as a type, so the aliases exist from the start.
+	foreach (
+		[
+			'QueryAlterableInterface' => 'Drupal\Core\Database\Query\AlterableInterface',
+			'SelectQueryInterface' => 'Drupal\Core\Database\Query\SelectInterface',
+			'QueryConditionInterface' => 'Drupal\Core\Database\Query\ConditionInterface',
+			'QueryExtendableInterface' => 'Drupal\Core\Database\Query\ExtendableInterface',
+			'QueryPlaceholderInterface' => 'Drupal\Core\Database\Query\PlaceholderInterface',
+			'DatabaseCondition' => 'Drupal\Core\Database\Query\Condition',
+			'DatabaseConnection' => 'Drupal\Core\Database\Connection',
+			'DatabaseStatementInterface' => 'Drupal\Core\Database\StatementInterface',
+			'DatabaseTransaction' => 'Drupal\Core\Database\Transaction',
+			'InsertQuery' => 'Drupal\Core\Database\Query\Insert',
+			'UpdateQuery' => 'Drupal\Core\Database\Query\Update',
+			'DeleteQuery' => 'Drupal\Core\Database\Query\Delete',
+			'MergeQuery' => 'Drupal\Core\Database\Query\Merge',
+			'SelectQuery' => 'Drupal\Core\Database\Query\Select',
+		]
+		as $legacy => $current
+	) {
+		if (
+			!class_exists($legacy, false) &&
+			!interface_exists($legacy, false) &&
+			(class_exists($current) || interface_exists($current))
+		) {
+			class_alias($current, $legacy);
+		}
+	}
+
 	// the new class is aliased only when the old name is first asked for, so node is not autoloaded
 	spl_autoload_register(static function (string $class): void {
 		static $moved = ['Drupal\node\NodeForm' => 'Drupal\node\Form\NodeForm'];

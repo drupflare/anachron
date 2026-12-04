@@ -51,6 +51,7 @@ require_once __DIR__ . '/modules/image.php';
 require_once __DIR__ . '/modules/locale.php';
 require_once __DIR__ . '/modules/menu.php';
 require_once __DIR__ . '/modules/node.php';
+require_once __DIR__ . '/modules/path.php';
 require_once __DIR__ . '/modules/profile.php';
 require_once __DIR__ . '/modules/rdf.php';
 require_once __DIR__ . '/modules/search.php';

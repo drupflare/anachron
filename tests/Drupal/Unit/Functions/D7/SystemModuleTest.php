@@ -92,6 +92,19 @@ final class SystemModuleTest extends TestCase
 		$this->assertSame('core/themes/olivero/olivero.info.yml', $result['olivero']->filename);
 	}
 
+	public function testSystemSortModulesByInfoNameIgnoresCase(): void
+	{
+		$modules = [
+			'b' => (object) ['info' => ['name' => 'beta']],
+			'a' => (object) ['info' => ['name' => 'Alpha']],
+			'c' => (object) ['info' => ['name' => 'Charlie']],
+		];
+
+		uasort($modules, 'system_sort_modules_by_info_name');
+
+		$this->assertSame(['a', 'b', 'c'], array_keys($modules));
+	}
+
 	public function testSystemGetDateTypesReturnsTheThreeLockedTypes(): void
 	{
 		$this->useServices(['string_translation' => $this->createStringTranslation()]);
