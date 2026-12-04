@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Drupflare\Anachron\Drupal\Cache\LegacyCondition;
 use Drupflare\Anachron\Drupal\DB;
 use Drupflare\Anachron\Drupal\Role\RoleTables;
 use Drupflare\Anachron\Drupal\Role\RoleTableSelect;
@@ -136,7 +137,7 @@ function db_or()
 
 function db_condition(string $conjunction)
 {
-	return DB::get()->condition($conjunction);
+	return new LegacyCondition($conjunction);
 }
 
 function db_table_exists(string $table): bool

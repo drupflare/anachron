@@ -44,6 +44,15 @@ final class TrackedQuery
 		if ($method === 'key' && is_array($arguments[0] ?? null)) {
 			$method = 'keys';
 		}
+		if ($method === 'condition' && is_array($arguments[1] ?? null)) {
+			$arguments[2] = LegacyCondition::operator($arguments[1], $arguments[2] ?? null);
+		}
+		if (in_array($method, ['orConditionGroup', 'andConditionGroup'], true)) {
+			return new LegacyCondition($method === 'orConditionGroup' ? 'OR' : 'AND');
+		}
+		if ($method === 'conditionGroupFactory') {
+			return new LegacyCondition($arguments[0] ?? 'AND');
+		}
 		if ($method === 'execute') {
 			if ($this->write) {
 				$result = $this->inner->execute(...$arguments);

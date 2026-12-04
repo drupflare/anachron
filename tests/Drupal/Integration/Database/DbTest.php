@@ -38,6 +38,33 @@ class DbTest extends KernelTestBase
 		self::assertFalse($this->container->get('database')->inTransaction());
 	}
 
+	public function testAnArrayConditionWithNoOperatorIsAnInCondition(): void
+	{
+		$rows = db_select(self::TABLE_NAME, 't')
+			->fields('t', ['sample'])
+			->condition('sample', ['foo', 'bar'])
+			->execute()
+			->fetchCol();
+		self::assertEquals(['foo', 'bar'], $rows);
+
+		$or = db_or()
+			->condition('sample', ['baz'])
+			->condition('id', 1);
+		self::assertCount(
+			2,
+			db_select(self::TABLE_NAME, 't')
+				->fields('t', ['id'])
+				->condition($or)
+				->execute()
+				->fetchAll(),
+		);
+
+		db_delete(self::TABLE_NAME)
+			->condition('sample', ['foo', 'baz'])
+			->execute();
+		self::assertEquals(['bar'], db_query('SELECT sample FROM {test_table}')->fetchCol());
+	}
+
 	public function testDbQuery(): void
 	{
 		$result = db_query('SELECT sample FROM {test_table}')->fetchAll();
