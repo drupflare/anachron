@@ -29,6 +29,15 @@ class DbTest extends KernelTestBase
 			->execute();
 	}
 
+	public function testDbTransactionWithNoNameStartsATransaction(): void
+	{
+		$transaction = db_transaction();
+
+		self::assertTrue($this->container->get('database')->inTransaction());
+		unset($transaction);
+		self::assertFalse($this->container->get('database')->inTransaction());
+	}
+
 	public function testDbQuery(): void
 	{
 		$result = db_query('SELECT sample FROM {test_table}')->fetchAll();

@@ -116,7 +116,7 @@ function db_select(string $table, ?string $alias = null, array $options = [])
 
 function db_transaction(?string $name = null, array $options = [])
 {
-	return DB::get($options)->startTransaction($name);
+	return DB::get($options)->startTransaction((string) $name);
 }
 
 function db_like(string $arg)
