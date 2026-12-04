@@ -26,6 +26,7 @@ use Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes;
 use Drupflare\Anachron\Drupal\Extension\IncludeTimePath;
 use Drupflare\Anachron\Drupal\Render\AttachmentResponseSubscriber;
 use Drupflare\Anachron\Php\CompatibilityRecord;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
 function drupal_encode_path(string $path): string
@@ -211,15 +212,25 @@ function entity_get_controller(string $entity_type): object
 }
 
 /**
- * For a declared type, the uri callback's array as Drupal 7 returned it; null when none is set.
+ * The `path` and `options` array Drupal 7 returned, or null when the entity has no URI.
  *
- * @return array<string, mixed>|string|null
+ * A declared type answers through its uri callback; a Drupal 11 type answers with the internal
+ * path of its canonical link.
+ *
+ * @return array<string, mixed>|null
  */
-function entity_uri(string $entity_type, EntityInterface|stdClass $entity): array|string|null
+function entity_uri(string $entity_type, EntityInterface|stdClass|LegacyEntity $entity): ?array
 {
+	$entity = LegacyEntity::unwrap($entity);
 	$declared = LegacyEntityTypes::find($entity_type);
 	if ($declared === []) {
-		return $entity instanceof EntityInterface ? $entity->toUrl()->toString() : null;
+		if (!($entity instanceof EntityInterface) || !$entity->hasLinkTemplate('canonical')) {
+			return null;
+		}
+		return [
+			'path' => $entity->toUrl()->getInternalPath(),
+			'options' => ['entity_type' => $entity_type, 'entity' => $entity],
+		];
 	}
 	$bundle_key = $declared['entity keys']['bundle'] ?? '';
 	$bundle =
@@ -238,8 +249,24 @@ function entity_uri(string $entity_type, EntityInterface|stdClass $entity): arra
 /**
  * @return array{int|string|null, int|string|null, string}
  */
-function entity_extract_ids(string $entity_type, EntityInterface $entity): array
+function entity_extract_ids(string $entity_type, ?object $entity): array
 {
+	$entity = LegacyEntity::unwrap($entity);
+	if ($entity === null) {
+		return [null, null, $entity_type];
+	}
+	if (!($entity instanceof EntityInterface)) {
+		// an Entity API object keeps its ids under the keys its hook_entity_info declared
+		$keys = entity_get_info($entity_type)['entity keys'] ?? [];
+		$id = $keys['id'] ?? '';
+		$revision = $keys['revision'] ?? '';
+		$bundle = $keys['bundle'] ?? '';
+		return [
+			$id !== '' && isset($entity->$id) ? $entity->$id : null,
+			$revision !== '' && isset($entity->$revision) ? $entity->$revision : null,
+			$bundle !== '' && !empty($entity->$bundle) ? $entity->$bundle : $entity_type,
+		];
+	}
 	return [
 		$entity->id(),
 		$entity instanceof RevisionableInterface ? $entity->getRevisionId() : null,
@@ -247,19 +274,30 @@ function entity_extract_ids(string $entity_type, EntityInterface $entity): array
 	];
 }
 
-function entity_language(string $entity_type, EntityInterface $entity): ?string
+function entity_language(string $entity_type, ?object $entity): ?string
 {
+	$entity = LegacyEntity::unwrap($entity);
+	if ($entity === null) {
+		return null;
+	}
+	if (!($entity instanceof EntityInterface)) {
+		$key = entity_get_info($entity_type)['entity keys']['language'] ?? '';
+		return $key !== '' && isset($entity->$key) ? (string) $entity->$key : null;
+	}
 	$langcode = $entity->language()->getId();
 	return $langcode === LanguageInterface::LANGCODE_NOT_SPECIFIED ? null : $langcode;
 }
 
 /**
- * @param array<string, mixed> $elements
- * @param-out array $elements
+ * @param array<string, mixed>|null $elements
+ * @param-out array|null $elements
  * @return array<string, mixed>
  */
-function element_children(array &$elements, bool $sort = false): array
+function element_children(?array &$elements, bool $sort = false): array
 {
+	if ($elements === null) {
+		return [];
+	}
 	return Element::children($elements, $sort);
 }
 

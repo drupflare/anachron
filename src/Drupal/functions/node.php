@@ -9,6 +9,7 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeTypeInterface;
 use Drupflare\Anachron\Php\CompatibilityRecord;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 
 function node_load_multiple(array $nids = [], array $conditions = [], bool $reset = false)
 {
@@ -32,8 +33,9 @@ function node_view($node, $view_mode = 'full', $langcode = null)
 	return \Drupal::entityTypeManager()->getViewBuilder('node')->view($node, $view_mode, $langcode);
 }
 
-function node_type_get_name(EntityInterface|string $node): string|false
+function node_type_get_name(EntityInterface|LegacyEntity|string $node): string|false
 {
+	$node = LegacyEntity::unwrap($node);
 	if ($node instanceof EntityInterface) {
 		return $node->bundle();
 	}

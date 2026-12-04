@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Tests\Drupal\Unit\Form;
 
+use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Path\PathValidatorInterface;
 use Drupal\Core\Url;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Form\ArrayAccessFormState;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -122,6 +125,35 @@ final class ArrayAccessFormStateTest extends TestCase
 			$this->assertSame($flag, $getter($state), $key);
 		}
 		$this->assertArrayNotHasKey($key, $state->getStorage());
+	}
+
+	public function testTheEntityOfAnEntityFormIsReadByItsDrupalSevenKey(): void
+	{
+		$node = $this->createStub(ContentEntityInterface::class);
+		$node->method('getEntityTypeId')->willReturn('node');
+		$form = $this->createStub(EntityFormInterface::class);
+		$form->method('getEntity')->willReturn($node);
+		$state = new ArrayAccessFormState();
+		$state->addBuildInfo('callback_object', $form);
+
+		$this->assertTrue(isset($state['node']));
+		$this->assertInstanceOf(LegacyEntity::class, $state['node']);
+		$this->assertSame($state['node'], $state['node']);
+		$this->assertSame($node, $state['node']->getEntity());
+		$this->assertFalse(isset($state['term']));
+	}
+
+	public function testAStoredValueWinsOverTheEntityOfTheForm(): void
+	{
+		$node = $this->createStub(ContentEntityInterface::class);
+		$node->method('getEntityTypeId')->willReturn('node');
+		$form = $this->createStub(EntityFormInterface::class);
+		$form->method('getEntity')->willReturn($node);
+		$state = new ArrayAccessFormState();
+		$state->addBuildInfo('callback_object', $form);
+		$state['node'] = 'kept';
+
+		$this->assertSame('kept', $state['node']);
 	}
 
 	public function testMethodIsStoredUppercased(): void

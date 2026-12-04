@@ -1,0 +1,5 @@
+name: Entity hook example
+description: Implements node hooks the way a Drupal 7 module does, reading properties as scalars.
+package: Example modules
+type: module
+core_version_requirement: ^10

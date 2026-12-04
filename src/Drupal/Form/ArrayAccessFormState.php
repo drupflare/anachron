@@ -5,12 +5,31 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Drupal\Form;
 
 use Drupal\Component\Utility\NestedArray;
+use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityFormInterface;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Url;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 
 #[\AllowDynamicProperties]
 final class ArrayAccessFormState extends FormState implements \ArrayAccess
 {
+	/**
+	 * The Drupal 7 form state keys that hold the entity an entity form edits, by entity type.
+	 */
+	private const ENTITY_KEYS = [
+		'node' => 'node',
+		'term' => 'taxonomy_term',
+		'user' => 'user',
+		'comment' => 'comment',
+		'file' => 'file',
+	];
+
+	/**
+	 * @var array<string, LegacyEntity>
+	 */
+	private array $entityViews = [];
+
 	private const MEMBER_KEYS = [
 		'always_process',
 		'build_info',
@@ -56,7 +75,7 @@ final class ArrayAccessFormState extends FormState implements \ArrayAccess
 		if (in_array($offset, self::MEMBER_KEYS, true)) {
 			return $this->offsetGet($offset) !== null;
 		}
-		return $this->has($offset);
+		return $this->has($offset) || $this->entityView($offset) !== null;
 	}
 
 	public function &offsetGet(mixed $offset): mixed
@@ -126,8 +145,33 @@ final class ArrayAccessFormState extends FormState implements \ArrayAccess
 			case 'validation_complete':
 				return $this->validation_complete;
 			default:
+				if (!$this->has($offset) && ($view = $this->entityView($offset)) !== null) {
+					return $view;
+				}
 				return $this->get($offset);
 		}
+	}
+
+	/**
+	 * Gives the Drupal 7 view of the entity of an entity form, for `$form_state['node']`.
+	 */
+	private function entityView(mixed $offset): ?LegacyEntity
+	{
+		if (!is_string($offset) || !isset(self::ENTITY_KEYS[$offset])) {
+			return null;
+		}
+		if (isset($this->entityViews[$offset])) {
+			return $this->entityViews[$offset];
+		}
+		$form = $this->build_info['callback_object'] ?? null;
+		$entity = $form instanceof EntityFormInterface ? $form->getEntity() : null;
+		if (
+			!($entity instanceof ContentEntityInterface) ||
+			$entity->getEntityTypeId() !== self::ENTITY_KEYS[$offset]
+		) {
+			return null;
+		}
+		return $this->entityViews[$offset] = new LegacyEntity($entity);
 	}
 
 	public function offsetSet(mixed $offset, mixed $value): void

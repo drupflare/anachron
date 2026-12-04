@@ -1,0 +1,22 @@
+<?php
+
+/**
+ * Implements hook_node_presave().
+ */
+function entity_hook_example_node_presave($node)
+{
+	$node->title = strtoupper($node->title);
+	$GLOBALS['entity_hook_example_seen'] = [
+		'type' => $node->type,
+		'is_new' => $node->is_new,
+		'body' => $node->body['und'][0]['value'] ?? null,
+	];
+}
+
+/**
+ * Implements hook_entity_insert().
+ */
+function entity_hook_example_entity_insert($entity, $type)
+{
+	$GLOBALS['entity_hook_example_insert'] = [$type, $entity->title];
+}

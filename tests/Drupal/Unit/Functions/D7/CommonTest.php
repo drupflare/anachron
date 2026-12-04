@@ -125,6 +125,13 @@ final class CommonTest extends TestCase
 		parent::tearDown();
 	}
 
+	public function testElementChildrenOfNullIsEmpty(): void
+	{
+		$elements = null;
+
+		$this->assertSame([], element_children($elements));
+	}
+
 	public function testDrupalHtmlIdCleansAndKeepsIdsUnique(): void
 	{
 		$first = drupal_html_id('Foo Bar_baz');

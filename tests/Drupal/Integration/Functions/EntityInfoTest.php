@@ -32,6 +32,22 @@ final class EntityInfoTest extends IntegrationTestCase
 		NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
 	}
 
+	public function testEntityExtractIdsReadsTheKeysOfALegacyEntityObject(): void
+	{
+		$entity = (object) ['id' => 7, 'name' => 'Seven'];
+
+		self::assertSame(
+			[7, null, 'entity_declared'],
+			entity_extract_ids('entity_declared', $entity),
+		);
+		self::assertNull(entity_language('entity_declared', $entity));
+		self::assertNull(entity_language('entity_declared', null));
+		self::assertSame(
+			[null, null, 'entity_declared'],
+			entity_extract_ids('entity_declared', null),
+		);
+	}
+
 	public function testANodeTypeGetsTheDrupalSevenShape(): void
 	{
 		$info = entity_get_info('node');
