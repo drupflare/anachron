@@ -7,6 +7,7 @@ namespace Drupflare\Anachron\Drupal\Extension;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ModuleHandler;
 use Drupal\Core\Hook\ImplementationList;
@@ -35,6 +36,17 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		'taxonomy_term',
 		'taxonomy_vocabulary',
 		'file',
+	];
+
+	/**
+	 * The generic entity hooks Drupal 7 called as `hook_entity_presave($entity, $type)`.
+	 */
+	private const D7_ENTITY_HOOKS = [
+		'entity_presave',
+		'entity_insert',
+		'entity_update',
+		'entity_predelete',
+		'entity_delete',
 	];
 
 	/**
@@ -205,6 +217,15 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}
 			return;
 		}
+		if (in_array($hook, self::D7_ENTITY_HOOKS, true)) {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(self::withEntityType($listener), $module);
+			}
+			return;
+		}
 		if (!$this->isLoadHookWithoutDrupalSeven($hook)) {
 			parent::invokeAllWith($hook, $callback);
 			return;
@@ -253,6 +274,29 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				default => $this->noOpinion($hook, $result),
 			};
 		}, $results);
+	}
+
+	/**
+	 * Passes the entity type ID as the second argument to a procedural implementation that takes it.
+	 *
+	 * Drupal 11 passes the entity alone, and a Drupal 7 implementation with two required
+	 * parameters would be an ArgumentCountError.
+	 */
+	private static function withEntityType(mixed $listener): mixed
+	{
+		if (!is_string($listener) || !function_exists($listener)) {
+			return $listener;
+		}
+		return static function (mixed ...$args) use ($listener) {
+			if (
+				count($args) === 1 &&
+				$args[0] instanceof EntityInterface &&
+				(new \ReflectionFunction($listener))->getNumberOfParameters() > 1
+			) {
+				$args[] = $args[0]->getEntityTypeId();
+			}
+			return $listener(...$args);
+		};
 	}
 
 	private function noOpinion(string $hook, mixed $result): AccessResultInterface

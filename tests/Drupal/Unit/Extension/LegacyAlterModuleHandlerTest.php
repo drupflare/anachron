@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Extension;
 
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\DependencyInjection\ClassResolver;
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Hook\ImplementationList;
 use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
 use Drupal\Core\Utility\CallableResolver;
@@ -113,6 +114,25 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertTrue($info['image']['seen']);
 		self::assertFalse($info['string']['seen']);
 		self::assertArrayNotHasKey('field types', $info['image']);
+	}
+
+	public function testAGenericEntityHookGetsTheEntityTypeAsItsSecondArgument(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_entity_presave(\$entity, \$type) {\n" .
+				"\t\$GLOBALS['anachron_presave_type'] = \$type;\n}\n",
+		);
+		require_once $file;
+		$entity = $this->createStub(EntityInterface::class);
+		$entity->method('getEntityTypeId')->willReturn('node');
+
+		$this->handler('entity_presave', [
+			'anachron_views_entity_presave' => 'anachron_views',
+		])->invokeAll('entity_presave', [$entity]);
+
+		self::assertSame('node', $GLOBALS['anachron_presave_type']);
 	}
 
 	private function module(string $function, string $module): void
