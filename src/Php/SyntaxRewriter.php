@@ -44,7 +44,10 @@ final class SyntaxRewriter
 	public function rewrite(string $code, array &$refused = []): string
 	{
 		$tokens = token_get_all($code);
-		$replace = $this->requestTimeSites($tokens, $refused) + $this->untypedSites($tokens);
+		$replace =
+			$this->requestTimeSites($tokens, $refused) +
+			$this->createFunctionSites($tokens, $refused) +
+			$this->untypedSites($tokens);
 		foreach ($tokens as $index => $token) {
 			if ($token !== '{' || $index === 0 || !$this->startsOffset($tokens, $index, $replace)) {
 				continue;
@@ -239,20 +242,44 @@ final class SyntaxRewriter
 		$replace = [];
 		$braces = [];
 		$parens = [];
+		$defaults = [];
+		$awaitBody = null;
 		$pending = null;
 		$const = false;
 		foreach ($tokens as $index => $token) {
 			if (!is_array($token)) {
 				if ($token === '(') {
-					$parens[] = $this->opensParameters($tokens, $index);
+					$parens[] = $this->opensParameters($tokens, $index) ? $index : null;
 				} elseif ($token === ')') {
-					array_pop($parens);
+					$closed = array_pop($parens);
+					if ($closed !== null && isset($defaults[$closed])) {
+						$awaitBody = $defaults[$closed];
+						unset($defaults[$closed]);
+					}
 				} elseif ($token === '{') {
 					$braces[] = $pending ?? 'other';
 					$pending = null;
+					if ($awaitBody !== null) {
+						$inserts = '';
+						foreach ($awaitBody as $default) {
+							$replace[$default['token']] = 'null';
+							$inserts .=
+								" if ({$default['name']} === null) { " .
+								"{$default['name']} = {$this->requestTime}; }";
+						}
+						$replace[$index] = '{' . $inserts;
+						$awaitBody = null;
+					}
 				} elseif ($token === '}') {
 					array_pop($braces);
 				} elseif ($token === ';') {
+					foreach ($awaitBody ?? [] as $default) {
+						$refused[] = [
+							'line' => $default['line'],
+							'reason' => 'a parameter default',
+						];
+					}
+					$awaitBody = null;
 					$pending = null;
 					$const = false;
 				}
@@ -274,9 +301,16 @@ final class SyntaxRewriter
 			} elseif ($token[0] === T_CONST) {
 				$const = true;
 			} elseif ($this->isRequestTime($tokens, $index)) {
+				$open = $this->innermostParameters($parens);
+				$name =
+					$const || $open === null ? null : $this->directDefault($tokens, $index, $open);
+				if ($name !== null) {
+					$defaults[$open][] = ['token' => $index, 'name' => $name, 'line' => $token[2]];
+					continue;
+				}
 				$reason = match (true) {
 					$const => 'a constant declaration',
-					in_array(true, $parens, true) => 'a parameter default',
+					$open !== null => 'a parameter default',
 					end($braces) === 'class' => 'a class body outside a method',
 					default => null,
 				};
@@ -404,6 +438,215 @@ final class SyntaxRewriter
 			$before = $this->previousNonSpace($tokens, $before);
 		}
 		return $before >= 0 && is_array($tokens[$before]) && $tokens[$before][0] === T_FUNCTION;
+	}
+
+	/**
+	 * Finds the innermost parameter list the tokens sit in.
+	 *
+	 * @param array<int, int|null> $parens
+	 *   The open parentheses, each the index of a parameter list or null for another one.
+	 *
+	 * @return int|null
+	 *   The index of the innermost parameter list's parenthesis, or null outside one.
+	 */
+	private function innermostParameters(array $parens): ?int
+	{
+		for ($k = count($parens) - 1; $k >= 0; $k--) {
+			if ($parens[$k] !== null) {
+				return $parens[$k];
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Returns the variable of an untyped parameter whose whole default is the token at an index.
+	 *
+	 * Only `$x = REQUEST_TIME` followed by a comma or the closing parenthesis qualifies. An arrow
+	 * function has no body to hold the assignment, so its defaults are not rewritten.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $index
+	 *   Index of the request time constant.
+	 * @param int $open
+	 *   Index of the parameter list's parenthesis.
+	 *
+	 * @return string|null
+	 *   The variable name, such as `$t`, or null when the default is not rewritable.
+	 */
+	private function directDefault(array $tokens, int $index, int $open): ?string
+	{
+		$arrow = $this->previousNonSpace($tokens, $open);
+		if ($arrow >= 0 && is_array($tokens[$arrow]) && $tokens[$arrow][0] === T_FN) {
+			return null;
+		}
+		$equals = $this->previousNonSpace($tokens, $index);
+		if ($equals < 0 || $tokens[$equals] !== '=') {
+			return null;
+		}
+		$variable = $this->previousNonSpace($tokens, $equals);
+		if (
+			$variable < 0 ||
+			!is_array($tokens[$variable]) ||
+			$tokens[$variable][0] !== T_VARIABLE
+		) {
+			return null;
+		}
+		$before = $this->previousNonSpace($tokens, $variable);
+		while ($before >= 0 && $this->isReferenceOrSpread($tokens[$before])) {
+			$before = $this->previousNonSpace($tokens, $before);
+		}
+		if (
+			$before < 0 ||
+			!in_array($tokens[$before], ['(', ','], true) ||
+			$this->typeBefore($tokens, $variable) !== []
+		) {
+			return null;
+		}
+		$after = $this->nextNonSpace($tokens, $index);
+		if ($after < 0 || !in_array($tokens[$after], [',', ')'], true)) {
+			return null;
+		}
+		return $tokens[$variable][1];
+	}
+
+	/**
+	 * Rewrites `create_function()` calls whose two arguments are string literals into closures.
+	 *
+	 * The closure keeps the arguments and body as written and is static, because the function
+	 * that create_function() made had no $this. Any other call is refused by line and left
+	 * as written.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param array<int, array{line: int, reason: string}> $refused
+	 *   Receives the calls that cannot become closures.
+	 *
+	 * @return array<int, string>
+	 *   The closure at the name's index and an empty string at each later token of the call.
+	 */
+	private function createFunctionSites(array $tokens, array &$refused): array
+	{
+		$replace = [];
+		foreach ($tokens as $index => $token) {
+			if (
+				!is_array($token) ||
+				$token[0] !== T_STRING ||
+				strtolower($token[1]) !== 'create_function'
+			) {
+				continue;
+			}
+			$prev = $this->previousNonSpace($tokens, $index);
+			if (
+				$prev >= 0 &&
+				is_array($tokens[$prev]) &&
+				in_array(
+					$tokens[$prev][0],
+					[T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION],
+					true,
+				)
+			) {
+				continue;
+			}
+			$open = $this->nextNonSpace($tokens, $index);
+			if ($open < 0 || $tokens[$open] !== '(') {
+				continue;
+			}
+			$end = $open + 1;
+			while ($end < count($tokens) && $tokens[$end] !== ')') {
+				$end++;
+			}
+			$args = [];
+			for ($k = $open + 1; $k < $end; $k++) {
+				if (is_array($tokens[$k]) && $tokens[$k][0] === T_WHITESPACE) {
+					continue;
+				}
+				$args[] = $tokens[$k];
+			}
+			if ($end >= count($tokens)) {
+				$refused[] = ['line' => $token[2], 'reason' => 'an unclosed create_function call'];
+				continue;
+			}
+			$literals = array_values(array_filter($args, static fn($arg): bool => $arg !== ','));
+			$commas = count($args) - count($literals);
+			$codes = array_map(
+				fn($arg): ?string => is_array($arg) && $arg[0] === T_CONSTANT_ENCAPSED_STRING
+					? $this->decodeLiteral($arg[1])
+					: null,
+				$literals,
+			);
+			if (
+				count($literals) < 2 ||
+				count($literals) > 2 ||
+				$commas !== 1 ||
+				in_array(null, $codes, true)
+			) {
+				$refused[] = [
+					'line' => $token[2],
+					'reason' =>
+						'a create_function call with an argument that is not a string literal',
+				];
+				continue;
+			}
+			$closure = 'static function (' . $codes[0] . ') {' . $codes[1] . '}';
+			$original = '';
+			for ($k = $index; $k <= $end; $k++) {
+				$original .= is_array($tokens[$k]) ? $tokens[$k][1] : $tokens[$k];
+			}
+			$pad = substr_count($original, "\n") - substr_count($closure, "\n");
+			$replace[$index] = $closure . str_repeat("\n", max(0, $pad));
+			for ($k = $index + 1; $k <= $end; $k++) {
+				$replace[$k] = '';
+			}
+		}
+		return $replace;
+	}
+
+	/**
+	 * Returns the value of a PHP string literal.
+	 *
+	 * Single quoted literals drop the escapes of the single quote only. Double quoted literals
+	 * with an escape or a variable have no value that can be read without evaluating them.
+	 *
+	 * @param string $raw
+	 *   The literal as written, quotes included.
+	 *
+	 * @return string|null
+	 *   The value, or null for a double quoted string with an escape or a variable in it.
+	 */
+	private function decodeLiteral(string $raw): ?string
+	{
+		$inner = substr($raw, 1, -1);
+		if ($raw[0] === "'") {
+			return preg_replace_callback(
+				"/\\\\([\\\\'])/",
+				static fn(array $match): string => $match[1],
+				$inner,
+			);
+		}
+		return str_contains($inner, '\\') || str_contains($inner, '$') ? null : $inner;
+	}
+
+	/**
+	 * Finds the next token that is not whitespace.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $index
+	 *   The index to start after.
+	 *
+	 * @return int
+	 *   The index found, or -1 at the end of the list.
+	 */
+	private function nextNonSpace(array $tokens, int $index): int
+	{
+		for ($k = $index + 1; $k < count($tokens); $k++) {
+			if (!is_array($tokens[$k]) || $tokens[$k][0] !== T_WHITESPACE) {
+				return $k;
+			}
+		}
+		return -1;
 	}
 
 	/**

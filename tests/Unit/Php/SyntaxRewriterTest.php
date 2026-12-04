@@ -199,20 +199,16 @@ final class SyntaxRewriterTest extends TestCase
 	public static function requestTimeRefusedCases(): array
 	{
 		return [
-			'function parameter default' => [
-				'<?php function f($t = REQUEST_TIME) { return $t; }',
-				'a parameter default',
-			],
 			'method parameter default' => [
 				'<?php class C { public function f(int $a, $t = REQUEST_TIME + 1) {} }',
 				'a parameter default',
 			],
-			'function returning a reference' => [
-				'<?php function &f($a, &$b = REQUEST_TIME) { return $b; }',
+			'arrow function parameter default' => [
+				'<?php $f = fn($t = REQUEST_TIME) => $t;',
 				'a parameter default',
 			],
-			'closure parameter default' => [
-				'<?php $f = function ($t = REQUEST_TIME) {};',
+			'declaration without a body' => [
+				'<?php interface I { public function f($t = REQUEST_TIME); }',
 				'a parameter default',
 			],
 			'nested in a parameter default' => [
@@ -272,15 +268,113 @@ final class SyntaxRewriterTest extends TestCase
 
 	public function testARefusedUseDoesNotStopTheOthersInTheFile(): void
 	{
-		$source = "<?php\nfunction f(\$t = REQUEST_TIME) {\n\treturn REQUEST_TIME;\n}\n";
+		$source = "<?php\nfunction f(\$t = REQUEST_TIME + 1) {\n\treturn REQUEST_TIME;\n}\n";
 		$refused = [];
 		$out = (new SyntaxRewriter('time_now()'))->rewrite($source, $refused);
 
 		$this->assertSame(
-			"<?php\nfunction f(\$t = REQUEST_TIME) {\n\treturn time_now();\n}\n",
+			"<?php\nfunction f(\$t = REQUEST_TIME + 1) {\n\treturn time_now();\n}\n",
 			$out,
 		);
 		$this->assertSame([['line' => 2, 'reason' => 'a parameter default']], $refused);
+	}
+
+	public function testUntypedParameterDefaultBecomesNullAndAssignsInTheBody(): void
+	{
+		$refused = [];
+		$out = (new SyntaxRewriter('time_now()'))->rewrite(
+			'<?php function f($t = REQUEST_TIME) { return $t; }',
+			$refused,
+		);
+
+		$this->assertSame(
+			'<?php function f($t = null) { if ($t === null) { $t = time_now(); } return $t; }',
+			$out,
+		);
+		$this->assertSame([], $refused);
+	}
+
+	public function testReferenceAndClosureParameterDefaultsAreRewritten(): void
+	{
+		$refused = [];
+		$out = (new SyntaxRewriter('time_now()'))->rewrite(
+			'<?php $f = function (&$t = REQUEST_TIME) { return $t; };',
+			$refused,
+		);
+
+		$this->assertSame(
+			'<?php $f = function (&$t = null) { if ($t === null) { $t = time_now(); } return $t; };',
+			$out,
+		);
+		$this->assertSame([], $refused);
+	}
+
+	public function testRewrittenParameterDefaultPassesLintAndKeepsTheLineCount(): void
+	{
+		$source = "<?php\nfunction f(\$t = REQUEST_TIME) {\n\treturn \$t;\n}\n";
+		$out = (new SyntaxRewriter('\Drupal::time()->getRequestTime()'))->rewrite($source);
+
+		$this->assertSame(0, $this->lint($out));
+		$this->assertSame(substr_count($source, "\n"), substr_count($out, "\n"));
+	}
+
+	public function testCreateFunctionWithLiteralArgumentsBecomesAStaticClosure(): void
+	{
+		$refused = [];
+		$out = (new SyntaxRewriter())->rewrite(
+			"<?php \$f = create_function('\$a', 'return \$a * 2;'); echo \$f(3);",
+			$refused,
+		);
+
+		$this->assertSame(
+			"<?php \$f = static function (\$a) {return \$a * 2;}; echo \$f(3);",
+			$out,
+		);
+		$this->assertSame([], $refused);
+		$this->assertSame(0, $this->lint($out));
+	}
+
+	public function testCreateFunctionDecodesSingleQuoteEscapesAndAcceptsDoubleQuotes(): void
+	{
+		$refused = [];
+		$out = (new SyntaxRewriter())->rewrite(
+			"<?php \$f = create_function('', 'return \\'x\\';'); \$g = create_function(\"\", \"return 1;\");",
+			$refused,
+		);
+
+		$this->assertSame(
+			"<?php \$f = static function () {return 'x';}; \$g = static function () {return 1;};",
+			$out,
+		);
+		$this->assertSame([], $refused);
+	}
+
+	public function testCreateFunctionWithANonLiteralArgumentIsRefusedByLine(): void
+	{
+		$source = "<?php\n\$f = create_function(\$args, 'return 1;');\n";
+		$refused = [];
+		$out = (new SyntaxRewriter())->rewrite($source, $refused);
+
+		$this->assertSame($source, $out);
+		$this->assertSame(
+			[
+				[
+					'line' => 2,
+					'reason' =>
+						'a create_function call with an argument that is not a string literal',
+				],
+			],
+			$refused,
+		);
+	}
+
+	public function testCreateFunctionKeepsTheLineCountWhenItSpansLines(): void
+	{
+		$source = "<?php\n\$f = create_function('\$a',\n\t'return \$a;');\n";
+		$out = (new SyntaxRewriter())->rewrite($source);
+
+		$this->assertSame(substr_count($source, "\n"), substr_count($out, "\n"));
+		$this->assertSame(0, $this->lint($out));
 	}
 
 	public function testRequestTimeRewritesPassPhpLintAndKeepTheLineCount(): void
