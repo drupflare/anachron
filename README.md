@@ -74,7 +74,7 @@ composer require drupflare/anachron
 
 Copy the legacy module into the site and rename its `NAME.info` file to `NAME.info.yml`, adding
 `type`. A module that declares an older core needs the version switch below to enable. The
-[getting started page](docs/retrofit/getting-started.md) lists the steps for modules and themes.
+[getting started page](docs/getting-started.md) lists the steps for modules and themes.
 
 ---
 
@@ -153,7 +153,7 @@ first use. CI runs it against Drupal 11.4.11 and 12.0.0-beta2.
 
 ## 📚 Documentation
 
-- [Drupal layer](docs/retrofit/README.md): getting started, supported APIs, hooks and globals, and caveats
+- [Documentation](docs/README.md): getting started, return types, claims, caveats and refusals
 - [Technical Report](TECHNICAL_REPORT.md): what the legacy code looks like, and what each count and timing measured
 - [Security Policy](SECURITY.md): what counts as a vulnerability and how to report one
 - API reference: built from the source docblocks with `bun run docs`

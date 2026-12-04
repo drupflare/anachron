@@ -2,7 +2,7 @@
 
 ## Passing the Version Check
 
-A module that enables is not a module that works. `anachron_ignore_core_requirement` removes the version refusal and nothing else. Code that calls an API with no replacement fails when it runs. The `legacy` test suite lists each such API as a skipped test with its reason.
+A module that enables is not a module that works. `anachron_ignore_core_requirement` removes the version refusal and nothing else. Code that calls an API with no replacement fails when it runs, unless [Refusals](refusals.md) lists the API with a different result. The `legacy` test suite lists each such API as a skipped test with its reason.
 
 ## Escaped Output
 

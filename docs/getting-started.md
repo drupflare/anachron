@@ -44,16 +44,17 @@ Dependencies lose their version constraints, because no extension here carries a
 
 The script also wraps each top level `NAME_hook_info()` in `.module`, `.inc`, `.install`, `.profile` and `.theme` files. Drupal 7 read each entry's `group` with `isset()`, so an implementation could answer `'apps_server' => ''`. Drupal 11 indexes `$info['group']` while it compiles the container, and a string entry is a fatal that stops the site booting. The original function is renamed with an `_unnormalised` suffix and the wrapper under the old name returns every entry as an array with a string `group`. The report lists the files it wrapped under `hookInfoWrapped`.
 
-A Drupal 7 contrib module that shares its machine name with a Drupal 11 core module, such as `views`, `media` or `link`, would shadow the core module if it were copied into a site. The script does not know the target's module list and converts it anyway, so the delivery step has to leave those out.
+A Drupal 7 contrib module that shares its machine name with a Drupal 11 core module, such as `views`, `media` or `link`, would shadow the core module if it were copied into a site. By default the script does not know the target's module list and converts it anyway, so the delivery step has to leave those out. With `--rename-core-collisions --collisions=<module>=<collisions.tsv>`, a module in `ModuleAliases::TABLE` is copied under its `anachron_` name and its colliding functions are renamed. A module that shares its directory with another aliased module, such as the `views` package, is not moved and is reported under `coreCollisionSkipped`. The `anachron_rename_core_collisions` switch makes the site resolve the Drupal 7 name to the alias (local source, `bin/convert-info.php` and `ModuleAliases`).
 
 ## Switches
 
-Both switches are off by default, and a site that loads the package behaves like stock Drupal 11.
+The switches are off by default, and a site that loads the package behaves like stock Drupal 11.
 
-| key                                | effect                                                                 |
-| ---------------------------------- | ---------------------------------------------------------------------- |
-| `anachron_ignore_core_requirement` | enables extensions whose `core_version_requirement` excludes Drupal 11 |
-| `anachron_legacy_field_access`     | lets field items take Drupal 7 array access such as `$item['value']`   |
+| key                                | effect                                                                                                                       |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `anachron_ignore_core_requirement` | enables extensions whose `core_version_requirement` excludes Drupal 11                                                       |
+| `anachron_legacy_field_access`     | lets field items take Drupal 7 array access such as `$item['value']`                                                         |
+| `anachron_rename_core_collisions`  | maps the Drupal 7 names `views`, `views_ui`, `media` and `link` to their `anachron_` aliases; see the paragraph on shadowing |
 
 `anachron_ignore_core_requirement` must be set before Composer's autoloader runs. Core's extension discovery builds its info parser before the container exists, so the package replaces that class when it loads, and `settings.php` runs after that. Set the key from a file that runs first, such as the front controller or a PHP `auto_prepend_file`.
 

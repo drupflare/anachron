@@ -25,8 +25,7 @@ const MAP: [string, string][] = [
 	['bootstrap.php', 'src/Drupal/bootstrap.php'],
 	['templates', 'src/templates'],
 	['tests/src', 'tests/Drupal'],
-	['tests/data', 'tests/fixtures/retrofit'],
-	['docs', 'docs/retrofit']
+	['tests/data', 'tests/fixtures/retrofit']
 ];
 
 const AUTOLOAD_FILES = [
@@ -86,7 +85,7 @@ export function importRetrofit(from: string, to: string): { rewritten: number; s
 	const license = readFileSync(join(from, 'LICENSE'), 'utf8').trimEnd();
 	writeFileSync(
 		join(to, 'NOTICE'),
-		`Files under src/Drupal, src/templates, tests/Drupal, tests/fixtures/retrofit and docs/retrofit are\n` +
+		`Files under src/Drupal, src/templates, tests/Drupal, tests/fixtures/retrofit are\n` +
 			`copied from retrofit-drupal/retrofit (https://github.com/retrofit-drupal/retrofit), commit ${sha},\n` +
 			`with the namespace rewritten. They remain under the licence below.\n\n${license}\n`
 	);

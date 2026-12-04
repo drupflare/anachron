@@ -51,7 +51,6 @@ test('files land in the anachron layout with the namespace rewritten', () => {
 	);
 	expect(existsSync(join(to, 'src/templates/a.html.twig'))).toBe(true);
 	expect(existsSync(join(to, 'tests/fixtures/retrofit/m/m.info.yml'))).toBe(true);
-	expect(existsSync(join(to, 'docs/retrofit/README.md'))).toBe(true);
 });
 
 test('test helpers and fixture paths point at this repository', () => {
