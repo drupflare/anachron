@@ -10,13 +10,15 @@ spl_autoload_register(function (string $item) {
 	if (!\Drupal::hasContainer()) {
 		return null;
 	}
-	static $files;
-	if ($files === null) {
-		if (!\Drupal::getContainer()->hasParameter('files_autoload_registry')) {
-			$files = [];
-		} else {
-			$files = \Drupal::getContainer()->getParameter('files_autoload_registry');
-		}
+	static $files = [];
+	static $registryFor = null;
+	$container = \Drupal::getContainer();
+	// enabling a module rebuilds the container, and the new module's files[] classes live only in the new registry
+	if ($registryFor !== $container) {
+		$registryFor = $container;
+		$files = $container->hasParameter('files_autoload_registry')
+			? $container->getParameter('files_autoload_registry')
+			: [];
 	}
 	if (isset($files[$item])) {
 		include $files[$item];
