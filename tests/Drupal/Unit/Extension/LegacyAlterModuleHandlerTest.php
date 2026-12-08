@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Tests\Drupal\Unit\Extension;
 
+use Drupal\Core\Block\BlockBase;
+use Drupal\Core\Block\BlockPluginInterface;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\DependencyInjection\ClassResolver;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
+use Drupal\Core\Extension\ModuleExtensionList;
 use Drupal\Core\Hook\ImplementationList;
 use Drupal\Core\Path\CurrentPathStack;
 use Drupal\Core\Routing\RouteMatchInterface;
@@ -36,6 +39,7 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 	protected function tearDown(): void
 	{
 		unset($GLOBALS['conf'][Switches::RENAME_CORE_COLLISIONS]);
+		\Drupal::unsetContainer();
 		foreach (
 			array_merge(
 				glob($this->root . '/modules/*/*') ?: [],
@@ -160,6 +164,116 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertSame(1, $GLOBALS['anachron_typed_calls']);
 	}
 
+	public function testADrupalSevenBlockViewAlterGetsAnObjectWithModuleAndDelta(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$this->root . '/modules/anachron_views/anachron_views.info',
+			"name = Views\n",
+		);
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_block_view_alter(&\$data, \$block) {\n" .
+				"\t\$GLOBALS['anachron_block_seen'] = [\$block->module, \$block->delta, \$block->title];\n" .
+				"\t\$data['touched'] = true;\n}\n",
+		);
+		require_once $file;
+		$data = [];
+		$plugin = $this->blockPlugin();
+
+		$this->handler('block_view_alter', [
+			'anachron_views_block_view_alter' => 'anachron_views',
+		])->alter('block_view', $data, $plugin);
+
+		self::assertSame(['menu_block', 'main-menu', 'Main menu'], $GLOBALS['anachron_block_seen']);
+		self::assertTrue($data['touched']);
+	}
+
+	public function testAConvertedModuleWithNoInfoFileGetsTheBlockObject(): void
+	{
+		$GLOBALS['anachron_converted_block'] = null;
+		mkdir($this->root . '/modules/anachron_converted');
+		file_put_contents(
+			$this->root . '/modules/anachron_converted/anachron_converted.info.yml',
+			"name: Converted\ntype: module\n",
+		);
+		$file = $this->root . '/modules/anachron_converted/anachron_converted.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_converted_block_view_alter(&\$data, \$block) {\n" .
+				"\t\$GLOBALS['anachron_converted_block'] = [\$block->module, \$block->delta];\n}\n",
+		);
+		require_once $file;
+		$this->extensionInfo('anachron_converted', ['anachron_core_requirement' => '(none)']);
+		$data = [];
+		$plugin = $this->blockPlugin();
+
+		$this->handler(
+			'block_view_alter',
+			['anachron_converted_block_view_alter' => 'anachron_converted'],
+			'anachron_converted',
+		)->alter('block_view', $data, $plugin);
+
+		self::assertSame(['menu_block', 'main-menu'], $GLOBALS['anachron_converted_block']);
+	}
+
+	public function testAModuleThatDeclaresCoreEightIsNotTakenForDrupalSeven(): void
+	{
+		$GLOBALS['anachron_eight_block'] = null;
+		mkdir($this->root . '/modules/anachron_eight');
+		file_put_contents(
+			$this->root . '/modules/anachron_eight/anachron_eight.info.yml',
+			"name: Eight\ntype: module\ncore: 8.x\n",
+		);
+		$file = $this->root . '/modules/anachron_eight/anachron_eight.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_eight_block_view_alter(array &\$build, \$block) {\n" .
+				"\t\$GLOBALS['anachron_eight_block'] = \$block instanceof \\Drupal\\Core\\Block\\BlockPluginInterface;\n}\n",
+		);
+		require_once $file;
+		$this->extensionInfo('anachron_eight', [
+			'anachron_core_requirement' => '(none)',
+			'core' => '8.x',
+		]);
+		$build = [];
+		$plugin = $this->blockPlugin();
+
+		$this->handler(
+			'block_view_alter',
+			['anachron_eight_block_view_alter' => 'anachron_eight'],
+			'anachron_eight',
+		)->alter('block_view', $build, $plugin);
+
+		self::assertTrue($GLOBALS['anachron_eight_block']);
+	}
+
+	public function testAModuleWrittenForDrupalElevenGetsTheBlockPlugin(): void
+	{
+		mkdir($this->root . '/modules/anachron_native');
+		file_put_contents(
+			$this->root . '/modules/anachron_native/anachron_native.info.yml',
+			"name: Native\ntype: module\n",
+		);
+		$file = $this->root . '/modules/anachron_native/anachron_native.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_native_block_view_alter(array &\$build, \$block) {\n" .
+				"\t\$GLOBALS['anachron_native_block'] = \$block instanceof \\Drupal\\Core\\Block\\BlockPluginInterface;\n}\n",
+		);
+		require_once $file;
+		$build = [];
+		$plugin = $this->blockPlugin();
+
+		$this->handler(
+			'block_view_alter',
+			['anachron_native_block_view_alter' => 'anachron_native'],
+			'anachron_native',
+		)->alter('block_view', $build, $plugin);
+
+		self::assertTrue($GLOBALS['anachron_native_block']);
+	}
+
 	public function testAHelpHookGetsTheDrupalSevenPathAndArgumentList(): void
 	{
 		$file = $this->root . '/modules/anachron_views/anachron_views.module';
@@ -241,6 +355,29 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		$handler = $this->handler($hook, $implementations, $module);
 		$method = new \ReflectionMethod($handler, 'getHookImplementationList');
 		return $method->invoke($handler, $hook);
+	}
+
+	/**
+	 * @param array<string, mixed> $info
+	 *   What the module extension list reports for the module.
+	 */
+	private function extensionInfo(string $module, array $info): void
+	{
+		$list = $this->createStub(ModuleExtensionList::class);
+		$list->method('getAllAvailableInfo')->willReturn([$module => $info]);
+		$container = new ContainerBuilder();
+		$container->set('extension.list.module', $list);
+		\Drupal::setContainer($container);
+	}
+
+	private function blockPlugin(): BlockPluginInterface
+	{
+		$plugin = $this->createStub(BlockBase::class);
+		$plugin->method('getPluginDefinition')->willReturn(['provider' => 'menu_block']);
+		$plugin->method('getDerivativeId')->willReturn('main-menu');
+		$plugin->method('getPluginId')->willReturn('retrofit_block:main-menu');
+		$plugin->method('label')->willReturn('Main menu');
+		return $plugin;
 	}
 
 	private function handler(

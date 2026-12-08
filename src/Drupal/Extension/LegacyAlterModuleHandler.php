@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Drupal\Extension;
 
+use Drupal;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Block\BlockPluginInterface;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
@@ -175,6 +177,60 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			return;
 		}
 		parent::alter($type, $data, $context1, $context2);
+	}
+
+	/**
+	 * Lists the listeners of an alter, giving Drupal 7 block alters a block object.
+	 *
+	 * Drupal 11 passes `hook_block_view_alter()` the block plugin, and a Drupal 7 implementation
+	 * reads `$block->module` and `$block->delta` from it.
+	 *
+	 * @param list<string> $hooks
+	 *   The alter hooks that were asked for.
+	 *
+	 * @return list<callable>
+	 *   The implementations.
+	 */
+	protected function getCombinedListeners(array $hooks): array
+	{
+		$listeners = parent::getCombinedListeners($hooks);
+		if (!str_starts_with($hooks[0] ?? '', 'block_view')) {
+			return $listeners;
+		}
+		return array_map(function (callable $listener) use ($hooks): callable {
+			if (!is_string($listener) || !$this->isDrupalSevenFunction($listener, $hooks)) {
+				return $listener;
+			}
+			return static function (&$data, $plugin = null, &$context = null) use ($listener) {
+				$listener(
+					$data,
+					$plugin instanceof BlockPluginInterface
+						? LegacyBlockObject::fromPlugin($plugin)
+						: $plugin,
+					$context,
+				);
+			};
+		}, $listeners);
+	}
+
+	/**
+	 * Tells whether a procedural hook implementation belongs to a Drupal 7 module.
+	 *
+	 * @param string $function
+	 *   The function name, `MODULE_HOOK`.
+	 * @param list<string> $hooks
+	 *   The hooks the function may implement.
+	 */
+	private function isDrupalSevenFunction(string $function, array $hooks): bool
+	{
+		foreach ($hooks as $hook) {
+			$suffix = '_' . $hook;
+			if (str_ends_with($function, $suffix)) {
+				$module = substr($function, 0, -strlen($suffix));
+				return $this->moduleExists($module) && $this->isDrupalSevenModule($module);
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -410,12 +466,23 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	}
 
 	/**
-	 * Tells a Drupal 7 module, which ships a `.info` file, from one written for a later core.
+	 * Tells a Drupal 7 module from one written for a later core.
+	 *
+	 * A module that ships its `.info` file is Drupal 7. One delivered as a converted `.info.yml` has
+	 * no `.info` beside it, and the converter drops `core` and writes no `core_version_requirement`,
+	 * which the info parser records as `(none)`. A Drupal 8 module that says `core: 8.x` has both.
 	 */
 	private function isDrupalSevenModule(string $module): bool
 	{
 		$path = $this->root . '/' . $this->getModule($module)->getPath();
-		return is_file("$path/$module.info");
+		if (is_file("$path/$module.info")) {
+			return true;
+		}
+		if (!Drupal::hasContainer()) {
+			return false;
+		}
+		$info = Drupal::service('extension.list.module')->getAllAvailableInfo()[$module] ?? [];
+		return ($info['anachron_core_requirement'] ?? null) === '(none)' && !isset($info['core']);
 	}
 
 	/**
