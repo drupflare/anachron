@@ -50,7 +50,7 @@ final class FilesAutoloaderPass implements CompilerPassInterface
 				continue;
 			}
 			$result = preg_match_all(
-				'/^\s*(?:abstract|final)?\s*(class|interface|trait)\s+([a-zA-Z0-9_]+)/m',
+				'/^\s*(?:#\[[^\]\n]*\]\s*)*(?:(?:abstract|final|readonly)\s+)*(class|interface|trait|enum)\s+([a-zA-Z0-9_]+)/m',
 				$contents,
 				$matches,
 			);
