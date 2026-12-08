@@ -19,7 +19,10 @@ use Drupflare\Anachron\Drupal\Entity\EntityTypeManager;
 use Drupflare\Anachron\Drupal\EventSubscriber\HookExit;
 use Drupflare\Anachron\Drupal\EventSubscriber\HookInit;
 use Drupflare\Anachron\Drupal\Extension\BuildModules;
+use Drupflare\Anachron\Drupal\Extension\CompatibilityLog;
+use Drupflare\Anachron\Drupal\Extension\DeliveredModules;
 use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
+use Drupflare\Anachron\Drupal\Extension\LegacyModuleExtensionList;
 use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 use Drupflare\Anachron\Drupal\Field\FieldTypePluginManager;
 use Drupflare\Anachron\Drupal\Filter\FilterPluginManager;
@@ -41,6 +44,7 @@ use Drupflare\Anachron\Drupal\Routing\HookMenuRegistry;
 use Drupflare\Anachron\Drupal\Routing\HookMenuRoutes;
 use Drupflare\Anachron\Drupal\Template\RetrofitExtension;
 use Drupflare\Anachron\Drupal\Theme\Registry;
+use Drupflare\Anachron\Drupal\Translation\LegacyTranslationManager;
 use Drupflare\Anachron\Drupal\User\GlobalUserSetter;
 use Drupflare\Anachron\Drupal\User\HookPermissions;
 use Symfony\Component\DependencyInjection\ChildDefinition;
@@ -53,10 +57,13 @@ class Provider extends ServiceProviderBase
 		$namespaces = $container->getParameter('container.namespaces');
 		$namespaces['Drupflare\Anachron\Drupal'] = __DIR__;
 		$container->setParameter('container.namespaces', $namespaces);
-		BuildModules::record(
+		$modules = DeliveredModules::prefer(
 			$container->getParameter('container.modules'),
 			$container->getParameter('app.root'),
 		);
+		$container->setParameter('container.modules', $modules);
+		BuildModules::record($modules, $container->getParameter('app.root'));
+		CompatibilityLog::listen();
 
 		$container
 			->register(HookMenuRegistry::class)
@@ -249,5 +256,17 @@ class Provider extends ServiceProviderBase
 		$container->addCompilerPass(new MemoryCacheFactoryPass());
 	}
 
-	public function alter(ContainerBuilder $container) {}
+	public function alter(ContainerBuilder $container)
+	{
+		if ($container->hasDefinition('string_translation')) {
+			$container
+				->getDefinition('string_translation')
+				->setClass(LegacyTranslationManager::class);
+		}
+		if ($container->hasDefinition('extension.list.module')) {
+			$container
+				->getDefinition('extension.list.module')
+				->setClass(LegacyModuleExtensionList::class);
+		}
+	}
 }

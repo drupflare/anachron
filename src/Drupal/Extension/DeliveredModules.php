@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupflare\Anachron\Drupal\Extension;
+
+/**
+ * Finds the delivered copy of a module that the Drupal 11 pack also carries.
+ *
+ * A delivered module lands in `modules/custom/NAME`, and the pack keeps its own copy of a few
+ * names in `modules/contrib/NAME`. Core's scan has no rule for two same-named modules under one
+ * root, so it can pick either. The delivered copy is the one the site asked for.
+ *
+ * The delivered names are listed once per process and root, and again on `refresh()`. A path
+ * lookup runs thousands of times in a request, and on a lazily mounted file system a stat of a
+ * missing file is not free.
+ */
+final class DeliveredModules
+{
+	/**
+	 * The delivered module names per root.
+	 *
+	 * @var array<string, array<string, true>>
+	 */
+	private static array $names = [];
+
+	/**
+	 * Reads the delivered names again.
+	 *
+	 * @param string $root
+	 *   The Drupal root.
+	 */
+	public static function refresh(string $root): void
+	{
+		$names = [];
+		foreach (@scandir("$root/modules/custom") ?: [] as $entry) {
+			if ($entry[0] !== '.' && is_file("$root/modules/custom/$entry/$entry.info.yml")) {
+				$names[$entry] = true;
+			}
+		}
+		self::$names[$root] = $names;
+	}
+
+	/**
+	 * Returns the delivered copy's info file when a pack copy would otherwise be used.
+	 *
+	 * @param string $root
+	 *   The Drupal root.
+	 * @param string $name
+	 *   The module name.
+	 * @param string $pathname
+	 *   The root-relative info file path core found.
+	 *
+	 * @return string|null
+	 *   The root-relative info file path of the delivered copy, or null to keep the path.
+	 */
+	public static function twin(string $root, string $name, string $pathname): ?string
+	{
+		if (!str_starts_with($pathname, 'modules/contrib/')) {
+			return null;
+		}
+		if (!isset(self::$names[$root])) {
+			self::refresh($root);
+		}
+		return isset(self::$names[$root][$name]) ? "modules/custom/$name/$name.info.yml" : null;
+	}
+
+	/**
+	 * Points each module of the container's list at its delivered copy.
+	 *
+	 * @param array<string, array<string, mixed>> $modules
+	 *   The `container.modules` parameter.
+	 * @param string $root
+	 *   The Drupal root.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 *   The same list, with `pathname` changed where a delivered copy exists.
+	 */
+	public static function prefer(array $modules, string $root): array
+	{
+		self::refresh($root);
+		foreach ($modules as $name => $module) {
+			$twin = is_string($module['pathname'] ?? null)
+				? self::twin($root, (string) $name, $module['pathname'])
+				: null;
+			if ($twin !== null) {
+				$modules[$name]['pathname'] = $twin;
+			}
+		}
+		return $modules;
+	}
+}

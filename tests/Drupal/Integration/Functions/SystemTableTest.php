@@ -116,6 +116,7 @@ final class SystemTableTest extends IntegrationTestCase
 		self::assertSame(0, $modules['comment']->status);
 		self::assertSame('module', $modules['node']->type);
 		self::assertIsString($modules['node']->info['name']);
+		self::assertSame('core/modules/node/node.module', $modules['node']->uri);
 		self::assertContains('text', array_keys($modules['node']->requires));
 		self::assertArrayHasKey('node', $modules['text']->required_by);
 		foreach ($modules['node']->info['dependencies'] as $dependency) {

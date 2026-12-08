@@ -21,8 +21,9 @@ function system_get_info(string $type, ?string $name = null): array
 /**
  * Lists every discovered module as Drupal 7 did, keyed by name.
  *
- * Each value is an object with `name`, `type`, `filename`, `status`, `info`, `requires` and
- * `required_by`. The `info` array is Drupal 11's with `dependencies` as plain module names.
+ * Each value is an object with `name`, `type`, `filename`, `uri`, `status`, `info`, `requires` and
+ * `required_by`. The `uri` is the path of the `.module` file, whether or not the module has one. The
+ * `info` array is Drupal 11's with `dependencies` as plain module names.
  * Keys Drupal 11 has no source for (`schema_version`, `weight`, `bootstrap`) are not set.
  *
  * @return array<string, \stdClass>
@@ -48,6 +49,7 @@ function system_rebuild_module_data(): array
 		$module->name = (string) $name;
 		$module->type = 'module';
 		$module->filename = $extension->getPathname();
+		$module->uri = $extension->getPath() . '/' . $name . '.module';
 		$module->status = isset($enabled[$name]) ? 1 : 0;
 		$module->info = $info;
 		$module->requires = [];
