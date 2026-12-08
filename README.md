@@ -28,7 +28,8 @@ forms to their Drupal 11 equivalents, and lets a site enable extensions that dec
 - [What It Provides](#-what-it-provides)
 - [How It Loads](#-how-it-loads)
 - [Installation](#-installation)
-- [Legacy Sites](#-legacy-sites)
+- [TypeScript Module](#-typescript-module)
+- [Legacy Sites](#%EF%B8%8F-legacy-sites)
 - [PHP Compatibility](#-php-compatibility)
 - [Testing](#-testing)
 - [Documentation](#-documentation)
@@ -46,6 +47,7 @@ forms to their Drupal 11 equivalents, and lets a site enable extensions that dec
 | PHP    | `src/Php`    | rewrites removed syntax such as `$string{0}` to `$string[0]` with the PHP tokenizer |
 | Drupal | `src/Drupal` | Drupal 7 functions, globals, `hook_menu`, field, block and form hooks, theme layer  |
 | Drupal | `src/Drupal` | opt-in switches for the version check and for Drupal 7 field array access           |
+| TS     | `ts`         | adds return types and renames core-colliding functions, in an npm package           |
 
 `src/Php` names no CMS, so it can move to its own package. `src/Drupal` started as a copy of
 [Retrofit](https://github.com/retrofit-drupal/retrofit) and is ported to Drupal 11.4 and 12.
@@ -75,6 +77,37 @@ composer require drupflare/anachron
 Copy the legacy module into the site and rename its `NAME.info` file to `NAME.info.yml`, adding
 `type`. A module that declares an older core needs the version switch below to enable. The
 [getting started page](docs/getting-started.md) lists the steps for modules and themes.
+
+---
+
+## 🧰 TypeScript Module
+
+`@drupflare/anachron` is the npm package. It holds the delivery-time rewrites in TypeScript, so a
+host that is not running PHP can prepare legacy code before it reaches a site. The PHP class
+`ReturnTypeRewriter` is the reference, and the package's tests hold the TypeScript to its output
+byte for byte.
+
+```sh
+bun add @drupflare/anachron
+```
+
+```ts
+import { rewriteSource } from '@drupflare/anachron';
+
+const source = `<?php
+class Rows implements Countable {
+	public function count() { return 0; }
+}
+`;
+
+const { code, added } = rewriteSource(source);
+// code now declares count(): int, and added is 1
+```
+
+`addReturnTypes` does the same for every file of a delivery and reports what it changed and what
+it left alone. `renameCollisions` renames the functions a legacy module defines under a name
+Drupal 11 core already defines, together with their calls and the strings that name them as
+callbacks. The [TypeScript page](docs/typescript.md) lists the exports.
 
 ---
 
@@ -145,6 +178,10 @@ composer install
 ./vendor/bin/phpunit --testsuite legacy --display-skipped
 ```
 
+`bun test tests/ts` runs the TypeScript module's tests. They compare the rewrite with answers
+recorded from the PHP class, and `bun run gen:check` fails when the recorded answers or the
+generated core table no longer match PHP.
+
 `php tests/load-classes.php <drupal-root>` loads every class against a Drupal checkout, one process
 per class, because a class that extends something core removed passes a lint run and fatals on
 first use. CI runs it against Drupal 11.4.11 and 12.0.0-beta2.
@@ -178,13 +215,15 @@ anachron does not require any of them. It runs on any Drupal 11 site.
 composer install
 bun install
 
-bun run lint     # php -l over every file
-bun run lint:php # phpcs
-bun run analyze  # phpstan level 5
-bun run test     # phpunit, then the tooling tests
+bun run lint      # php -l over every file
+bun run lint:php  # phpcs
+bun run analyze   # phpstan level 5
+bun run test      # phpunit, the tooling tests, then the TypeScript tests
+bun run build     # tsc into dist/
+bun run gen:check # generated table and goldens against PHP
 bun run test:classes /path/to/drupal
 bun run boundary # src/Php may not name a CMS
-bun run docs     # phpDocumentor into api/
+bun run docs     # the docs site into typedoc/
 bun run prettier:check
 ```
 

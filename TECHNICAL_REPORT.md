@@ -24,7 +24,7 @@ Four findings shaped the design.
 
 1. The break is a cliff followed by a staircase. Drupal 7 to 8 removes most of the API. Drupal 8 to 12 removes 100 to 650 tagged deprecations per step. Joomla 3 to 4 leaves 1,253 of 1,736 class names undefined and unaliased, and Joomla 4 to 6 leaves 19. WordPress core removes almost nothing.
 2. Function polyfills reach most of the call volume in Drupal 7 code. In a sample of 43 contrib modules, excluding `t()`, an existing polyfill library defines 72.9% of the calls to core functions that Drupal 11 no longer has, 3.7% are names Drupal 11 still defines, and 23.4% are uncovered. The 155 most-called uncovered functions account for 80% of that remainder.
-3. PHP removal is a separate, CMS-neutral problem. Drupal 7 core calls no removed function. A sample of 80 long-unmaintained WordPress plugins shows 6 of 80 with a hard PHP 8 break, from removed functions or removed syntax.
+3. PHP removal is a separate, CMS-neutral problem. Drupal 7 core calls no removed function. A sample of 80 long-unmaintained WordPress plugins shows 5 of 80 with a hard PHP 8 break, from removed functions or removed syntax.
 4. A parse-and-print transform costs about 3.5 to 3.9 ms per KB inside the interpreter, 1.27 times its native cost. That makes a source rewrite affordable once per revision and expensive on every cold boot.
 
 The package ships four removed-function polyfills and a token-level syntax rewriter. The Drupal layer is a copy of Retrofit (MIT) ported to Drupal 11.4 and 12, with 35 more functions and two opt-in switches. Its classes load against both cores, and a test suite runs fixture modules from Drupal 7 through 10 on Drupal 11. The [Port to Drupal 11](#port-to-drupal-11) section gives the counts and what is still open.
@@ -117,7 +117,7 @@ Core keeps deprecated functions. The three deprecation files define 252 function
 
 Joomla 3.10.12 defines 1,736 class names. In 4.4.14, 1,253 are neither defined nor aliased. They cluster in the bundled FOF framework, legacy `JHtml*` helpers, legacy router rules, database driver shims and removed plugin classes. 4.4.14 to 5.4.112 drops 15 class names and 5.4.112 to 6.2.0 drops 4.
 
-Joomla keeps old names alive with alias maps: 377 in the 3.10.12 core classmap, 456 `registerAlias` calls in 4.4.14, 452 in the 5.4.112 compat plugin, 450 in the 6.2.0 compat6 plugin. Each plugin covers the previous major only (`plg_behaviour_compat*.ini` in each tree). 3.10.12 has no behaviour compat plugin, so there was nothing to enable for the 3 to 4 move. In 6.2.0 the plugin is off by default, and its classmap tags say 6.0 while the plugin's own comment says 7.0.
+Joomla keeps old names alive with alias maps: 377 in the 3.10.12 core classmap, 456 `registerAlias` calls in 4.4.14, 452 in the 5.4.112 compat plugin, 450 in the 6.2.0 compat6 plugin. Each plugin is named for the major that removes the names (`plg_behaviour_compat*.ini` in each tree), and the 6.2.0 map still holds 10 of its 450 aliases tagged 4.0 and 438 tagged 6.0 (local source, count of the version argument). 3.10.12 has no behaviour compat plugin, so there was nothing to enable for the 3 to 4 move. In 6.2.0 the plugin is off by default, and its classmap tags say 6.0 while the plugin's own comment says 7.0.
 
 Deprecation tags with a removal target: 3.10.12, 9 for 4.0 (1,127 total); 4.4.14, 478 for 6.0; 5.4.112, 516 for 6.0; 6.2.0, 605 for 7.0 and 37 for 8.0. Minimum PHP is 5.3.10, 7.2.5, 8.1.0 and 8.3.0. The front end moves from Bootstrap 2.3.2 and jQuery 1.12.4 to Bootstrap 5.3 and jQuery 3.7.
 
