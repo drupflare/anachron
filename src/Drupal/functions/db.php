@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Drupflare\Anachron\Drupal\Cache\LegacyCondition;
 use Drupflare\Anachron\Drupal\DB;
+use Drupflare\Anachron\Drupal\Path\UrlAlias;
+use Drupflare\Anachron\Drupal\Path\UrlAliasDelete;
 use Drupflare\Anachron\Drupal\Role\RoleTables;
 use Drupflare\Anachron\Drupal\Role\RoleTableSelect;
 use Drupflare\Anachron\Drupal\Role\RoleTableSql;
@@ -20,7 +22,7 @@ use Drupflare\Anachron\Drupal\Role\RoleTableWrite;
 
 function db_query(string $query, array $args = [], array $options = [])
 {
-	[$query, $args] = DB::expandArrays($query, $args);
+	[$query, $args] = DB::expandArrays(UrlAlias::rewrite($query), $args);
 	if (RoleTableSql::mentions($query)) {
 		return RoleTableSql::run($query, $args);
 	}
@@ -38,7 +40,7 @@ function db_query_range(
 	array $args = [],
 	array $options = [],
 ) {
-	[$query, $args] = DB::expandArrays($query, $args);
+	[$query, $args] = DB::expandArrays(UrlAlias::rewrite($query), $args);
 	if (RoleTableSql::mentions($query)) {
 		return RoleTableSql::run($query, $args, [(int) $from, (int) $count]);
 	}
@@ -93,6 +95,9 @@ function db_delete(string $table, array $options = [])
 	if (RoleTables::handles($table)) {
 		return new RoleTableWrite($table, 'delete');
 	}
+	if ($table === UrlAlias::TABLE) {
+		return new UrlAliasDelete(DB::get($options));
+	}
 	$connection = DB::forTable($table, $options);
 	return DB::writing($table, $connection->delete($table, $options), $connection);
 }
@@ -111,8 +116,14 @@ function db_select(string $table, ?string $alias = null, array $options = [])
 	if (RoleTables::handles($table)) {
 		return new RoleTableSelect($table);
 	}
-	$select = DB::forTable($table, $options)->select($table, $alias, $options);
-	return DB::reading($table, $select);
+	$connection = DB::forTable($table, $options);
+	if ($table === UrlAlias::TABLE) {
+		return DB::reading(
+			$table,
+			$connection->select(UrlAlias::select($connection), $alias ?? $table, $options),
+		);
+	}
+	return DB::reading($table, $connection->select($table, $alias, $options));
 }
 
 function db_transaction(?string $name = null, array $options = [])

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Drupal\Cache;
 
 use Drupal\Core\Database\Query\SelectInterface;
+use Drupflare\Anachron\Drupal\Path\UrlAlias;
 
 /**
  * A query builder that tags what it reads when it runs, or invalidates what it writes.
@@ -43,6 +44,12 @@ final class TrackedQuery
 		// Drupal 7 passed the whole key array to key(); Drupal 11 takes a field and a value
 		if ($method === 'key' && is_array($arguments[0] ?? null)) {
 			$method = 'keys';
+		}
+		if (in_array($method, ['join', 'innerJoin', 'leftJoin', 'rightJoin', 'addJoin'], true)) {
+			$at = $method === 'addJoin' ? 1 : 0;
+			if (($arguments[$at] ?? null) === UrlAlias::TABLE) {
+				$arguments[$at] = UrlAlias::select(\Drupal::database());
+			}
 		}
 		if ($method === 'condition' && is_array($arguments[1] ?? null)) {
 			$arguments[2] = LegacyCondition::operator($arguments[1], $arguments[2] ?? null);

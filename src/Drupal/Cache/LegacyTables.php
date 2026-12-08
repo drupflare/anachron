@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Drupal\Cache;
 
+use Drupflare\Anachron\Drupal\Path\UrlAlias;
+
 /**
  * Turns the tables a legacy query touches into cache tags.
  *
@@ -51,7 +53,7 @@ final class LegacyTables
 		}
 		foreach ($tables as $table) {
 			$collector->read([LegacyCacheCollector::tag('legacy:table:', $table)]);
-			$entity = self::entityTables()[$table] ?? null;
+			$entity = self::entityTables()[$table] ?? self::viewOf($table);
 			if ($entity !== null) {
 				$collector->read(["{$entity}_list"]);
 			} elseif (isset(self::coreTables()[$table])) {
@@ -77,7 +79,7 @@ final class LegacyTables
 		$tags = [];
 		foreach ($tables as $table) {
 			$tags[] = LegacyCacheCollector::tag('legacy:table:', $table);
-			$entity = self::entityTables()[$table] ?? null;
+			$entity = self::entityTables()[$table] ?? self::viewOf($table);
 			if ($entity !== null) {
 				$tags[] = "{$entity}_list";
 			}
@@ -96,6 +98,14 @@ final class LegacyTables
 			return;
 		}
 		self::read($tables);
+	}
+
+	/**
+	 * Names the entity type behind a table that is a view of an entity table.
+	 */
+	private static function viewOf(string $table): ?string
+	{
+		return $table === UrlAlias::TABLE ? 'path_alias' : null;
 	}
 
 	/**
