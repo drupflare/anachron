@@ -17,8 +17,12 @@ use Drupal\Core\Hook\ImplementationList;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldTypes;
+use Drupal\views\ViewExecutable;
+use Drupflare\Anachron\Drupal\LegacyGlobals;
 use Drupflare\Anachron\Drupal\Menu\LegacyLocalTasksAlter;
+use Drupflare\Anachron\Drupal\Views\LegacyViewObject;
 use Drupflare\Anachron\Php\CompatibilityRecord;
+use Drupflare\Anachron\Php\PhaseTrace;
 
 /**
  * The module handler, with the alters whose Drupal 7 and Drupal 11 arguments differ.
@@ -50,6 +54,33 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	 * `features_rebuild()`), and Drupal 11 would call it as the hook.
 	 */
 	private const HOOKS_WITHOUT_DRUPAL_SEVEN = ['rebuild'];
+
+	/**
+	 * The views hooks whose first argument is the view, which Drupal 7 code reads as `$view->name`.
+	 */
+	private const VIEWS_HOOKS = [
+		'views_pre_view',
+		'views_pre_build',
+		'views_post_build',
+		'views_pre_execute',
+		'views_post_execute',
+		'views_pre_render',
+		'views_post_render',
+	];
+
+	/**
+	 * The hooks a cache flush runs, which a phase trace announces before they start.
+	 */
+	private const TRACED_HOOKS = [
+		'cache_flush',
+		'flush_caches',
+		'rebuild',
+		'menu',
+		'menu_alter',
+		'modules_installed',
+		'modules_enabled',
+		'theme',
+	];
 
 	/**
 	 * The generic entity hooks Drupal 7 called as `hook_entity_presave($entity, $type)`.
@@ -176,7 +207,33 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}
 			return;
 		}
+		if (is_array($type) && in_array('form_system_modules', $type, true) && is_array($data)) {
+			self::defaultModuleLinks($data);
+		}
 		parent::alter($type, $data, $context1, $context2);
+	}
+
+	/**
+	 * Gives every row of the modules list the `links` Drupal 7 always set.
+	 *
+	 * Drupal 11 leaves the key out of a module with no help, permissions or configure link, and a
+	 * Drupal 7 alter reads `$row['links']` without checking it.
+	 *
+	 * @param array<mixed> $form
+	 *   The `system_modules` form.
+	 */
+	private static function defaultModuleLinks(array &$form): void
+	{
+		foreach ($form['modules'] ?? [] as $package => $rows) {
+			if (!is_array($rows) || str_starts_with((string) $package, '#')) {
+				continue;
+			}
+			foreach ($rows as $name => $row) {
+				if (is_array($row) && !str_starts_with((string) $name, '#')) {
+					$form['modules'][$package][$name]['links'] ??= [];
+				}
+			}
+		}
 	}
 
 	/**
@@ -319,6 +376,15 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}
 			return;
 		}
+		if (in_array($hook, self::VIEWS_HOOKS, true)) {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(self::withViewObject($listener), $module);
+			}
+			return;
+		}
 		if ($hook === 'user_login') {
 			foreach (
 				$this->getHookImplementationList($hook)->iterateByModule()
@@ -371,7 +437,14 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	 */
 	public function invokeAll($hook, array $args = [])
 	{
-		$results = parent::invokeAll($hook, self::asReferences($args));
+		LegacyGlobals::ensure();
+		$results = PhaseTrace::enabled()
+			? PhaseTrace::around(
+				"hook $hook",
+				fn() => parent::invokeAll($hook, self::asReferences($args)),
+				in_array($hook, self::TRACED_HOOKS, true),
+			)
+			: parent::invokeAll($hook, self::asReferences($args));
 		if (!str_ends_with($hook, '_access')) {
 			return $results;
 		}
@@ -478,6 +551,35 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}
 			$edit = [];
 			return $listener($edit, $args[0]);
+		};
+	}
+
+	/**
+	 * Hands a procedural Drupal 7 views hook the view as Drupal 7 shaped it.
+	 *
+	 * Only a function with no type on its first parameter gets the object, so an implementation
+	 * written for Drupal 11 keeps the executable. The other arguments stay references to the
+	 * caller's variables, so `&$args` and `&$output` still write through.
+	 */
+	private static function withViewObject(callable $listener): callable
+	{
+		return static function (mixed &...$args) use ($listener) {
+			if (
+				!is_string($listener) ||
+				!(($args[0] ?? null) instanceof ViewExecutable) ||
+				(new \ReflectionFunction($listener))->getParameters()[0]?->getType() !== null
+			) {
+				return $listener(...$args);
+			}
+			// the first slot is a value, so a later listener still gets the executable
+			$call = [new LegacyViewObject($args[0])];
+			foreach ($args as $index => &$argument) {
+				if ($index > 0) {
+					$call[$index] = &$argument;
+				}
+			}
+			unset($argument);
+			return $listener(...$call);
 		};
 	}
 

@@ -16,17 +16,23 @@ use Drupal\Core\Path\CurrentPathStack;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\KeyValueStore\KeyValueFactoryInterface;
 use Drupal\Core\Utility\CallableResolver;
+use Drupal\views\Entity\View;
+use Drupal\views\ViewExecutable;
 use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
 use Drupflare\Anachron\Drupal\Switches;
+use Drupflare\Anachron\Tests\Drupal\Utils\LoadsViewsTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 final class LegacyAlterModuleHandlerTest extends TestCase
 {
+	use LoadsViewsTrait;
+
 	private string $root;
 
 	protected function setUp(): void
 	{
+		self::loadViews();
 		$base = sys_get_temp_dir() . '/anachron-handler-test-' . bin2hex(random_bytes(4));
 		mkdir($base . '/modules/anachron_views', 0777, true);
 		$this->root = (string) realpath($base);
@@ -121,6 +127,69 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertTrue($info['image']['seen']);
 		self::assertFalse($info['string']['seen']);
 		self::assertArrayNotHasKey('field types', $info['image']);
+	}
+
+	public function testTheModulesFormGivesEveryRowTheLinksKeyDrupalSevenAlwaysSet(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_form_system_modules_alter(&\$form, &\$form_state) {\n" .
+				"\t\$form['seen'] = \$form['modules']['Core']['node']['links'];\n}\n",
+		);
+		require_once $file;
+		$form = [
+			'modules' => [
+				'#tree' => true,
+				'Core' => [
+					'#type' => 'details',
+					'node' => ['name' => ['#markup' => 'Node']],
+					'user' => ['links' => ['help' => ['#title' => 'Help']]],
+				],
+			],
+		];
+		$state = [];
+		$this->handler('form_system_modules_alter', [
+			'anachron_views_form_system_modules_alter' => 'anachron_views',
+		])->alter(['form_system_modules', 'form'], $form, $state);
+
+		self::assertSame([], $form['seen']);
+		self::assertSame(
+			['help' => ['#title' => 'Help']],
+			$form['modules']['Core']['user']['links'],
+		);
+		self::assertSame('details', $form['modules']['Core']['#type']);
+		self::assertArrayNotHasKey('links', $form['modules']['Core']);
+		self::assertArrayNotHasKey('links', $form['modules']);
+	}
+
+	public function testADrupalSevenViewsHookReadsTheViewNameAndStillWritesItsArguments(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_views_pre_view(&\$view, &\$display_id, array &\$args) {\n" .
+				"\t\$GLOBALS['anachron_view_seen'] = [\$view->name, \$view->base_table];\n" .
+				"\t\$args[] = 'added';\n}\n",
+		);
+		require_once $file;
+		$storage = $this->createStub(View::class);
+		$storage->method('id')->willReturn('widgets');
+		$storage
+			->method('get')
+			->willReturnCallback(
+				static fn(string $key): mixed => $key === 'base_table' ? 'node_field_data' : null,
+			);
+		$view = $this->createStub(ViewExecutable::class);
+		$view->storage = $storage;
+		$args = ['one'];
+
+		$this->handler('views_pre_view', [
+			'anachron_views_views_pre_view' => 'anachron_views',
+		])->invokeAll('views_pre_view', [$view, 'default', &$args]);
+
+		self::assertSame(['widgets', 'node_field_data'], $GLOBALS['anachron_view_seen']);
+		self::assertSame(['one', 'added'], $args);
 	}
 
 	public function testAGenericEntityHookGetsTheEntityTypeAsItsSecondArgument(): void
