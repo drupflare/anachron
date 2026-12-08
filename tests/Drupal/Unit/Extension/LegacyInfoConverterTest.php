@@ -97,6 +97,36 @@ final class LegacyInfoConverterTest extends TestCase
 		self::assertSame(['includes/a.inc', 'm.test'], $result['info']['files']);
 	}
 
+	public function testKeysAModuleReadsBackSurviveAndCoreOnlyKeysDoNot(): void
+	{
+		$features = ['ctools' => ['panels_mini:panels_mini:1'], 'user_role' => ['editor']];
+		$result = LegacyInfoConverter::convert(
+			[
+				'name' => 'M',
+				'core' => '7.x',
+				'php' => '5.2.4',
+				'features' => $features,
+				'ctools' => ['panels_mini:1'],
+				'type' => 'theme',
+				'libraries' => ['x'],
+				'empty' => [],
+			],
+			'module',
+		);
+
+		self::assertSame($features, $result['info']['features']);
+		self::assertSame('5.2.4', $result['info']['php']);
+		self::assertSame(['panels_mini:1'], $result['info']['ctools']);
+		self::assertSame('module', $result['info']['type']);
+		self::assertArrayNotHasKey('core', $result['info']);
+		self::assertArrayNotHasKey('libraries', $result['info']);
+		self::assertArrayNotHasKey('empty', $result['info']);
+		self::assertSame(
+			$result['info'],
+			Yaml::decode(LegacyInfoConverter::toYaml($result['info'])),
+		);
+	}
+
 	public function testANameWithoutOneGetsAPlaceholderSoCoreCanReadTheFile(): void
 	{
 		$result = LegacyInfoConverter::convert([], 'module');

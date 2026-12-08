@@ -54,6 +54,23 @@ final class LegacyInfoConverter
 	];
 
 	/**
+	 * Keys the conversion handles itself or that Drupal 11 reads with a different meaning.
+	 */
+	private const SET_ASIDE = [
+		'type',
+		'core',
+		'core_version_requirement',
+		'dependencies',
+		'stylesheets',
+		'scripts',
+		'lifecycle',
+		'libraries',
+		'libraries-override',
+		'libraries-extend',
+		'stylesheets-remove',
+	];
+
+	/**
 	 * Decides whether an extension is a module, a theme or a profile.
 	 *
 	 * @param array<string, mixed> $info
@@ -98,6 +115,12 @@ final class LegacyInfoConverter
 		foreach (self::KEPT as $key) {
 			if (isset($info[$key])) {
 				$out[$key] = $info[$key];
+			}
+		}
+		// a module reads its own keys back through system_rebuild_module_data(), such as `features`
+		foreach ($info as $key => $value) {
+			if (!isset($out[$key]) && !in_array($key, self::SET_ASIDE, true) && $value !== []) {
+				$out[$key] = $value;
 			}
 		}
 		$out += ['name' => 'Converted extension'];
