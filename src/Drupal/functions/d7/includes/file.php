@@ -508,6 +508,9 @@ if (!function_exists('file_unmanaged_copy')) {
 			);
 		} catch (FileException $e) {
 			\Drupal::logger('file')->error($e->getMessage());
+			\Drupal::messenger()->addError(
+				t('The specified file %file could not be copied.', ['%file' => $source]),
+			);
 			return false;
 		}
 	}

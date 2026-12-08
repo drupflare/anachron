@@ -16,7 +16,9 @@ use Drupal\Core\Entity\EntityTypeRepositoryInterface;
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ExtensionList;
 use Drupal\Core\Messenger\MessengerInterface;
+use Drupal\Core\Path\PathValidatorInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Url;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupflare\Anachron\Drupal\Form\ArrayAccessFormState;
 use Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders;
@@ -191,11 +193,13 @@ final class SystemModuleTest extends TestCase
 			'title_resolver' => $this->createMock(TitleResolverInterface::class),
 			'current_route_match' => $routeMatch,
 			'request_stack' => new RequestStack(),
+			'path.validator' => $this->createMock(PathValidatorInterface::class),
 		]);
 
 		$form = confirm_form([], 'Delete it?', 'node/1');
 
 		$this->assertSame('node/1', $form['actions']['cancel']['#href']);
+		$this->assertInstanceOf(Url::class, $form['actions']['cancel']['#url']);
 		$this->assertSame('hidden', $form['confirm']['#type']);
 		$this->assertContains('confirmation', $form['#attributes']['class']);
 		$this->assertSame('confirm_form', $form['#theme']);

@@ -7,7 +7,9 @@
 
 declare(strict_types=1);
 
+use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Datetime\Entity\DateFormat;
+use Drupal\Core\Url;
 use Drupal\system\Plugin\ImageToolkit\GDToolkit;
 
 if (!function_exists('system_rebuild_theme_data')) {
@@ -218,11 +220,36 @@ if (!function_exists('confirm_form')) {
 			'#title' => $no ? $no : t('Cancel'),
 			'#href' => $options['path'],
 			'#options' => $options,
+			'#url' => _confirm_form_cancel_url($options),
 		];
 		if (!isset($form['#theme'])) {
 			$form['#theme'] = 'confirm_form';
 		}
 		return $form;
+	}
+}
+
+if (!function_exists('_confirm_form_cancel_url')) {
+	/**
+	 * Builds the Drupal 11 URL of a confirm form's cancel link from the Drupal 7 path options.
+	 *
+	 * @param array $options
+	 *   The path array: `path` and, optionally, `query` and `fragment`.
+	 */
+	function _confirm_form_cancel_url(array $options): Url
+	{
+		$path = (string) $options['path'];
+		if ($path === '<front>') {
+			$url = Url::fromRoute('<front>');
+		} elseif (UrlHelper::isExternal($path)) {
+			$url = Url::fromUri($path);
+		} else {
+			$url = Url::fromUserInput('/' . ltrim($path, '/'));
+		}
+		return $url->setOptions(
+			array_intersect_key($options, ['query' => 1, 'fragment' => 1, 'absolute' => 1]) +
+				$url->getOptions(),
+		);
 	}
 }
 

@@ -10,6 +10,7 @@ use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\EntityTypeRepositoryInterface;
+use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Messenger\MessengerInterface;
@@ -289,6 +290,18 @@ final class FileTest extends TestCase
 			'public://b.txt',
 			file_unmanaged_copy('public://a.txt', 'public://b.txt', FILE_EXISTS_REPLACE),
 		);
+	}
+
+	public function testUnmanagedCopyShowsAnErrorMessageWhenTheCopyFails(): void
+	{
+		$fs = $this->createMock(FileSystemInterface::class);
+		$fs->method('copy')->willThrowException(new FileException('no such file'));
+		$messenger = $this->createMock(MessengerInterface::class);
+		$messenger->expects($this->once())->method('addError');
+		$this->useServicesFile(['file_system' => $fs, 'messenger' => $messenger]);
+		$this->logger();
+
+		$this->assertFalse(file_unmanaged_copy('public://missing.txt', 'public://b.txt'));
 	}
 
 	public function testUnmanagedDeleteRemovesAFileAndAcceptsAMissingOne(): void

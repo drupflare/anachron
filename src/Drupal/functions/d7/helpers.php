@@ -15,6 +15,7 @@ use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 use Drupal\Core\File\FileExists;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Language\LanguageInterface;
+use Drupal\Core\Language\LanguageManager;
 use Drupal\Core\Url;
 use Drupal\field\FieldConfigInterface;
 use Drupal\file\Entity\File;
@@ -641,21 +642,24 @@ function _legacy_filter_plugin(string $name): array
 /**
  * Turns configurable language entities into a Drupal 7 language object.
  *
- * Drupal 11 has no native name, plurals, formula, domain, prefix or javascript on a language, so
- * native takes the name and the others take Drupal 7's defaults.
+ * The native name comes from core's standard language list and the domain and prefix from the
+ * language negotiation settings. Drupal 11 stores no plurals, formula or javascript on a language,
+ * so those take Drupal 7's defaults.
  */
 function _legacy_language_object(object $language): stdClass
 {
 	$object = new stdClass();
 	$object->language = $language->id();
 	$object->name = $language->label();
-	$object->native = $language->label();
+	$id = (string) $language->id();
+	$negotiation = \Drupal::config('language.negotiation');
+	$object->native = LanguageManager::getStandardLanguageList()[$id][1] ?? $language->label();
 	$object->direction = $language->getDirection() === 'rtl' ? 1 : 0;
 	$object->enabled = $language->status() ? 1 : 0;
 	$object->plurals = 0;
 	$object->formula = '';
-	$object->domain = '';
-	$object->prefix = '';
+	$object->domain = (string) $negotiation->get("url.domains.$id");
+	$object->prefix = (string) $negotiation->get("url.prefixes.$id");
 	$object->weight = (int) $language->getWeight();
 	$object->javascript = '';
 	return $object;

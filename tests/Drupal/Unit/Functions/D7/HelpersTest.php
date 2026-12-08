@@ -4,7 +4,14 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Tests\Drupal\Unit\Functions\D7;
 
+use Drupal;
+use Drupal\Core\Config\Config;
+use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\StorageInterface;
+use Drupal\Core\Config\TypedConfigManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 final class HelpersTest extends TestCase
 {
@@ -57,10 +64,29 @@ final class HelpersTest extends TestCase
 			}
 		};
 
-		$object = _legacy_language_object($language);
+		$config = new Config(
+			'language.negotiation',
+			$this->createStub(StorageInterface::class),
+			$this->createStub(EventDispatcherInterface::class),
+			$this->createStub(TypedConfigManagerInterface::class),
+		);
+		$config->initWithData(['url' => ['prefixes' => ['fr' => 'fr']]]);
+		$factory = $this->createStub(ConfigFactoryInterface::class);
+		$factory->method('get')->willReturn($config);
+		$container = new ContainerBuilder();
+		$container->set('config.factory', $factory);
+		Drupal::setContainer($container);
+
+		try {
+			$object = _legacy_language_object($language);
+		} finally {
+			Drupal::unsetContainer();
+		}
 
 		self::assertSame('fr', $object->language);
-		self::assertSame('French', $object->native);
+		self::assertSame('fr', $object->prefix);
+		self::assertSame('', $object->domain);
+		self::assertSame('Français', $object->native);
 		self::assertSame(0, $object->direction);
 		self::assertSame(1, $object->enabled);
 		self::assertSame(2, $object->weight);
