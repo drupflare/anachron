@@ -8,6 +8,7 @@ use Drupal\Component\Utility\Crypt;
 use Drupal\Core\Controller\TitleResolverInterface;
 use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupflare\Anachron\Drupal\Controller\RetrofitTitleResolver;
+use Drupflare\Anachron\Drupal\Translation\LegacyPlaceholders;
 
 function check_plain(MarkupInterface|\Stringable|string|int|float|bool|null $text): string
 {
@@ -136,6 +137,7 @@ function drupal_get_title(): array|string|\Stringable|null
  */
 function format_string(string $string, array $args = []): MarkupInterface
 {
+	[$string, $args] = LegacyPlaceholders::convert($string, $args);
 	return new FormattableMarkup($string, $args);
 }
 
@@ -154,6 +156,9 @@ function watchdog(
 	int $severity = WATCHDOG_NOTICE,
 	?string $link = null,
 ): void {
+	if (LegacyPlaceholders::has($variables)) {
+		[$message, $variables] = LegacyPlaceholders::inline((string) $message, $variables);
+	}
 	$variables['link'] = $link ?? '';
 	\Drupal::logger($type)->log($severity, $message, $variables);
 }

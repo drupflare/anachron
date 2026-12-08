@@ -46,14 +46,35 @@ if (!function_exists('token_replace')) {
 	 * @param array $data
 	 *   Objects keyed by token type.
 	 * @param array $options
-	 *   Options such as 'clear' and 'callback'.
+	 *   Options such as 'clear', 'sanitize' and 'callback'. A false 'sanitize' leaves the values
+	 *   unescaped. A 'callback' receives the replacements as strings, as it did in Drupal 7.
 	 *
 	 * @return string
 	 *   The text with tokens replaced.
 	 */
 	function token_replace($text, array $data = [], array $options = [])
 	{
-		return \Drupal::token()->replace((string) $text, $data, $options);
+		$sanitize = $options['sanitize'] ?? true;
+		unset($options['sanitize']);
+		$callback = $options['callback'] ?? null;
+		if ($callback !== null) {
+			$options['callback'] = static function (
+				array &$replacements,
+				array $data,
+				array $options,
+			) use ($callback): void {
+				$strings = array_map(
+					static fn(mixed $value): string => (string) $value,
+					$replacements,
+				);
+				$callback($strings, $data, $options);
+				$replacements = $strings;
+			};
+		}
+		$token = \Drupal::token();
+		return $sanitize
+			? $token->replace((string) $text, $data, $options)
+			: $token->replacePlain((string) $text, $data, $options);
 	}
 }
 

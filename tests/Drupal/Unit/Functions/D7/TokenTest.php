@@ -60,6 +60,52 @@ final class TokenTest extends TestCase
 		self::assertSame('Hi [node:title]', token_replace('Hi [node:title]'));
 	}
 
+	public function testTokenReplaceHandsACallbackStringsAndEscapesTheResult(): void
+	{
+		$this->container(['token' => $this->tokenReturning('A & B')]);
+		$seen = [];
+		$callback = function (array &$replacements) use (&$seen): void {
+			$seen = $replacements;
+			$replacements['[node:title]'] = strtolower($replacements['[node:title]']);
+		};
+
+		$result = token_replace('[node:title]', [], ['callback' => $callback]);
+
+		self::assertSame(['[node:title]' => 'A &amp; B'], $seen);
+		self::assertSame('a &amp; b', $result);
+	}
+
+	public function testTokenReplaceWithSanitizeFalseLeavesValuesRaw(): void
+	{
+		$this->container(['token' => $this->tokenReturning('A & B')]);
+		$seen = [];
+		$callback = function (array &$replacements) use (&$seen): void {
+			$seen = $replacements;
+		};
+
+		$result = token_replace('[node:title]', [], ['sanitize' => false, 'callback' => $callback]);
+
+		self::assertSame(['[node:title]' => 'A & B'], $seen);
+		self::assertSame('A & B', $result);
+	}
+
+	public function testTokenReplaceStopsPassingSanitizeToTheHooks(): void
+	{
+		$options = null;
+		$moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+		$moduleHandler
+			->method('invokeAll')
+			->willReturnCallback(function (string $hook, array $args) use (&$options): array {
+				$options = $args[3] ?? null;
+				return [];
+			});
+		$this->container(['token' => $this->realToken($moduleHandler)]);
+
+		token_replace('[node:title]', [], ['sanitize' => true, 'clear' => true]);
+
+		self::assertSame(['clear' => true], $options);
+	}
+
 	public function testTokenScanAndFindWithPrefix(): void
 	{
 		$token = $this->createMock(Token::class);
@@ -93,6 +139,28 @@ final class TokenTest extends TestCase
 		$this->container(['token' => $token]);
 
 		self::assertSame(['types' => ['node' => ['name' => 'Nodes']]], token_info());
+	}
+
+	private function tokenReturning(string $value): Token
+	{
+		$moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+		$moduleHandler
+			->method('invokeAll')
+			->willReturnCallback(
+				fn(string $hook): array => $hook === 'tokens' ? ['[node:title]' => $value] : [],
+			);
+		return $this->realToken($moduleHandler);
+	}
+
+	private function realToken(ModuleHandlerInterface $moduleHandler): Token
+	{
+		return new Token(
+			$moduleHandler,
+			$this->createMock(CacheBackendInterface::class),
+			$this->createMock(LanguageManagerInterface::class),
+			$this->createMock(CacheTagsInvalidatorInterface::class),
+			$this->createMock(RendererInterface::class),
+		);
 	}
 
 	/**
