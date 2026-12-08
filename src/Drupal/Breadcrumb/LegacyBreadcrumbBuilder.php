@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Drupal\Breadcrumb;
 
 use Drupal\Core\Breadcrumb\Breadcrumb;
 use Drupal\Core\Breadcrumb\BreadcrumbBuilderInterface;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Link;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Routing\RouteMatchInterface;
@@ -20,8 +21,10 @@ final class LegacyBreadcrumbBuilder implements BreadcrumbBuilderInterface
 	/**
 	 * Applies when drupal_set_breadcrumb() stored a trail for this request.
 	 */
-	public function applies(RouteMatchInterface $route_match): bool
-	{
+	public function applies(
+		RouteMatchInterface $route_match,
+		?CacheableMetadata $cacheable_metadata = null,
+	): bool {
 		return LegacyPageState::breadcrumb() !== null;
 	}
 
