@@ -675,3 +675,45 @@ if (!function_exists('language_types')) {
 		);
 	}
 }
+
+if (!function_exists('drupal_autoload_class')) {
+	/**
+	 * Loads a class through the registry, as Drupal 7's drupal_autoload_class() did.
+	 *
+	 * Drupal 7 answered nothing, so `if (!drupal_autoload_class('X'))` is true and the caller
+	 * includes the file itself. The files[] registry of the delivered modules does the loading.
+	 *
+	 * @param string $class
+	 *   The class name.
+	 */
+	function drupal_autoload_class($class)
+	{
+		class_exists((string) $class);
+	}
+}
+
+if (!function_exists('drupal_autoload_interface')) {
+	/**
+	 * Loads an interface through the registry, as Drupal 7's drupal_autoload_interface() did.
+	 *
+	 * @param string $interface
+	 *   The interface name.
+	 */
+	function drupal_autoload_interface($interface)
+	{
+		interface_exists((string) $interface);
+	}
+}
+
+if (!function_exists('drupal_autoload_trait')) {
+	/**
+	 * Loads a trait through the registry, as Drupal 7's drupal_autoload_trait() did.
+	 *
+	 * @param string $trait
+	 *   The trait name.
+	 */
+	function drupal_autoload_trait($trait)
+	{
+		trait_exists((string) $trait);
+	}
+}

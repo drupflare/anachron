@@ -434,6 +434,34 @@ final class BootstrapTest extends TestCase
 		registry_update();
 	}
 
+	public function testTheAutoloadFunctionsLoadFromTheRegistryAndAnswerNothing(): void
+	{
+		$dir = sys_get_temp_dir() . '/anachron-d7-autoload-' . bin2hex(random_bytes(4));
+		mkdir($dir);
+		file_put_contents(
+			"$dir/types.inc",
+			"<?php\nclass AnachronD7AutoloadClass {}\ninterface AnachronD7AutoloadInterface {}\ntrait AnachronD7AutoloadTrait {}\n",
+		);
+		$container = new \Drupal\Core\DependencyInjection\ContainerBuilder();
+		$container->setParameter('files_autoload_registry', [
+			'AnachronD7AutoloadClass' => "$dir/types.inc",
+			'AnachronD7AutoloadInterface' => "$dir/types.inc",
+			'AnachronD7AutoloadTrait' => "$dir/types.inc",
+		]);
+		Drupal::setContainer($container);
+
+		$this->assertNull(drupal_autoload_class('AnachronD7AutoloadClass'));
+		$this->assertTrue(class_exists('AnachronD7AutoloadClass', false));
+		$this->assertNull(drupal_autoload_interface('AnachronD7AutoloadInterface'));
+		$this->assertTrue(interface_exists('AnachronD7AutoloadInterface', false));
+		$this->assertNull(drupal_autoload_trait('AnachronD7AutoloadTrait'));
+		$this->assertTrue(trait_exists('AnachronD7AutoloadTrait', false));
+		$this->assertNull(drupal_autoload_class('AnachronD7NoSuchClass'));
+
+		unlink("$dir/types.inc");
+		rmdir($dir);
+	}
+
 	public function testLanguageTypesReadsVariableDefault(): void
 	{
 		$state = $this->createMock(StateInterface::class);
