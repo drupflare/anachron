@@ -5,7 +5,7 @@ git config --local user.email "action@github.com"
 git config --local user.name "GitHub Action"
 
 tmpdir="$(mktemp -d)"
-cp -R api/. "$tmpdir/"
+cp -R typedoc/. "$tmpdir/"
 
 # a first deploy has no gh-pages to branch from, so start an orphan rather than force-pushing
 if git fetch origin gh-pages 2> /dev/null; then
@@ -26,6 +26,6 @@ if git diff --cached --quiet; then
 	exit 0
 fi
 
-git commit -m "Update PHPDoc ($1)"
+git commit -m "Update Documentation"
 # the branch was built on origin/gh-pages, so this fast-forwards and never needs -f
 git push origin gh-pages

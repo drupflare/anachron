@@ -4,15 +4,21 @@ set -eu
 
 python3 << 'PY'
 from pathlib import Path
+import posixpath
 import re
 
-docs = Path("api")
+docs = Path("typedoc/php")
 
+# the docs site publishes docs/anachron.ico and anachron_128.png at its root, one level up; the
+# template sets a base element, and that is where the icon paths resolve from
 for html in docs.rglob("*.html"):
-    depth = len(html.relative_to(docs).parts) - 1
-    prefix = "../" * depth
-
     text = html.read_text()
+
+    base = re.search(r'<base href="([^"]*)"', text)
+    folder = html.parent.relative_to(docs).as_posix()
+    start = posixpath.normpath(posixpath.join(folder, base.group(1))) if base else folder
+    depth = 0 if start == "." else len(start.split("/"))
+    prefix = "../" * (depth + 1)
     text = re.sub(
         r'^[ \t]*<link rel="(?:shortcut )?icon"[^>]*>\s*\n?',
         "",
@@ -28,9 +34,9 @@ for html in docs.rglob("*.html"):
     )
 
     icons = (
-        f'\t\t<link rel="icon" type="image/png" href="{prefix}favicon.png"/>\n'
-        f'\t\t<link rel="shortcut icon" href="{prefix}favicon.ico"/>\n'
-        f'\t\t<link rel="apple-touch-icon" href="{prefix}favicon.png"/>\n'
+        f'\t\t<link rel="icon" type="image/png" href="{prefix}anachron_128.png"/>\n'
+        f'\t\t<link rel="shortcut icon" href="{prefix}anachron.ico"/>\n'
+        f'\t\t<link rel="apple-touch-icon" href="{prefix}anachron_128.png"/>\n'
     )
 
     text = text.replace("</head>", f"{icons}\t</head>", 1)
