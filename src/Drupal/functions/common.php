@@ -166,7 +166,12 @@ function _entity_load(
 		$controller->resetCache();
 	}
 	if ($conditions === []) {
-		return $controller->loadMultiple($ids ?: null);
+		if ($ids === [] || $ids === false) {
+			return $controller->loadMultiple(null);
+		}
+		// a null id such as user_load(NULL) matches nothing; an empty list would load every entity
+		$ids = array_values(array_filter($ids, 'is_scalar'));
+		return $ids === [] ? [] : $controller->loadMultiple($ids);
 	}
 	return $controller->loadByProperties($conditions);
 }

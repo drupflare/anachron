@@ -9,6 +9,7 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\filter\Entity\FilterFormat;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use Drupal\user\Entity\User;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldIds;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldInstance;
 use Drupflare\Anachron\Php\CompatibilityRecord;
@@ -88,6 +89,17 @@ final class EntityInfoTest extends IntegrationTestCase
 		);
 		$this->expectException(\LogicException::class);
 		(new $class('node'))->load([1]);
+	}
+
+	public function testANullIdLoadsNothingAndAnEmptyListLoadsEveryEntity(): void
+	{
+		$user = User::create(['name' => 'ada']);
+		$user->save();
+
+		self::assertSame([], entity_load('user', [null]));
+		self::assertFalse(user_load(null));
+		self::assertCount(1, entity_load('user', [$user->id()]));
+		self::assertNotEmpty(entity_load('user', false));
 	}
 
 	public function testAnUnknownTypeAnswersAnEmptyArrayAndNoArgumentListsEveryType(): void

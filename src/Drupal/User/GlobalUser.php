@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Drupal\User;
 
 use Drupal\Core\Session\AccountInterface;
+use Drupal\user\UserInterface;
 use Drupflare\Anachron\Drupal\Entity\Role;
 
 final class GlobalUser implements AccountInterface
 {
+	/** @var array<string, mixed> */
+	private array $overlay = [];
+
+	private ?UserInterface $loaded = null;
+
 	public function __construct(private readonly AccountInterface $inner) {}
 
 	public function id()
@@ -78,6 +84,9 @@ final class GlobalUser implements AccountInterface
 
 	public function __get(string $name): mixed
 	{
+		if (array_key_exists($name, $this->overlay)) {
+			return $this->overlay[$name];
+		}
 		return match ($name) {
 			'roles' => array_map(
 				fn($role) => match ($role->id()) {
@@ -92,17 +101,47 @@ final class GlobalUser implements AccountInterface
 				),
 			),
 			'name' => $this->getAccountName(),
+			'uid' => (int) $this->inner->id(),
+			'mail' => $this->inner->isAnonymous() ? null : $this->inner->getEmail(),
+			'timezone' => $this->inner->isAnonymous() ? null : $this->inner->getTimeZone(),
+			'language' => $this->entity()?->get('preferred_langcode')->value,
+			'access' => $this->inner->isAnonymous() ? null : $this->inner->getLastAccessedTime(),
+			'status' => $this->inner->isAnonymous() ? 0 : (int) $this->entity()?->isActive(),
+			'created' => self::int($this->entity()?->getCreatedTime()),
+			'login' => self::int($this->entity()?->getLastLoginTime()),
+			'init' => $this->entity()?->getInitialEmail(),
+			'data' => $this->inner->isAnonymous() ? null : [],
 			default => null,
 		};
 	}
 
 	public function __set(string $name, $value): void
 	{
-		$this->inner->$name = $value;
+		$this->overlay[$name] = $value;
 	}
 
 	public function __isset(string $name): bool
 	{
-		return isset($this->inner->$name);
+		return $this->__get($name) !== null;
+	}
+
+	public function __unset(string $name): void
+	{
+		unset($this->overlay[$name]);
+	}
+
+	private static function int(mixed $value): ?int
+	{
+		return $value === null ? null : (int) $value;
+	}
+
+	private function entity(): ?UserInterface
+	{
+		if ($this->inner->isAnonymous() || !\Drupal::hasContainer()) {
+			return null;
+		}
+		return $this->loaded ??= \Drupal::entityTypeManager()
+			->getStorage('user')
+			->load($this->inner->id());
 	}
 }
