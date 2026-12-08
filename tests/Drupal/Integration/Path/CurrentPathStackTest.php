@@ -27,8 +27,8 @@ final class CurrentPathStackTest extends IntegrationTestCase
 		$this->doRequest(Request::create('/user/login'));
 		self::assertEquals('/user/login', $this->container->get('path.current')->getPath());
 		self::assertArrayHasKey('q', $_GET);
-		self::assertEquals('/user/login', $_GET['q']);
-		$_GET['q'] = '/login';
+		self::assertEquals('user/login', $_GET['q']);
+		$_GET['q'] = 'login';
 		self::assertEquals('/login', $this->container->get('path.current')->getPath());
 	}
 }

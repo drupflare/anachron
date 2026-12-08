@@ -13,16 +13,16 @@ class CurrentPathStack extends CoreCurrentPathStack
 	{
 		$request ??= $this->requestStack->getCurrentRequest();
 		assert($request instanceof Request);
-		$this->paths[$request] ??= ['path' => $request->getPathInfo()];
+		$this->paths[$request] ??= ['path' => ltrim($request->getPathInfo(), '/')];
 		assert(is_array($this->paths[$request]) && is_string($this->paths[$request]['path']));
-		return $this->paths[$request]['path'];
+		return '/' . ltrim($this->paths[$request]['path'], '/');
 	}
 
 	public function setPath($path, ?Request $request = null): static
 	{
 		$request ??= $this->requestStack->getCurrentRequest();
 		assert($request instanceof Request);
-		$_GET['q'] = $path;
+		$_GET['q'] = ltrim($path, '/');
 		$this->paths[$request] = ['path' => &$_GET['q']];
 		return $this;
 	}

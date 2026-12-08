@@ -43,7 +43,8 @@ final class CurrentPathStackTest extends TestCase
 		self::assertArrayNotHasKey('q', $_GET);
 		$sut->setPath($path, $request);
 		self::assertArrayHasKey('q', $_GET);
-		self::assertEquals($path, $_GET['q']);
+		self::assertEquals('node/1', $_GET['q']);
+		self::assertEquals($path, $sut->getPath($request));
 	}
 
 	public function testMutable(): void
