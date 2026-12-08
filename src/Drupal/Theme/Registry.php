@@ -41,6 +41,7 @@ final class Registry extends CoreRegistry
 	protected function processExtension(array &$cache, $name, $type, $theme, $path): void
 	{
 		parent::processExtension($cache, $name, $type, $theme, $path);
+		$modulePath = $path;
 
 		foreach ($cache as $theme_hook => $info) {
 			if (method_exists(HookPreprocess::class, $theme_hook)) {
@@ -72,6 +73,16 @@ final class Registry extends CoreRegistry
 						$cache[$theme_hook]['phptemplate'] = $themePath;
 						$cache[$theme_hook]['template'] = 'theme-phptemplate';
 						$cache[$theme_hook]['path'] = '@retrofit';
+					} elseif (
+						($info['theme path'] ?? null) === $modulePath &&
+						$this->isLegacyModule($name, $modulePath) &&
+						!$this->hasTwig($info)
+					) {
+						// the theme function may sit in an include a menu item loads later, so
+						// it is looked up when the hook renders
+						$cache[$theme_hook]['template'] = 'theme-function';
+						$cache[$theme_hook]['path'] = '@retrofit';
+						$cache[$theme_hook]['retrofit function'] = $theme_function;
 					}
 				}
 			}
@@ -93,6 +104,29 @@ final class Registry extends CoreRegistry
 			'template' => 'theme-function',
 			'path' => '@retrofit',
 		];
+	}
+
+	/**
+	 * @param array<string, mixed> $info
+	 */
+	private function hasTwig(array $info): bool
+	{
+		$dir = $info['path'] ?? '';
+		$template = $info['template'] ?? '';
+		return is_string($dir) &&
+			is_string($template) &&
+			is_file("{$this->root}/$dir/$template.html.twig");
+	}
+
+	private function isLegacyModule(string $name, string $path): bool
+	{
+		if (is_file("{$this->root}/$path/$name.info")) {
+			return true;
+		}
+		$info = \Drupal::hasContainer()
+			? \Drupal::service('extension.list.module')->getAllAvailableInfo()[$name] ?? []
+			: [];
+		return ($info['anachron_core_requirement'] ?? null) === '(none)' && !isset($info['core']);
 	}
 
 	/**

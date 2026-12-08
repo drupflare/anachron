@@ -1,0 +1,5 @@
+name: Theme function include example
+description: Declares a theme hook whose theme function lives in an include that is not loaded when the registry is built.
+package: Example modules
+type: module
+core_version_requirement: ^10

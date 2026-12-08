@@ -1,0 +1,12 @@
+<?php
+
+/**
+ * Implements hook_theme().
+ */
+function theme_function_include_example_theme() {
+  return array(
+    'theme_function_include_example' => array(
+      'variables' => array('text' => ''),
+    ),
+  );
+}
