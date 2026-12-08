@@ -116,7 +116,7 @@ describe('redirect pages', () => {
 		const html = redirectStub('old', move, 'Delivery Tools');
 		expect(html).toContain('<meta http-equiv="refresh" content="0; url=delivery.html">');
 		expect(html).toContain('<meta name="robots" content="noindex">');
-		expect(html).toContain('https://drupflare.github.io/anachron/delivery.html');
+		expect(html).toContain('https://legacy.drupflare.com/delivery.html');
 	});
 
 	it('sends a moved heading to the page that holds it', () => {

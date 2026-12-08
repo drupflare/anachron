@@ -202,7 +202,7 @@ highlighter.dispose();
 
 for (const [file, html] of redirectStubs(moves, titles)) emit(file, html);
 
-for (const asset of ['anachron.ico', 'anachron.png', 'anachron_128.png'])
+for (const asset of ['CNAME', 'anachron.ico', 'anachron.png', 'anachron_128.png'])
 	cpSync(join(root, 'docs', asset), join(out, asset));
 cpSync(join(root, 'scripts/docs/render.js'), join(out, 'render.js'));
 linkReferences(out);

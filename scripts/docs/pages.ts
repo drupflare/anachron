@@ -6,7 +6,7 @@ import { join, posix } from 'node:path';
 export const REPORT = 'technical-report';
 
 /** the published host and path; GitHub Pages serves the site under the repository name */
-export const HOST = 'drupflare.github.io/anachron';
+export const HOST = 'legacy.drupflare.com';
 
 export type Header = { header: string; tagline: string; badges: string[] };
 

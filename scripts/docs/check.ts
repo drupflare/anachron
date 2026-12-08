@@ -120,6 +120,10 @@ export function checkSite(out: string, root: string): SiteReport {
 		if (!existsSync(join(root, 'docs', icon))) problems.push(`docs/${icon} is missing`);
 		if (!files.includes(icon)) problems.push(`${icon} was not published`);
 	}
+	if (!existsSync(join(root, 'docs/CNAME'))) problems.push('docs/CNAME is missing');
+	else if (!files.includes('CNAME')) problems.push('CNAME was not published');
+	else if (readFileSync(join(out, 'CNAME'), 'utf8').trim() !== HOST)
+		problems.push(`CNAME does not name ${HOST}`);
 	for (const [page, source] of html)
 		if (isReference(page) && !source.includes('class="docs-guides"'))
 			problems.push(`${page}: no Guides link back to the docs`);
