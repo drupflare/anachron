@@ -71,13 +71,17 @@ foreach ($walk as $file) {
 		continue;
 	}
 	$relative = substr($file->getPathname(), strlen($package . '/src/'), -4);
-	if (!str_contains($relative, '/') || basename($relative) === 'polyfills') {
+	if (
+		!str_contains($relative, '/') ||
+		basename($relative) === 'polyfills' ||
+		str_contains(basename($relative), '-')
+	) {
 		continue;
 	}
 	$class = 'Drupflare\\Anachron\\' . str_replace('/', '\\', $relative);
 	if (
 		preg_match(
-			'#^Drupflare\\\\Anachron\\\\Drupal\\\\(functions|constants|bootstrap|legacy-classes)(\\\\|$)#',
+			'#^Drupflare\\\\Anachron\\\\Drupal\\\\(functions|constants|bootstrap)(\\\\|$)#',
 			$class,
 		)
 	) {
