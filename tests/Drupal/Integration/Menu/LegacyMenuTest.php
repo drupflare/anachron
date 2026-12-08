@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupflare\Anachron\Tests\Drupal\Integration\Menu;
+
+use Drupal\Core\Routing\RouteObjectInterface;
+use Drupflare\Anachron\Drupal\Menu\LegacyMenu;
+use Drupflare\Anachron\Tests\Drupal\Integration\IntegrationTestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Route;
+
+final class LegacyMenuTest extends IntegrationTestCase
+{
+	protected static $modules = ['system'];
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		LegacyMenu::resetItems();
+	}
+
+	public function testAMatchedRouteWithoutARouterRowGivesAnItemWithAnEmptyCallback(): void
+	{
+		$this->visit('system/anachron-page');
+
+		$item = menu_get_item();
+
+		self::assertIsArray($item);
+		self::assertSame('', $item['page_callback']);
+		self::assertSame('system/anachron-page', $item['path']);
+		self::assertTrue($item['access']);
+		self::assertSame(['system', 'anachron-page'], $item['map']);
+	}
+
+	public function testAPathThatIsNotTheCurrentPageStillGivesFalse(): void
+	{
+		$this->visit('system/anachron-page');
+
+		self::assertFalse(menu_get_item('system/other-page'));
+	}
+
+	public function testNoMatchedRouteGivesFalse(): void
+	{
+		$this->visit('system/anachron-page');
+		$this->request()->attributes->remove(RouteObjectInterface::ROUTE_OBJECT);
+
+		self::assertFalse(menu_get_item());
+	}
+
+	private function request(): Request
+	{
+		$request = $this->container->get('request_stack')->getCurrentRequest();
+		assert($request instanceof Request);
+		return $request;
+	}
+
+	private function visit(string $path): void
+	{
+		$attributes = $this->request()->attributes;
+		$attributes->set(RouteObjectInterface::ROUTE_OBJECT, new Route("/$path"));
+		$attributes->set(RouteObjectInterface::ROUTE_NAME, 'system.anachron_page');
+		menu_set_active_item($path);
+	}
+}

@@ -1002,8 +1002,61 @@ final class LegacyMenu
 				);
 			}
 		}
-		self::$items[$path] = $routerItem ?? false;
+		self::$items[$path] = $routerItem ?? self::currentRouteItem($path, $originalMap);
 		return self::$items[$path];
+	}
+
+	/**
+	 * Describes the matched Drupal 11 route of the current page as a router item.
+	 *
+	 * Drupal 7 had a router item for every page that loaded, and code such as
+	 * `menu_get_item()['page_callback']` reads one. A route that no `hook_menu()` defined has no
+	 * row, so the item holds the path and an empty callback.
+	 *
+	 * @param string $path
+	 *   The path asked for.
+	 * @param array<int, string> $map
+	 *   The path split into its parts.
+	 *
+	 * @return array|false
+	 *   The item, or false when the path is not the current page or no route matched.
+	 */
+	private static function currentRouteItem(string $path, array $map): array|false
+	{
+		$current = trim(\Drupal::service('path.current')->getPath(), '/');
+		if ($path !== $current || \Drupal::routeMatch()->getRouteObject() === null) {
+			return false;
+		}
+		return [
+			'path' => $path,
+			'href' => $path,
+			'load_functions' => [],
+			'to_arg_functions' => '',
+			'access_callback' => '',
+			'access_arguments' => [],
+			'access' => true,
+			'page_callback' => '',
+			'page_arguments' => [],
+			'delivery_callback' => '',
+			'fit' => 0,
+			'number_parts' => count($map),
+			'context' => 0,
+			'tab_parent' => '',
+			'tab_root' => $path,
+			'tab_root_href' => $path,
+			'title' => '',
+			'title_callback' => '',
+			'title_arguments' => '',
+			'theme_callback' => '',
+			'theme_arguments' => [],
+			'type' => 0,
+			'description' => '',
+			'position' => '',
+			'weight' => 0,
+			'include_file' => '',
+			'map' => $map,
+			'original_map' => $map,
+		];
 	}
 
 	/**
