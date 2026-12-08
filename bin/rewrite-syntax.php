@@ -12,13 +12,16 @@
  * evaluates at compile time (a parameter default, a constant declaration, a property default)
  * stays as written and is listed under `refused`. The source is only read. The output directory
  * must not exist or must be empty. A JSON report goes to standard output: the files seen and
- * changed, and the refused uses.
+ * changed, and the refused uses. Every file also goes through `DeprecationRewriter`, which
+ * rewrites the forms PHP 8.0 to 8.5 deprecate and lists the ones it refuses under `refused`.
  */
 
 declare(strict_types=1);
 
+use Drupflare\Anachron\Php\DeprecationRewriter;
 use Drupflare\Anachron\Php\SyntaxRewriter;
 
+require_once dirname(__DIR__) . '/src/Php/DeprecationRewriter.php';
 require_once dirname(__DIR__) . '/src/Php/SyntaxRewriter.php';
 
 $extensions = ['php', 'module', 'inc', 'install', 'theme', 'engine', 'profile'];
@@ -51,7 +54,11 @@ foreach ($walk as $file) {
 }
 sort($files);
 
-$rewriter = new SyntaxRewriter('\anachron_request_time()', ['form_state']);
+$rewriter = new SyntaxRewriter(
+	'\anachron_request_time()',
+	['form_state'],
+	new DeprecationRewriter(),
+);
 $changed = [];
 $refused = [];
 $php = 0;

@@ -1,0 +1,693 @@
+[
+    {
+        "name": "nullable: class type",
+        "code": "<?php function f(Foo $x = null) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: upper case null",
+        "code": "<?php function f(Foo $x = NULL) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: qualified name",
+        "code": "<?php function f(\\A\\B $x = null, A\\B $y = null) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: array type",
+        "code": "<?php function f(array $x = null) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: callable type",
+        "code": "<?php function f(callable $x = null) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: union type",
+        "code": "<?php function f(A|B $x = null) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: union with a builtin",
+        "code": "<?php function f(array|string $x = null) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: by reference",
+        "code": "<?php function f(Foo &$x = null) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: returning a reference",
+        "code": "<?php function &f(Foo $x = null) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: method",
+        "code": "<?php class C1 { public function f(Foo $x = null) {} }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: abstract method",
+        "code": "<?php abstract class C2 { abstract public function f(Foo $x = null); }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: closure",
+        "code": "<?php $f = function (Foo $x = null) use ($y) {};",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: static closure",
+        "code": "<?php $f = static function (Foo $x = null) {};",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: arrow function",
+        "code": "<?php $f = fn(Foo $x = null) => $x;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: constructor promotion",
+        "code": "<?php class C3 { public function __construct(public Foo $x = null) {} }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: promotion with readonly",
+        "code": "<?php class C4 { public function __construct(private readonly Foo $x = null) {} }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: nested closure parameter list",
+        "code": "<?php function f(Foo $a = null) { return function (Bar $b = null) { return fn(Baz $c = null) => 1; }; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: closure in an argument",
+        "code": "<?php array_map(function (Foo $x = null) {}, $a);",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: attribute on the parameter",
+        "code": "<?php function f(#[Attr([1, 2])] Foo $x = null) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: parameter on its own lines",
+        "code": "<?php function f(\n\tFoo\n\t$x\n\t\t= null,\n\tint $y = 1\n) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nullable: comment between the type and the variable",
+        "code": "<?php function f(Foo /* c */ $x = null) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: untyped default",
+        "code": "<?php function f($a = 1, $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: typed default",
+        "code": "<?php function f(int $a = 5, $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: untyped null default",
+        "code": "<?php function f($a = null, $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: typed null default becomes required nullable",
+        "code": "<?php function f(Foo $a = null, $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: already nullable",
+        "code": "<?php function f(?Foo $a = null, $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: union with null",
+        "code": "<?php function f(A|null $a = null, $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: union without null",
+        "code": "<?php function f(A|B $a = null, $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: mixed",
+        "code": "<?php function f(mixed $a = null, $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: several optional parameters",
+        "code": "<?php function f($a = 1, $b = 2, $c) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: optional between required",
+        "code": "<?php function f($a, $b = 2, $c) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: optional after the required one",
+        "code": "<?php function f($a, $b = 2, $c = 3) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: variadic is not required",
+        "code": "<?php function f($a = 1, ...$rest) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: variadic after a required parameter",
+        "code": "<?php function f($a = 1, $b, ...$rest) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: array default with commas",
+        "code": "<?php function f($a = array(1, 2), $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: short array default with a string",
+        "code": "<?php function f($a = ['x', 'y,z'], $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: multi-line default keeps its lines",
+        "code": "<?php function f($a = array(\n\t1,\n\t2\n), $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: constant default",
+        "code": "<?php function f($a = PHP_INT_MAX, $b = Foo::X, $c) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: by reference",
+        "code": "<?php function f(&$a = null, $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: method",
+        "code": "<?php class C5 { public function f($a = 1, $b) {} }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: closure",
+        "code": "<?php $f = function ($a = 1, $b) use ($c) {};",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: arrow function",
+        "code": "<?php $f = fn($a = 1, $b) => $a;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: promotion",
+        "code": "<?php class C6 { public function __construct(public int $a = 1, $b) {} }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "optional: comment after the default",
+        "code": "<?php function f($a = 1 /* c */, $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "interpolation: name",
+        "code": "<?php $s = \"a ${b} c\";",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "interpolation: name with an index",
+        "code": "<?php $s = \"${b[1]} ${c[$i]}\";",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "interpolation: name with a quoted key",
+        "code": "<?php $s = \"${b['k']}\";",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "interpolation: several in one string",
+        "code": "<?php $s = \"${a}${b}\";",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "interpolation: heredoc",
+        "code": "<?php\n$s = <<<EOT\nvalue ${name} here\nEOT;\n",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "interpolation: across lines",
+        "code": "<?php\n$s = \"a\n${b}\n\";\n$t = 1;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "interpolation: inside an offset curly",
+        "code": "<?php $s = \"x {$a[\"${b}\"]} y\";",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: case and default",
+        "code": "<?php switch ($a) { case 1; break; default; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: constant and string labels",
+        "code": "<?php switch ($a) { case FOO; case 'a;b'; case $x->y; break; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: call and array labels",
+        "code": "<?php switch ($a) { case f(1, 2); case [1, 2]; case array(3); break; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: ternary in the label",
+        "code": "<?php switch ($a) { case $b ? 1 : 2; case $b ? $c ? 1 : 2 : 3; break; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: short ternary in the label",
+        "code": "<?php switch ($a) { case $b ?: 2; break; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: label that already ends in a colon",
+        "code": "<?php switch ($a) { case $b ? 1 : 2: case 3: default: break; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: nested switch",
+        "code": "<?php switch ($a) { case 1; switch ($b) { case 2; break; default; } break; default; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: alternative syntax",
+        "code": "<?php switch ($a): case 1; break; default; endswitch;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: label on several lines",
+        "code": "<?php switch ($a) {\n\tcase\n\t\tFOO\n\t\t;\n\t\tbreak;\n}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: enum cases stay and a switch in an enum method changes",
+        "code": "<?php enum E1 { case A; case B; public function f($x) { switch ($x) { case 1; break; } } }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "label: match default and a class constant named default",
+        "code": "<?php $r = match ($a) { 1 => 2, default => 3 }; $d = Foo::default; $e = Foo::case;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "cast: all four",
+        "code": "<?php $a = (boolean) $x; $b = (integer) $x; $c = (double) $x; $d = (binary) $x;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "cast: inner spaces are dropped",
+        "code": "<?php $a = ( boolean )$x; $b = (\tinteger  ) $x;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "cast: upper case",
+        "code": "<?php $a = (BOOLEAN) $x; $b = (Integer) $x;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "cast: canonical casts stay",
+        "code": "<?php $a = (bool) $x; $b = (int) $x; $c = (float) $x; $d = (string) $x; $e = (array) $x; $f = (object) $x;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "cast: not a cast",
+        "code": "<?php $b = \"(boolean)\"; $c = '(integer)'; // (double)",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "dynamic: class",
+        "code": "<?php class D1 {}"
+    },
+    {
+        "name": "dynamic: final class",
+        "code": "<?php final class D2 {}"
+    },
+    {
+        "name": "dynamic: abstract class",
+        "code": "<?php abstract class D3 {}"
+    },
+    {
+        "name": "dynamic: class with a parent and interfaces",
+        "code": "<?php class D4 extends B implements I, J {}"
+    },
+    {
+        "name": "dynamic: class after other classes",
+        "code": "<?php\nclass D5 {}\nclass D6 {}\n"
+    },
+    {
+        "name": "dynamic: class that is not first in the statement",
+        "code": "<?php\nif (!class_exists('D7')) {\n\tclass D7 {}\n}\n"
+    },
+    {
+        "name": "dynamic: class below a doc comment",
+        "code": "<?php\n/**\n * Doc.\n */\nclass D8 {}\n"
+    },
+    {
+        "name": "dynamic: class below another attribute",
+        "code": "<?php\n#[Other]\nfinal class D9 {}\n"
+    },
+    {
+        "name": "dynamic: attribute with a nested bracket",
+        "code": "<?php #[Other([1, [2]])] class D10 {}"
+    },
+    {
+        "name": "dynamic: already carrying the attribute",
+        "code": "<?php\n#[\\AllowDynamicProperties]\nclass D11 {}\n"
+    },
+    {
+        "name": "dynamic: attribute in a group",
+        "code": "<?php\n#[Other, \\AllowDynamicProperties(), Last]\nclass D12 {}\n"
+    },
+    {
+        "name": "dynamic: attribute in an earlier group",
+        "code": "<?php\n#[\\AllowDynamicProperties]\n#[Other]\nfinal class D13 {}\n"
+    },
+    {
+        "name": "dynamic: anonymous class",
+        "code": "<?php $o = new class {};"
+    },
+    {
+        "name": "dynamic: anonymous class with arguments and a parent",
+        "code": "<?php $o = new class(1, 2) extends B {};"
+    },
+    {
+        "name": "dynamic: anonymous class with an attribute",
+        "code": "<?php $o = new #[Other] class {};"
+    },
+    {
+        "name": "dynamic: interface, trait and enum",
+        "code": "<?php interface I1 {} trait T1 {} enum E2 {} enum E3: string { case A = \"a\"; }"
+    },
+    {
+        "name": "dynamic: class name constant",
+        "code": "<?php $a = Foo::class; $c = $x::class; $d = $o->class;"
+    },
+    {
+        "name": "dynamic: named argument called class",
+        "code": "<?php f(class: 1);"
+    },
+    {
+        "name": "dynamic: the option is off",
+        "code": "<?php class D14 {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "combined: every form",
+        "code": "<?php\nclass K1 {\n\tpublic function f(Foo $a = null, $b = 1, $c) {\n\t\t$s = \"${a}\";\n\t\tswitch ($s) { case 1; return (boolean) $a; default; }\n\t}\n}\n"
+    },
+    {
+        "name": "untouched: already nullable",
+        "code": "<?php function f(?Foo $a = null, A|null $b = null, null|A $c = null, mixed $d = null) {}"
+    },
+    {
+        "name": "untouched: null type",
+        "code": "<?php function f(null $a = null) {}"
+    },
+    {
+        "name": "untouched: untyped null default",
+        "code": "<?php function f($a = null) {}"
+    },
+    {
+        "name": "untouched: typed with a default that is not null",
+        "code": "<?php function f(int $a = 1, Foo $b = Bar::X, array $c = [], string $d = \"x\") {}"
+    },
+    {
+        "name": "untouched: null default written with a namespace separator",
+        "code": "<?php function f(Foo $a = \\null) {}"
+    },
+    {
+        "name": "untouched: required parameter",
+        "code": "<?php function f(Foo $a, $b) {}"
+    },
+    {
+        "name": "untouched: optional parameters last",
+        "code": "<?php function f($a, $b = 1, Foo $c = Bar::X) {}"
+    },
+    {
+        "name": "untouched: call that looks like a parameter list",
+        "code": "<?php Foo::fn($a = null, $b); $o->function($a = 1, $b);"
+    },
+    {
+        "name": "untouched: use function",
+        "code": "<?php use function Foo\\bar, Foo\\baz;"
+    },
+    {
+        "name": "untouched: interpolation that is not dollar brace",
+        "code": "<?php $a = \"{$b} $c\"; $e = '${f}'; $g = \"\\${h}\";"
+    },
+    {
+        "name": "untouched: in comments",
+        "code": "<?php // case 1; (boolean) ${a}\n/* function f(Foo $a = null, $b) {} */\n# (integer)"
+    },
+    {
+        "name": "untouched: in a single quoted string",
+        "code": "<?php $s = 'case 1; (boolean) function f(Foo $a = null) {}';"
+    },
+    {
+        "name": "untouched: in a heredoc body",
+        "code": "<?php\n$s = <<<'EOT'\n(boolean) ${a} case 1;\nEOT;\n"
+    },
+    {
+        "name": "untouched: html around the code",
+        "code": "<p>(boolean) ${a}</p>\n<?php echo 1; ?>\n<p>case 1;</p>"
+    },
+    {
+        "name": "untouched: removed cast",
+        "code": "<?php $a = (real) $x;"
+    },
+    {
+        "name": "untouched: canonical syntax",
+        "code": "<?php function f(?Foo $a, int $b = 1) { switch ($a) { case 1: break; default: } return (bool) $a; }"
+    },
+    {
+        "name": "refused: variable variable in a string",
+        "code": "<?php $s = \"${$a}\";"
+    },
+    {
+        "name": "refused: call in a string",
+        "code": "<?php\n\n$s = \"${f()}\";"
+    },
+    {
+        "name": "refused: spaced name in a string",
+        "code": "<?php $s = \"${ a }\";"
+    },
+    {
+        "name": "refused: intersection type",
+        "code": "<?php\nfunction f(\n\tA&B $x = null\n) {}"
+    },
+    {
+        "name": "refused: intersection type before a required parameter",
+        "code": "<?php function f(A&B $x = null, $y) {}"
+    },
+    {
+        "name": "refused: readonly class",
+        "code": "<?php\n\nreadonly class R1 {}"
+    },
+    {
+        "name": "refused: final readonly class",
+        "code": "<?php final readonly class R2 {}"
+    },
+    {
+        "name": "refused: anonymous readonly class",
+        "code": "<?php $o = new readonly class {};"
+    },
+    {
+        "name": "unclean: bad character",
+        "code": "<?php\n$a = (boolean) 1;\n$b = \u0001;"
+    },
+    {
+        "name": "unclean: open block comment",
+        "code": "<?php\n$a = (boolean) 1;\n\n/* never closed"
+    },
+    {
+        "name": "unclean: open double quoted string",
+        "code": "<?php\n(boolean) $a;\n$s = \"abc $d"
+    },
+    {
+        "name": "unclean: open plain double quoted string",
+        "code": "<?php\n$s = \"abc\n\n"
+    },
+    {
+        "name": "unclean: open single quoted string",
+        "code": "<?php\n(boolean) $a;\n$s = 'abc"
+    },
+    {
+        "name": "unclean: open heredoc",
+        "code": "<?php\n(boolean) $a;\n$s = <<<EOT\nabc\n"
+    },
+    {
+        "name": "unclean: open string inside a curly",
+        "code": "<?php\n$s = \"a {$b['x} c\";"
+    },
+    {
+        "name": "halt compiler stops the rewrite",
+        "code": "<?php\n$a = (boolean) 1;\n__halt_compiler();\n$b = (boolean) 2; \"${c}\" \u0001 /* open"
+    },
+    {
+        "name": "rows come in pass order",
+        "code": "<?php\nreadonly class R {}\n$s = \"${$a}\";\nfunction f(A&B $x = null) {}\n"
+    },
+    {
+        "name": "promoted null default",
+        "code": "<?php class P1 { public function __construct(public Foo $x = null) {} }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "crlf line endings",
+        "code": "<?php\r\nfunction f(Foo $a = null, $b = 1, $c) {\r\n\tswitch ($a) {\r\n\t\tcase 1;\r\n\t\t\tbreak;\r\n\t}\r\n\t$s = \"${a}\";\r\n}\r\nclass A {}\r\n"
+    },
+    {
+        "name": "lone carriage returns",
+        "code": "<?php\rfunction f(Foo $a = null, $b = array(\r1,\r2\r), $c) {\r\t$x = (boolean) $a;\r}\rclass A {}\r"
+    },
+    {
+        "name": "comments inside a dropped default",
+        "code": "<?php function f($a = array( // c\n\t1, /* d\n e */ 2\n), $b) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "multi-line string default",
+        "code": "<?php function f($a = \"x\ny\", $b = 'p\nq', $c) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "cast with a line break inside is not a cast",
+        "code": "<?php $a = (\ninteger) $x;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "non-ascii names",
+        "code": "<?php function f(Fóo $ä = null, $b = 1, $c) { return \"${ä}\"; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "heredoc with every interpolation form",
+        "code": "<?php\n$s = <<<EOT\n${a} {$b} ${c[1]} $d ${$e}\nEOT;\n",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "nowdoc keeps its text",
+        "code": "<?php\n$s = <<<'EOT'\n${a} (boolean) case 1;\nEOT;\n",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "indented heredoc end",
+        "code": "<?php\nfunction f() {\n\t$s = <<<EOT\n\t\tx ${a}\n\t\tEOT;\n}\n",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "comment before the semicolon of a case",
+        "code": "<?php switch ($a) { case 1 /* c */ ; break; /* d */ default /* e */ ; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "comment before a label",
+        "code": "<?php switch ($a) { /* c */ case 1; // d\n default; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "block comment that is just opened",
+        "code": "<?php /*/"
+    },
+    {
+        "name": "single quoted string ending in an escaped quote",
+        "code": "<?php $a = 'abc\\'"
+    },
+    {
+        "name": "form feed in code",
+        "code": "<?php \f $a = (boolean) 1;"
+    },
+    {
+        "name": "delete character in code",
+        "code": "<?php $a = (boolean) 1; "
+    },
+    {
+        "name": "method names that are keywords",
+        "code": "<?php class A { function list(Foo $a = null) {} function match(Bar $b = null) {} function default(Baz $c = null) {} }"
+    },
+    {
+        "name": "static arrow function with a return type",
+        "code": "<?php $f = static fn(Foo $a = null): ?Foo => $a; function g(Foo $a = null): ?Foo {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "backed enum with an interface",
+        "code": "<?php enum E: string implements I { case A = 'a'; public function f() { switch (1) { case 1; } } }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "interface and trait methods",
+        "code": "<?php interface I { function f(Foo $a = null, $b = 1, $c); } trait T { abstract function g(Foo $a = null); }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "two php blocks",
+        "code": "<?php class A {} ?>\n<html>\n<?php class B {} ?>\n"
+    },
+    {
+        "name": "short echo tag and html",
+        "code": "<p><?= (boolean) $a ?></p>\n<?php class A {}\n"
+    },
+    {
+        "name": "property hook method call named fn",
+        "code": "<?php Foo::fn($a = null, $b); $o->fn($a = 1, $b); $x = fn($a = 1, $b) => 1;",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "use closure by reference with typed null",
+        "code": "<?php $f = function (Foo &$a = null, ...$rest) use (&$b) {};",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "default is a call with commas",
+        "code": "<?php function f($a = f(1, 2), array $b = [1, [2, 3]], $c) {}",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "class constants and case inside ternary",
+        "code": "<?php switch ($a) { case Foo::BAR ? 1 : 2; case $a?->b; case $a ?? 3; break; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "case label with a closure and match",
+        "code": "<?php switch ($a) { case match ($b) { 1 => 2, default => 3 }; break; }",
+        "allowDynamicProperties": false
+    },
+    {
+        "name": "class after attribute with arguments and comma",
+        "code": "<?php\n#[A(1, 2), B]\n#[C]\nclass X {}\n"
+    },
+    {
+        "name": "namespaced attribute spelled without a slash",
+        "code": "<?php\nnamespace N;\n#[AllowDynamicProperties]\nclass X {}\n"
+    },
+    {
+        "name": "unclosed bracket in an attribute",
+        "code": "<?php\n#[A(1)\nclass X {}\n"
+    },
+    {
+        "name": "identifiers named like JavaScript object members",
+        "code": "<?php function constructor(Foo $a = null, $b = 1, $c) { return toString() . valueOf() . hasOwnProperty() . __proto__(); } class A { function toString(Foo $a = null) {} }",
+        "allowDynamicProperties": false
+    }
+]

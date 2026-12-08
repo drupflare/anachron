@@ -8,7 +8,8 @@ namespace Drupflare\Anachron\Php;
  * Rewrites the curly string offset syntax PHP 8.0 removed ($str{0}) to square brackets.
  *
  * Each replacement stays on its own line, so the output keeps the input's line count and every
- * line number in a stack trace.
+ * line number in a stack trace. A `DeprecationRewriter` passed to the constructor runs on the
+ * output, so the result compiles on PHP 8.3 to 8.5 without a deprecation message.
  */
 final class SyntaxRewriter
 {
@@ -23,10 +24,13 @@ final class SyntaxRewriter
 	 *   Parameter names, without the dollar sign, whose `array` type is dropped. Code written
 	 *   for an array that a host now passes as an object, one that reads like an array, fails
 	 *   on the type alone.
+	 * @param DeprecationRewriter|null $deprecations
+	 *   A rewriter to run on the output of the other rewrites. Null skips it.
 	 */
 	public function __construct(
 		private readonly ?string $requestTime = null,
 		private readonly array $untypedParameters = [],
+		private readonly ?DeprecationRewriter $deprecations = null,
 	) {}
 
 	/**
@@ -36,7 +40,8 @@ final class SyntaxRewriter
 	 *   PHP source.
 	 * @param array<int, array{line: int, reason: string}> $refused
 	 *   Receives each use of the constant that cannot become an expression, because PHP
-	 *   evaluates its position at compile time. Those uses stay as written.
+	 *   evaluates its position at compile time, and each form `DeprecationRewriter` refuses.
+	 *   Those uses stay as written.
 	 *
 	 * @return string
 	 *   The rewritten source, or the same string when there is nothing to rewrite.
@@ -59,14 +64,20 @@ final class SyntaxRewriter
 			$replace[$index] = '[';
 			$replace[$close] = ']';
 		}
-		if ($replace === []) {
-			return $code;
+		$out = $code;
+		if ($replace !== []) {
+			$out = '';
+			foreach ($tokens as $index => $token) {
+				$out .= $replace[$index] ?? (is_array($token) ? $token[1] : $token);
+			}
 		}
 
-		$out = '';
-		foreach ($tokens as $index => $token) {
-			$out .= $replace[$index] ?? (is_array($token) ? $token[1] : $token);
+		if ($this->deprecations === null) {
+			return $out;
 		}
+		$deprecations = [];
+		$out = $this->deprecations->rewrite($out, $deprecations);
+		array_push($refused, ...$deprecations);
 		return $out;
 	}
 

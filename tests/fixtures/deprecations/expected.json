@@ -1,0 +1,870 @@
+[
+	{
+		"name": "nullable: class type",
+		"code": "<?php function f(?Foo $x = null) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: upper case null",
+		"code": "<?php function f(?Foo $x = NULL) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: qualified name",
+		"code": "<?php function f(?\\A\\B $x = null, ?A\\B $y = null) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: array type",
+		"code": "<?php function f(?array $x = null) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: callable type",
+		"code": "<?php function f(?callable $x = null) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: union type",
+		"code": "<?php function f(A|B|null $x = null) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: union with a builtin",
+		"code": "<?php function f(array|string|null $x = null) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: by reference",
+		"code": "<?php function f(?Foo &$x = null) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: returning a reference",
+		"code": "<?php function &f(?Foo $x = null) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: method",
+		"code": "<?php class C1 { public function f(?Foo $x = null) {} }",
+		"refused": []
+	},
+	{
+		"name": "nullable: abstract method",
+		"code": "<?php abstract class C2 { abstract public function f(?Foo $x = null); }",
+		"refused": []
+	},
+	{
+		"name": "nullable: closure",
+		"code": "<?php $f = function (?Foo $x = null) use ($y) {};",
+		"refused": []
+	},
+	{
+		"name": "nullable: static closure",
+		"code": "<?php $f = static function (?Foo $x = null) {};",
+		"refused": []
+	},
+	{
+		"name": "nullable: arrow function",
+		"code": "<?php $f = fn(?Foo $x = null) => $x;",
+		"refused": []
+	},
+	{
+		"name": "nullable: constructor promotion",
+		"code": "<?php class C3 { public function __construct(public ?Foo $x = null) {} }",
+		"refused": []
+	},
+	{
+		"name": "nullable: promotion with readonly",
+		"code": "<?php class C4 { public function __construct(private readonly ?Foo $x = null) {} }",
+		"refused": []
+	},
+	{
+		"name": "nullable: nested closure parameter list",
+		"code": "<?php function f(?Foo $a = null) { return function (?Bar $b = null) { return fn(?Baz $c = null) => 1; }; }",
+		"refused": []
+	},
+	{
+		"name": "nullable: closure in an argument",
+		"code": "<?php array_map(function (?Foo $x = null) {}, $a);",
+		"refused": []
+	},
+	{
+		"name": "nullable: attribute on the parameter",
+		"code": "<?php function f(#[Attr([1, 2])] ?Foo $x = null) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: parameter on its own lines",
+		"code": "<?php function f(\n\t?Foo\n\t$x\n\t\t= null,\n\tint $y = 1\n) {}",
+		"refused": []
+	},
+	{
+		"name": "nullable: comment between the type and the variable",
+		"code": "<?php function f(?Foo /* c */ $x = null) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: untyped default",
+		"code": "<?php function f($a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: typed default",
+		"code": "<?php function f(int $a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: untyped null default",
+		"code": "<?php function f($a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: typed null default becomes required nullable",
+		"code": "<?php function f(?Foo $a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: already nullable",
+		"code": "<?php function f(?Foo $a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: union with null",
+		"code": "<?php function f(A|null $a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: union without null",
+		"code": "<?php function f(A|B|null $a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: mixed",
+		"code": "<?php function f(mixed $a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: several optional parameters",
+		"code": "<?php function f($a, $b, $c) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: optional between required",
+		"code": "<?php function f($a, $b, $c) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: optional after the required one",
+		"code": "<?php function f($a, $b = 2, $c = 3) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: variadic is not required",
+		"code": "<?php function f($a = 1, ...$rest) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: variadic after a required parameter",
+		"code": "<?php function f($a, $b, ...$rest) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: array default with commas",
+		"code": "<?php function f($a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: short array default with a string",
+		"code": "<?php function f($a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: multi-line default keeps its lines",
+		"code": "<?php function f($a\n\n\n, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: constant default",
+		"code": "<?php function f($a, $b, $c) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: by reference",
+		"code": "<?php function f(&$a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "optional: method",
+		"code": "<?php class C5 { public function f($a, $b) {} }",
+		"refused": []
+	},
+	{
+		"name": "optional: closure",
+		"code": "<?php $f = function ($a, $b) use ($c) {};",
+		"refused": []
+	},
+	{
+		"name": "optional: arrow function",
+		"code": "<?php $f = fn($a, $b) => $a;",
+		"refused": []
+	},
+	{
+		"name": "optional: promotion",
+		"code": "<?php class C6 { public function __construct(public int $a, $b) {} }",
+		"refused": []
+	},
+	{
+		"name": "optional: comment after the default",
+		"code": "<?php function f($a /* c */, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "interpolation: name",
+		"code": "<?php $s = \"a {$b} c\";",
+		"refused": []
+	},
+	{
+		"name": "interpolation: name with an index",
+		"code": "<?php $s = \"{$b[1]} {$c[$i]}\";",
+		"refused": []
+	},
+	{
+		"name": "interpolation: name with a quoted key",
+		"code": "<?php $s = \"{$b['k']}\";",
+		"refused": []
+	},
+	{
+		"name": "interpolation: several in one string",
+		"code": "<?php $s = \"{$a}{$b}\";",
+		"refused": []
+	},
+	{
+		"name": "interpolation: heredoc",
+		"code": "<?php\n$s = <<<EOT\nvalue {$name} here\nEOT;\n",
+		"refused": []
+	},
+	{
+		"name": "interpolation: across lines",
+		"code": "<?php\n$s = \"a\n{$b}\n\";\n$t = 1;",
+		"refused": []
+	},
+	{
+		"name": "interpolation: inside an offset curly",
+		"code": "<?php $s = \"x {$a[\"{$b}\"]} y\";",
+		"refused": []
+	},
+	{
+		"name": "label: case and default",
+		"code": "<?php switch ($a) { case 1: break; default: }",
+		"refused": []
+	},
+	{
+		"name": "label: constant and string labels",
+		"code": "<?php switch ($a) { case FOO: case 'a;b': case $x->y: break; }",
+		"refused": []
+	},
+	{
+		"name": "label: call and array labels",
+		"code": "<?php switch ($a) { case f(1, 2): case [1, 2]: case array(3): break; }",
+		"refused": []
+	},
+	{
+		"name": "label: ternary in the label",
+		"code": "<?php switch ($a) { case $b ? 1 : 2: case $b ? $c ? 1 : 2 : 3: break; }",
+		"refused": []
+	},
+	{
+		"name": "label: short ternary in the label",
+		"code": "<?php switch ($a) { case $b ?: 2: break; }",
+		"refused": []
+	},
+	{
+		"name": "label: label that already ends in a colon",
+		"code": "<?php switch ($a) { case $b ? 1 : 2: case 3: default: break; }",
+		"refused": []
+	},
+	{
+		"name": "label: nested switch",
+		"code": "<?php switch ($a) { case 1: switch ($b) { case 2: break; default: } break; default: }",
+		"refused": []
+	},
+	{
+		"name": "label: alternative syntax",
+		"code": "<?php switch ($a): case 1: break; default: endswitch;",
+		"refused": []
+	},
+	{
+		"name": "label: label on several lines",
+		"code": "<?php switch ($a) {\n\tcase\n\t\tFOO\n\t\t:\n\t\tbreak;\n}",
+		"refused": []
+	},
+	{
+		"name": "label: enum cases stay and a switch in an enum method changes",
+		"code": "<?php enum E1 { case A; case B; public function f($x) { switch ($x) { case 1: break; } } }",
+		"refused": []
+	},
+	{
+		"name": "label: match default and a class constant named default",
+		"code": "<?php $r = match ($a) { 1 => 2, default => 3 }; $d = Foo::default; $e = Foo::case;",
+		"refused": []
+	},
+	{
+		"name": "cast: all four",
+		"code": "<?php $a = (bool) $x; $b = (int) $x; $c = (float) $x; $d = (string) $x;",
+		"refused": []
+	},
+	{
+		"name": "cast: inner spaces are dropped",
+		"code": "<?php $a = (bool)$x; $b = (int) $x;",
+		"refused": []
+	},
+	{
+		"name": "cast: upper case",
+		"code": "<?php $a = (bool) $x; $b = (int) $x;",
+		"refused": []
+	},
+	{
+		"name": "cast: canonical casts stay",
+		"code": "<?php $a = (bool) $x; $b = (int) $x; $c = (float) $x; $d = (string) $x; $e = (array) $x; $f = (object) $x;",
+		"refused": []
+	},
+	{
+		"name": "cast: not a cast",
+		"code": "<?php $b = \"(boolean)\"; $c = '(integer)'; // (double)",
+		"refused": []
+	},
+	{
+		"name": "dynamic: class",
+		"code": "<?php #[\\AllowDynamicProperties] class D1 {}",
+		"refused": []
+	},
+	{
+		"name": "dynamic: final class",
+		"code": "<?php #[\\AllowDynamicProperties] final class D2 {}",
+		"refused": []
+	},
+	{
+		"name": "dynamic: abstract class",
+		"code": "<?php #[\\AllowDynamicProperties] abstract class D3 {}",
+		"refused": []
+	},
+	{
+		"name": "dynamic: class with a parent and interfaces",
+		"code": "<?php #[\\AllowDynamicProperties] class D4 extends B implements I, J {}",
+		"refused": []
+	},
+	{
+		"name": "dynamic: class after other classes",
+		"code": "<?php\n#[\\AllowDynamicProperties] class D5 {}\n#[\\AllowDynamicProperties] class D6 {}\n",
+		"refused": []
+	},
+	{
+		"name": "dynamic: class that is not first in the statement",
+		"code": "<?php\nif (!class_exists('D7')) {\n\t#[\\AllowDynamicProperties] class D7 {}\n}\n",
+		"refused": []
+	},
+	{
+		"name": "dynamic: class below a doc comment",
+		"code": "<?php\n/**\n * Doc.\n */\n#[\\AllowDynamicProperties] class D8 {}\n",
+		"refused": []
+	},
+	{
+		"name": "dynamic: class below another attribute",
+		"code": "<?php\n#[Other]\n#[\\AllowDynamicProperties] final class D9 {}\n",
+		"refused": []
+	},
+	{
+		"name": "dynamic: attribute with a nested bracket",
+		"code": "<?php #[Other([1, [2]])] #[\\AllowDynamicProperties] class D10 {}",
+		"refused": []
+	},
+	{
+		"name": "dynamic: already carrying the attribute",
+		"code": "<?php\n#[\\AllowDynamicProperties]\nclass D11 {}\n",
+		"refused": []
+	},
+	{
+		"name": "dynamic: attribute in a group",
+		"code": "<?php\n#[Other, \\AllowDynamicProperties(), Last]\nclass D12 {}\n",
+		"refused": []
+	},
+	{
+		"name": "dynamic: attribute in an earlier group",
+		"code": "<?php\n#[\\AllowDynamicProperties]\n#[Other]\nfinal class D13 {}\n",
+		"refused": []
+	},
+	{
+		"name": "dynamic: anonymous class",
+		"code": "<?php $o = new #[\\AllowDynamicProperties] class {};",
+		"refused": []
+	},
+	{
+		"name": "dynamic: anonymous class with arguments and a parent",
+		"code": "<?php $o = new #[\\AllowDynamicProperties] class(1, 2) extends B {};",
+		"refused": []
+	},
+	{
+		"name": "dynamic: anonymous class with an attribute",
+		"code": "<?php $o = new #[Other] class {};",
+		"refused": []
+	},
+	{
+		"name": "dynamic: interface, trait and enum",
+		"code": "<?php interface I1 {} trait T1 {} enum E2 {} enum E3: string { case A = \"a\"; }",
+		"refused": []
+	},
+	{
+		"name": "dynamic: class name constant",
+		"code": "<?php $a = Foo::class; $c = $x::class; $d = $o->class;",
+		"refused": []
+	},
+	{
+		"name": "dynamic: named argument called class",
+		"code": "<?php f(class: 1);",
+		"refused": []
+	},
+	{
+		"name": "dynamic: the option is off",
+		"code": "<?php class D14 {}",
+		"refused": []
+	},
+	{
+		"name": "combined: every form",
+		"code": "<?php\n#[\\AllowDynamicProperties] class K1 {\n\tpublic function f(?Foo $a, $b, $c) {\n\t\t$s = \"{$a}\";\n\t\tswitch ($s) { case 1: return (bool) $a; default: }\n\t}\n}\n",
+		"refused": []
+	},
+	{
+		"name": "untouched: already nullable",
+		"code": "<?php function f(?Foo $a = null, A|null $b = null, null|A $c = null, mixed $d = null) {}",
+		"refused": []
+	},
+	{
+		"name": "untouched: null type",
+		"code": "<?php function f(null $a = null) {}",
+		"refused": []
+	},
+	{
+		"name": "untouched: untyped null default",
+		"code": "<?php function f($a = null) {}",
+		"refused": []
+	},
+	{
+		"name": "untouched: typed with a default that is not null",
+		"code": "<?php function f(int $a = 1, Foo $b = Bar::X, array $c = [], string $d = \"x\") {}",
+		"refused": []
+	},
+	{
+		"name": "untouched: null default written with a namespace separator",
+		"code": "<?php function f(Foo $a = \\null) {}",
+		"refused": []
+	},
+	{
+		"name": "untouched: required parameter",
+		"code": "<?php function f(Foo $a, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "untouched: optional parameters last",
+		"code": "<?php function f($a, $b = 1, Foo $c = Bar::X) {}",
+		"refused": []
+	},
+	{
+		"name": "untouched: call that looks like a parameter list",
+		"code": "<?php Foo::fn($a = null, $b); $o->function($a = 1, $b);",
+		"refused": []
+	},
+	{
+		"name": "untouched: use function",
+		"code": "<?php use function Foo\\bar, Foo\\baz;",
+		"refused": []
+	},
+	{
+		"name": "untouched: interpolation that is not dollar brace",
+		"code": "<?php $a = \"{$b} $c\"; $e = '${f}'; $g = \"\\${h}\";",
+		"refused": []
+	},
+	{
+		"name": "untouched: in comments",
+		"code": "<?php // case 1; (boolean) ${a}\n/* function f(Foo $a = null, $b) {} */\n# (integer)",
+		"refused": []
+	},
+	{
+		"name": "untouched: in a single quoted string",
+		"code": "<?php $s = 'case 1; (boolean) function f(Foo $a = null) {}';",
+		"refused": []
+	},
+	{
+		"name": "untouched: in a heredoc body",
+		"code": "<?php\n$s = <<<'EOT'\n(boolean) ${a} case 1;\nEOT;\n",
+		"refused": []
+	},
+	{
+		"name": "untouched: html around the code",
+		"code": "<p>(boolean) ${a}</p>\n<?php echo 1; ?>\n<p>case 1;</p>",
+		"refused": []
+	},
+	{
+		"name": "untouched: removed cast",
+		"code": "<?php $a = (real) $x;",
+		"refused": []
+	},
+	{
+		"name": "untouched: canonical syntax",
+		"code": "<?php function f(?Foo $a, int $b = 1) { switch ($a) { case 1: break; default: } return (bool) $a; }",
+		"refused": []
+	},
+	{
+		"name": "refused: variable variable in a string",
+		"code": "<?php $s = \"${$a}\";",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "a variable name given by an expression in a string"
+			}
+		]
+	},
+	{
+		"name": "refused: call in a string",
+		"code": "<?php\n\n$s = \"${f()}\";",
+		"refused": [
+			{
+				"line": 3,
+				"reason": "a variable name given by an expression in a string"
+			}
+		]
+	},
+	{
+		"name": "refused: spaced name in a string",
+		"code": "<?php $s = \"${ a }\";",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "a variable name given by an expression in a string"
+			}
+		]
+	},
+	{
+		"name": "refused: intersection type",
+		"code": "<?php\nfunction f(\n\tA&B $x = null\n) {}",
+		"refused": [
+			{
+				"line": 3,
+				"reason": "an intersection type cannot be made nullable"
+			}
+		]
+	},
+	{
+		"name": "refused: intersection type before a required parameter",
+		"code": "<?php function f(A&B $x = null, $y) {}",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "an intersection type cannot be made nullable"
+			}
+		]
+	},
+	{
+		"name": "refused: readonly class",
+		"code": "<?php\n\nreadonly class R1 {}",
+		"refused": [
+			{
+				"line": 3,
+				"reason": "a readonly class cannot take the AllowDynamicProperties attribute"
+			}
+		]
+	},
+	{
+		"name": "refused: final readonly class",
+		"code": "<?php final readonly class R2 {}",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "a readonly class cannot take the AllowDynamicProperties attribute"
+			}
+		]
+	},
+	{
+		"name": "refused: anonymous readonly class",
+		"code": "<?php $o = new readonly class {};",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "a readonly class cannot take the AllowDynamicProperties attribute"
+			}
+		]
+	},
+	{
+		"name": "unclean: bad character",
+		"code": "<?php\n$a = (boolean) 1;\n$b = \u0001;",
+		"refused": [
+			{
+				"line": 3,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "unclean: open block comment",
+		"code": "<?php\n$a = (boolean) 1;\n\n/* never closed",
+		"refused": [
+			{
+				"line": 4,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "unclean: open double quoted string",
+		"code": "<?php\n(boolean) $a;\n$s = \"abc $d",
+		"refused": [
+			{
+				"line": 3,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "unclean: open plain double quoted string",
+		"code": "<?php\n$s = \"abc\n\n",
+		"refused": [
+			{
+				"line": 2,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "unclean: open single quoted string",
+		"code": "<?php\n(boolean) $a;\n$s = 'abc",
+		"refused": [
+			{
+				"line": 3,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "unclean: open heredoc",
+		"code": "<?php\n(boolean) $a;\n$s = <<<EOT\nabc\n",
+		"refused": [
+			{
+				"line": 3,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "unclean: open string inside a curly",
+		"code": "<?php\n$s = \"a {$b['x} c\";",
+		"refused": [
+			{
+				"line": 2,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "halt compiler stops the rewrite",
+		"code": "<?php\n$a = (bool) 1;\n__halt_compiler();\n$b = (boolean) 2; \"${c}\" \u0001 /* open",
+		"refused": []
+	},
+	{
+		"name": "rows come in pass order",
+		"code": "<?php\nreadonly class R {}\n$s = \"${$a}\";\nfunction f(A&B $x = null) {}\n",
+		"refused": [
+			{
+				"line": 4,
+				"reason": "an intersection type cannot be made nullable"
+			},
+			{
+				"line": 3,
+				"reason": "a variable name given by an expression in a string"
+			},
+			{
+				"line": 2,
+				"reason": "a readonly class cannot take the AllowDynamicProperties attribute"
+			}
+		]
+	},
+	{
+		"name": "promoted null default",
+		"code": "<?php class P1 { public function __construct(public ?Foo $x = null) {} }",
+		"refused": []
+	},
+	{
+		"name": "crlf line endings",
+		"code": "<?php\r\nfunction f(?Foo $a, $b, $c) {\r\n\tswitch ($a) {\r\n\t\tcase 1:\r\n\t\t\tbreak;\r\n\t}\r\n\t$s = \"{$a}\";\r\n}\r\n#[\\AllowDynamicProperties] class A {}\r\n",
+		"refused": []
+	},
+	{
+		"name": "lone carriage returns",
+		"code": "<?php\rfunction f(?Foo $a, $b\n\n\n, $c) {\r\t$x = (bool) $a;\r}\r#[\\AllowDynamicProperties] class A {}\r",
+		"refused": []
+	},
+	{
+		"name": "comments inside a dropped default",
+		"code": "<?php function f($a\n\n\n, $b) {}",
+		"refused": []
+	},
+	{
+		"name": "multi-line string default",
+		"code": "<?php function f($a\n, $b\n, $c) {}",
+		"refused": []
+	},
+	{
+		"name": "cast with a line break inside is not a cast",
+		"code": "<?php $a = (\ninteger) $x;",
+		"refused": []
+	},
+	{
+		"name": "non-ascii names",
+		"code": "<?php function f(?Fóo $ä, $b, $c) { return \"{$ä}\"; }",
+		"refused": []
+	},
+	{
+		"name": "heredoc with every interpolation form",
+		"code": "<?php\n$s = <<<EOT\n{$a} {$b} {$c[1]} $d ${$e}\nEOT;\n",
+		"refused": [
+			{
+				"line": 3,
+				"reason": "a variable name given by an expression in a string"
+			}
+		]
+	},
+	{
+		"name": "nowdoc keeps its text",
+		"code": "<?php\n$s = <<<'EOT'\n${a} (boolean) case 1;\nEOT;\n",
+		"refused": []
+	},
+	{
+		"name": "indented heredoc end",
+		"code": "<?php\nfunction f() {\n\t$s = <<<EOT\n\t\tx {$a}\n\t\tEOT;\n}\n",
+		"refused": []
+	},
+	{
+		"name": "comment before the semicolon of a case",
+		"code": "<?php switch ($a) { case 1 /* c */ : break; /* d */ default /* e */ : }",
+		"refused": []
+	},
+	{
+		"name": "comment before a label",
+		"code": "<?php switch ($a) { /* c */ case 1: // d\n default: }",
+		"refused": []
+	},
+	{
+		"name": "block comment that is just opened",
+		"code": "<?php /*/",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "single quoted string ending in an escaped quote",
+		"code": "<?php $a = 'abc\\'",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "form feed in code",
+		"code": "<?php \f $a = (boolean) 1;",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "delete character in code",
+		"code": "<?php $a = (boolean) 1; ",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "the file does not tokenize cleanly"
+			}
+		]
+	},
+	{
+		"name": "method names that are keywords",
+		"code": "<?php #[\\AllowDynamicProperties] class A { function list(?Foo $a = null) {} function match(?Bar $b = null) {} function default(?Baz $c = null) {} }",
+		"refused": []
+	},
+	{
+		"name": "static arrow function with a return type",
+		"code": "<?php $f = static fn(?Foo $a = null): ?Foo => $a; function g(?Foo $a = null): ?Foo {}",
+		"refused": []
+	},
+	{
+		"name": "backed enum with an interface",
+		"code": "<?php enum E: string implements I { case A = 'a'; public function f() { switch (1) { case 1: } } }",
+		"refused": []
+	},
+	{
+		"name": "interface and trait methods",
+		"code": "<?php interface I { function f(?Foo $a, $b, $c); } trait T { abstract function g(?Foo $a = null); }",
+		"refused": []
+	},
+	{
+		"name": "two php blocks",
+		"code": "<?php #[\\AllowDynamicProperties] class A {} ?>\n<html>\n<?php #[\\AllowDynamicProperties] class B {} ?>\n",
+		"refused": []
+	},
+	{
+		"name": "short echo tag and html",
+		"code": "<p><?= (bool) $a ?></p>\n<?php #[\\AllowDynamicProperties] class A {}\n",
+		"refused": []
+	},
+	{
+		"name": "property hook method call named fn",
+		"code": "<?php Foo::fn($a = null, $b); $o->fn($a = 1, $b); $x = fn($a, $b) => 1;",
+		"refused": []
+	},
+	{
+		"name": "use closure by reference with typed null",
+		"code": "<?php $f = function (?Foo &$a = null, ...$rest) use (&$b) {};",
+		"refused": []
+	},
+	{
+		"name": "default is a call with commas",
+		"code": "<?php function f($a, array $b, $c) {}",
+		"refused": []
+	},
+	{
+		"name": "class constants and case inside ternary",
+		"code": "<?php switch ($a) { case Foo::BAR ? 1 : 2: case $a?->b: case $a ?? 3: break; }",
+		"refused": []
+	},
+	{
+		"name": "case label with a closure and match",
+		"code": "<?php switch ($a) { case match ($b) { 1 => 2, default => 3 }: break; }",
+		"refused": []
+	},
+	{
+		"name": "class after attribute with arguments and comma",
+		"code": "<?php\n#[A(1, 2), B]\n#[C]\n#[\\AllowDynamicProperties] class X {}\n",
+		"refused": []
+	},
+	{
+		"name": "namespaced attribute spelled without a slash",
+		"code": "<?php\nnamespace N;\n#[AllowDynamicProperties]\nclass X {}\n",
+		"refused": []
+	},
+	{
+		"name": "unclosed bracket in an attribute",
+		"code": "<?php\n#[A(1)\n#[\\AllowDynamicProperties] class X {}\n",
+		"refused": []
+	},
+	{
+		"name": "identifiers named like JavaScript object members",
+		"code": "<?php function constructor(?Foo $a, $b, $c) { return toString() . valueOf() . hasOwnProperty() . __proto__(); } class A { function toString(?Foo $a = null) {} }",
+		"refused": []
+	}
+]

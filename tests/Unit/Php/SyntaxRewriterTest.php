@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Tests\Unit\Php;
 
+use Drupflare\Anachron\Php\DeprecationRewriter;
 use Drupflare\Anachron\Php\SyntaxRewriter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -486,6 +487,40 @@ final class SyntaxRewriterTest extends TestCase
 	public function testOtherParametersKeepTheirTypes(string $source): void
 	{
 		$this->assertSame($source, (new SyntaxRewriter(null, ['state']))->rewrite($source));
+	}
+
+	public function testCurlyOffsetAndImplicitNullableAreBothRewritten(): void
+	{
+		$source = "<?php\nfunction f(Foo \$a = null) {\n\treturn \$a{0};\n}\n";
+		$out = (new SyntaxRewriter(null, [], new DeprecationRewriter()))->rewrite($source);
+
+		$this->assertSame("<?php\nfunction f(?Foo \$a = null) {\n\treturn \$a[0];\n}\n", $out);
+		$this->assertSame(0, $this->lint($out));
+	}
+
+	public function testDeprecationRowsJoinTheRefusedRows(): void
+	{
+		$refused = [];
+		$source =
+			"<?php\n\$t = REQUEST_TIME;\nreadonly class R {}\nclass C { public \$t = REQUEST_TIME; }\n";
+		(new SyntaxRewriter('now()', [], new DeprecationRewriter()))->rewrite($source, $refused);
+
+		$this->assertSame(
+			[
+				['line' => 4, 'reason' => 'a class body outside a method'],
+				[
+					'line' => 3,
+					'reason' => 'a readonly class cannot take the AllowDynamicProperties attribute',
+				],
+			],
+			$refused,
+		);
+	}
+
+	public function testDeprecationsStayAsWrittenWithoutARewriter(): void
+	{
+		$source = '<?php function f(Foo $a = null) { return (boolean) $a; }';
+		$this->assertSame($source, (new SyntaxRewriter())->rewrite($source));
 	}
 
 	private function lint(string $code): int

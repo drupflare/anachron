@@ -48,6 +48,8 @@ Copies a module directory and rewrites syntax PHP removed, in the same file exte
 
 A `REQUEST_TIME` that PHP evaluates at compile time, such as a parameter default, a constant declaration or a property default, stays as written and is listed under `refused`. The report lists the files seen, the PHP files, the files changed and the refused uses.
 
+The script also rewrites forms that PHP 8.0 to 8.5 deprecate, so a legacy file compiles without a deprecation message. A parameter typed with a null default gets a nullable type. An optional parameter before a required one loses its default. `${name}` in a string becomes `{$name}`, a semicolon after `case` or `default` becomes a colon, and the casts `(boolean)`, `(integer)`, `(double)` and `(binary)` take their canonical names. Every rewrite keeps each token on its line. A class also gets `#[\AllowDynamicProperties]`, which silences the dynamic property deprecation but shows up in reflection. That one is optional: `new DeprecationRewriter(false)` leaves classes alone. What the rewrite refuses is in [Refusals](refusals.md).
+
 ## legacy-risk.php
 
 ```sh
@@ -62,4 +64,4 @@ The [TypeScript package](typescript.md) repeats two pieces of this work for code
 
 The two differ in scope from the scripts. `addReturnTypes` reads only the paths a site loads extensions from, `modules/`, `themes/` and `profiles/`, while `rewrite-return-types.php` reads every file with a PHP extension. `renameCollisions` renames the functions in the files it is given. It does not copy a module under its alias name or read the collisions file, which `convert-info.php` does.
 
-The `.info` conversion, the syntax rewrite and the risk count have no TypeScript counterpart. Run those scripts with PHP.
+`rewriteDeprecations` does the deprecation rewrite of `rewrite-syntax.php` and follows `DeprecationRewriter` the same way. The `.info` conversion, the curly offset and `REQUEST_TIME` rewrites and the risk count have no TypeScript counterpart. Run those scripts with PHP.

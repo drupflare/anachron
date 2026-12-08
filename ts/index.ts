@@ -23,3 +23,9 @@ export {
 	type CollisionRenamed,
 	type CollisionResult
 } from './collisions';
+export {
+	rewriteDeprecations,
+	type DeprecationOptions,
+	type DeprecationRefused,
+	type DeprecationResult
+} from './deprecations';

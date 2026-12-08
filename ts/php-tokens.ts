@@ -1,6 +1,6 @@
 /**
  * A lossless PHP tokenizer that mirrors `token_get_all()` on PHP 8.5 for the token kinds the return
- * type rewrite and the collision rename read.
+ * type rewrite, the collision rename and the deprecation rewrite read.
  *
  * Joining every token's text gives the source back. A one-character token has the character as its
  * kind, as PHP gives it as a string; every other token has a `T_` name or `op`. Tokens the rewrite
@@ -87,7 +87,7 @@ const OPERATORS = [
 ];
 
 const CAST =
-	/\(\s*(?:int|integer|bool|boolean|float|double|string|binary|array|object|unset|void)\s*\)/iy;
+	/\([ \t]*(?:int|integer|bool|boolean|float|double|string|binary|array|object|unset|void)[ \t]*\)/iy;
 const HEREDOC =
 	/<<<[ \t]*(?:'([A-Za-z_\u0080-￿][\w\u0080-￿]*)'|"([A-Za-z_\u0080-￿][\w\u0080-￿]*)"|([A-Za-z_\u0080-￿][\w\u0080-￿]*))(\r\n|\n|\r)/iy;
 const NUMBER =
@@ -437,8 +437,8 @@ export function tokenize(code: string): PhpToken[] {
 				const next = /enum[ \t\r\n]+(?!extends\b|implements\b)[A-Za-z_\u0080-￿]/iy;
 				next.lastIndex = at;
 				emit(next.test(code) ? 'T_ENUM' : 'T_STRING', text);
-			} else if (NAMED[lower] !== undefined) {
-				emit(NAMED[lower], text);
+			} else if (Object.hasOwn(NAMED, lower)) {
+				emit(NAMED[lower] as string, text);
 			} else {
 				emit(RESERVED.has(lower) ? 'T_KW' : 'T_STRING', text);
 			}

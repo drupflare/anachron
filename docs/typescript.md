@@ -21,6 +21,8 @@ The package is ESM only and has one entry point, `@drupflare/anachron`.
 | `CORE_TABLE`                                                                              | the table of core signatures the rewrite uses by default                         |
 | `renameCollisions(files, names, options?)`                                                | renames the listed functions in every file of one module                         |
 | `HOOK_DISPATCHERS`                                                                        | the functions whose string arguments name a hook, which the rename never changes |
+| `rewriteDeprecations(code, options?)`                                                     | rewrites the forms PHP 8.0 to 8.5 deprecate, as `rewrite-syntax.php` does        |
+| `DeprecationOptions`, `DeprecationRefused`, `DeprecationResult`                           | the types `rewriteDeprecations` takes and returns                                |
 | `tokenize(code)`                                                                          | a lossless PHP tokenizer; joining the token texts gives the input back           |
 | `ClassInfo`, `ModuleSource`, `PhpToken`, `Refusal`, `ReturnTypeReport`, `ReturnTypeTable` | the types the return type functions take and return                              |
 | `CollisionOptions`, `CollisionRefused`, `CollisionRenamed`, `CollisionResult`             | the types `renameCollisions` takes and returns                                   |
@@ -101,15 +103,16 @@ The declaration and the call both become `anachron_views_get_view`, `renamed` li
 
 ## Goldens
 
-The PHP classes decide what the right output is, so the package never states an expected result by hand. `tests/fixtures/return-types/cases.json` and `tests/fixtures/collisions/cases.json` hold the inputs. The `expected.json` beside each holds what the PHP class answered for every case, and `tests/ts/return-types.test.ts` and `tests/ts/collisions.test.ts` require the TypeScript output to match every answer, refusals included. The table in `ts/generated/core-return-types.ts` is read from the PHP class `CoreReturnTypes` the same way.
+The PHP classes decide what the right output is, so the package never states an expected result by hand. `tests/fixtures/return-types/cases.json`, `tests/fixtures/collisions/cases.json` and `tests/fixtures/deprecations/cases.json` hold the inputs. The `expected.json` beside each holds what the PHP class answered for every case, and the matching test in `tests/ts/` requires the TypeScript output to match every answer, refusals included. The table in `ts/generated/core-return-types.ts` is read from the PHP class `CoreReturnTypes` the same way.
 
 ```sh
 bun run gen:check
 bun run gen:return-types
 bun run gen:collisions
+bun run gen:deprecations
 ```
 
-`gen:check` runs PHP and fails when the generated table or either `expected.json` disagrees with the PHP source. `gen:return-types` and `gen:collisions` rewrite those files after a change to the PHP. All three need `php` on the path.
+`gen:check` runs PHP and fails when the generated table or any `expected.json` disagrees with the PHP source. `gen:return-types`, `gen:collisions` and `gen:deprecations` rewrite those files after a change to the PHP. All four need `php` on the path.
 
 ## Building
 
