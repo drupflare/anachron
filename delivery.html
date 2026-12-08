@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
+		<title>Delivery Tools - anachron</title>
+		<meta
+			name="description"
+			content="The four PHP scripts under bin/ that convert, rewrite and scan a legacy tree, and which parts of them the TypeScript package repeats."
+		/>
+		<link
+			rel="icon"
+			href="anachron.ico"
+			sizes="any"
+		/>
+		<link
+			rel="icon"
+			type="image/png"
+			sizes="128x128"
+			href="anachron_128.png"
+		/>
+		<link
+			rel="apple-touch-icon"
+			href="anachron_128.png"
+		/>
+		<link
+			rel="canonical"
+			href="https://legacy.drupflare.com/delivery.html"
+		/>
+		<meta
+			property="og:type"
+			content="website"
+		/>
+		<meta
+			property="og:site_name"
+			content="anachron"
+		/>
+		<meta
+			property="og:url"
+			content="https://legacy.drupflare.com/delivery.html"
+		/>
+		<meta
+			property="og:title"
+			content="Delivery Tools - anachron"
+		/>
+		<meta
+			property="og:description"
+			content="The four PHP scripts under bin/ that convert, rewrite and scan a legacy tree, and which parts of them the TypeScript package repeats."
+		/>
+		<meta
+			property="og:image"
+			content="https://legacy.drupflare.com/anachron.png"
+		/>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--fg: #1a1510;
+				--muted: #6a5f52;
+				--bg: #fffdfa;
+				--card: #ffffff;
+				--line: #ece3d8;
+				--accent: #c2540a;
+				--accent-strong: #f07a1a;
+				--glow: color-mix(in oklab, #f07a1a 18%, transparent);
+				--code-bg: #f8f2ea;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--fg: #f3ede5;
+					--muted: #b0a494;
+					--bg: #100d09;
+					--card: #181410;
+					--line: #2c251c;
+					--accent: #ff9a3c;
+					--accent-strong: #ff8a1f;
+					--glow: color-mix(in oklab, #ff8a1f 22%, transparent);
+					--code-bg: #1d1812;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				padding: 0 1.5rem 6rem;
+				background:
+					radial-gradient(60rem 30rem at 50% -10rem, var(--glow), transparent 70%),
+					var(--bg);
+				color: var(--fg);
+				font:
+					16px/1.7 ui-sans-serif,
+					system-ui,
+					-apple-system,
+					Segoe UI,
+					Roboto,
+					sans-serif;
+			}
+			.layout,
+			.site .bar,
+			footer {
+				max-width: 78rem;
+				margin: 0 auto;
+			}
+			main {
+				min-width: 0;
+				max-width: 52rem;
+			}
+			main:focus {
+				outline: none;
+			}
+			.docs-skip {
+				position: absolute;
+				left: 1rem;
+				top: -4rem;
+				z-index: 30;
+				padding: 0.5rem 1rem;
+				border-radius: 0.5rem;
+				background: var(--card);
+				color: var(--accent);
+			}
+			.docs-skip:focus {
+				top: 0.5rem;
+			}
+			.docs-sr {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+			:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
+			.site {
+				margin: 0 -1.5rem 3rem;
+				padding: 0.75rem 1.5rem;
+				border-bottom: 1px solid var(--line);
+			}
+			.site .bar {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.25rem 1.25rem;
+			}
+			.site .brand {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				margin-right: auto;
+				font-weight: 700;
+				letter-spacing: -0.01em;
+			}
+			.site .brand img {
+				width: 1.75rem;
+				height: 1.75rem;
+			}
+			.site a {
+				color: var(--muted);
+				font-size: 0.925rem;
+				text-decoration: none;
+			}
+			.site a:hover,
+			.site a[aria-current] {
+				color: var(--accent);
+			}
+			.site a.brand {
+				color: var(--fg);
+				font-size: 1.05rem;
+			}
+			.site .menu {
+				position: relative;
+			}
+			.site .menu summary {
+				color: var(--muted);
+				font-size: 0.925rem;
+				list-style: none;
+				cursor: pointer;
+			}
+			.site .menu summary::-webkit-details-marker {
+				display: none;
+			}
+			.site .menu summary::after {
+				content: ' \25BE';
+				font-size: 0.75em;
+			}
+			.site .menu summary:hover,
+			.site .menu[open] summary,
+			.site .menu[data-current] summary {
+				color: var(--accent);
+			}
+			.site .menu .panel {
+				position: absolute;
+				z-index: 10;
+				top: 1.9rem;
+				left: -0.75rem;
+				display: flex;
+				flex-direction: column;
+				min-width: 12rem;
+				padding: 0.5rem;
+				border: 1px solid var(--line);
+				border-radius: 0.7rem;
+				background: var(--card);
+				box-shadow: 0 0.75rem 2rem var(--glow);
+			}
+			.site .menu .panel a {
+				padding: 0.4rem 0.75rem;
+				border-radius: 0.4rem;
+			}
+			.site .menu .panel a:hover {
+				background: var(--code-bg);
+			}
+			.docs-menu,
+			.docs-close {
+				padding: 0.3rem 0.8rem;
+				border: 1px solid var(--line);
+				border-radius: 0.5rem;
+				background: var(--card);
+				color: var(--fg);
+				font: inherit;
+				font-size: 0.9rem;
+				cursor: pointer;
+			}
+			.docs-sidebar {
+				inset: 0 auto 0 0;
+				width: min(22rem, 88vw);
+				height: 100%;
+				max-height: none;
+				margin: 0;
+				padding: 1rem 1.25rem 2rem;
+				border: 0;
+				border-right: 1px solid var(--line);
+				overflow-y: auto;
+				background: var(--card);
+				color: var(--fg);
+			}
+			.docs-sidebar::backdrop {
+				background: rgb(0 0 0 / 0.45);
+			}
+			.docs-sidebar-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				margin-bottom: 1rem;
+				font-weight: 700;
+			}
+			.docs-nav details {
+				margin: 0;
+			}
+			.docs-nav summary {
+				padding: 0.35rem 0;
+				list-style: none;
+				cursor: pointer;
+			}
+			.docs-nav summary::-webkit-details-marker {
+				display: none;
+			}
+			.docs-nav summary::before {
+				content: '\25B8';
+				display: inline-block;
+				width: 1rem;
+				color: var(--muted);
+				font-size: 0.8rem;
+			}
+			.docs-nav details[open] > summary::before {
+				content: '\25BE';
+			}
+			.docs-group > summary {
+				margin-top: 0.5rem;
+				color: var(--muted);
+				font-size: 0.8rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.docs-section {
+				margin-left: 0.75rem;
+			}
+			.docs-section > summary {
+				font-size: 0.9rem;
+				font-weight: 600;
+			}
+			.docs-nav ul {
+				margin: 0 0 0.5rem;
+				padding: 0 0 0 1rem;
+				list-style: none;
+			}
+			.docs-nav li {
+				margin: 0;
+			}
+			.docs-nav li a {
+				display: block;
+				padding: 0.25rem 0.6rem;
+				border-left: 2px solid var(--line);
+				color: var(--muted);
+				font-size: 0.9rem;
+				line-height: 1.4;
+				text-decoration: none;
+			}
+			.docs-nav li a:hover {
+				color: var(--accent);
+			}
+			.docs-nav li a[aria-current] {
+				border-left-color: var(--accent-strong);
+				color: var(--accent);
+				font-weight: 600;
+			}
+			.docs-nav .docs-ext::after {
+				content: ' \2197';
+				font-size: 0.8em;
+			}
+			.docs-desc {
+				display: block;
+				padding: 0 0.6rem 0.4rem;
+				border-left: 2px solid var(--line);
+				color: var(--muted);
+				font-size: 0.78rem;
+				line-height: 1.4;
+			}
+			@media (min-width: 64rem) {
+				.layout {
+					display: grid;
+					grid-template-columns: 17rem minmax(0, 1fr);
+					gap: 3rem;
+				}
+				.docs-menu,
+				.docs-close {
+					display: none;
+				}
+				.docs-sidebar {
+					position: sticky;
+					top: 1.5rem;
+					display: block;
+					inset: auto;
+					align-self: start;
+					width: auto;
+					height: auto;
+					max-height: calc(100vh - 3rem);
+					padding: 0 0.5rem 1rem 0;
+					border: 0;
+					background: transparent;
+				}
+				.docs-sidebar-head {
+					display: none;
+				}
+			}
+			@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) {
+				.docs-sidebar {
+					transform: translateX(-100%);
+					transition:
+						transform 0.2s ease,
+						overlay 0.2s allow-discrete,
+						display 0.2s allow-discrete;
+				}
+				.docs-sidebar:popover-open {
+					transform: none;
+				}
+				@starting-style {
+					.docs-sidebar:popover-open {
+						transform: translateX(-100%);
+					}
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				* {
+					transition: none !important;
+					animation: none !important;
+				}
+			}
+			.docs-pager {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+				gap: 0.85rem;
+				margin: 3rem 0 0;
+			}
+			.docs-pager a {
+				display: block;
+				padding: 0.85rem 1.1rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+				color: inherit;
+				text-decoration: none;
+			}
+			.docs-pager a:hover {
+				border-color: var(--accent-strong);
+			}
+			.docs-pager-next {
+				text-align: right;
+			}
+			.docs-pager .docs-pager-label {
+				display: block;
+				color: var(--accent);
+				font-size: 0.78rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.docs-pager strong {
+				display: block;
+			}
+			.docs-pager a > span:last-child {
+				color: var(--muted);
+				font-size: 0.85rem;
+				line-height: 1.45;
+			}
+			h1 {
+				margin: 0 0 0.5rem;
+				font-size: 2.5rem;
+				letter-spacing: -0.03em;
+			}
+			.badges {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.4rem;
+				margin: 0 0 2rem;
+			}
+			.badges img {
+				vertical-align: middle;
+			}
+			.links {
+				display: grid;
+				gap: 0.85rem;
+				grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+				margin: 0 0 1.5rem;
+			}
+			h2.group {
+				margin: 2rem 0 0.75rem;
+				color: var(--muted);
+				font-size: 0.95rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			a.card {
+				display: block;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+				color: inherit;
+				text-decoration: none;
+				transition:
+					border-color 0.15s,
+					box-shadow 0.15s;
+			}
+			a.card:hover {
+				border-color: var(--accent-strong);
+				box-shadow: 0 0 36px -10px var(--glow);
+			}
+			a.card strong {
+				display: block;
+				font-size: 1.02rem;
+			}
+			a.card span {
+				color: var(--muted);
+				font-size: 0.875rem;
+				line-height: 1.5;
+			}
+
+			.readme {
+				overflow-wrap: break-word;
+			}
+			.readme h1 {
+				margin: 0 0 1.25rem;
+			}
+			.readme h2 {
+				margin: 3rem 0 1rem;
+				padding-bottom: 0.4rem;
+				border-bottom: 1px solid var(--line);
+				font-size: 1.55rem;
+				letter-spacing: -0.01em;
+			}
+			.readme h3 {
+				margin: 2rem 0 0.75rem;
+				font-size: 1.2rem;
+			}
+			.readme a {
+				color: var(--accent);
+				text-underline-offset: 0.2em;
+			}
+			.readme hr {
+				margin: 3rem 0;
+				border: 0;
+				border-top: 1px solid var(--line);
+			}
+			.readme blockquote {
+				margin: 1.5rem 0;
+				padding: 0.25rem 0 0.25rem 1.25rem;
+				border-left: 3px solid var(--accent-strong);
+				color: var(--muted);
+			}
+			.readme ul,
+			.readme ol {
+				padding-left: 1.4rem;
+			}
+			.readme li {
+				margin: 0.35rem 0;
+			}
+			.readme li::marker {
+				color: var(--accent-strong);
+			}
+			.readme .toc {
+				margin: 1.5rem 0 2rem;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+			}
+			.readme .crumbs {
+				margin: -1.5rem 0 1.5rem;
+				color: var(--muted);
+				font-size: 0.875rem;
+			}
+			.readme .toc ol {
+				columns: 2 15rem;
+				margin: 0.5rem 0 0;
+			}
+			.readme code {
+				font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+			}
+			.readme :not(pre) > code {
+				padding: 0.15em 0.4em;
+				border-radius: 0.35rem;
+				background: var(--code-bg);
+				font-size: 0.85em;
+				overflow-wrap: anywhere;
+			}
+			.readme pre {
+				margin: 1.25rem 0;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				overflow-x: auto;
+				background: var(--code-bg);
+				font-size: 0.85rem;
+				line-height: 1.6;
+			}
+			.readme pre code {
+				display: block;
+			}
+
+			.readme .shiki,
+			.readme .shiki span {
+				color: var(--shiki-light);
+				background-color: var(--shiki-light-bg);
+			}
+			@media (prefers-color-scheme: dark) {
+				.readme .shiki,
+				.readme .shiki span {
+					color: var(--shiki-dark);
+					background-color: var(--shiki-dark-bg);
+				}
+			}
+
+			.readme .table {
+				overflow-x: auto;
+				margin: 1.25rem 0;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+			}
+			.readme table {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: 0.925rem;
+			}
+			.readme th,
+			.readme td {
+				padding: 0.55rem 0.9rem;
+				border-bottom: 1px solid var(--line);
+				text-align: left;
+				vertical-align: top;
+			}
+			.readme th {
+				background: var(--code-bg);
+				font-weight: 600;
+				white-space: nowrap;
+			}
+			.readme tbody tr:last-child td {
+				border-bottom: 0;
+			}
+			.readme p img {
+				max-width: 100%;
+				vertical-align: middle;
+			}
+			.readme .docs-render {
+				margin: 1.25rem 0;
+				overflow-x: auto;
+				text-align: center;
+			}
+			.readme .docs-render svg {
+				max-width: 100%;
+				height: auto;
+			}
+			.readme details {
+				margin: 1.25rem 0;
+				padding: 0.25rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+			}
+			.readme summary {
+				margin: 0.5rem 0;
+				font-weight: 600;
+				cursor: pointer;
+			}
+
+			footer {
+				margin-top: 4rem;
+				padding-top: 1.5rem;
+				border-top: 1px solid var(--line);
+				color: var(--muted);
+				font-size: 0.9rem;
+			}
+			footer a {
+				color: inherit;
+			}
+		</style>
+	</head>
+	<body>
+		<a
+			class="docs-skip"
+			href="#docs-main"
+			>Skip to content</a
+		>
+		<header class="site">
+			<div class="bar">
+				<button
+					type="button"
+					class="docs-menu"
+					popovertarget="docs-sidebar"
+				>
+					Menu
+				</button>
+				<a
+					class="brand"
+					href="index.html"
+				>
+					<img
+						src="anachron_128.png"
+						alt=""
+					/>
+					anachron
+				</a>
+				<details class="menu" data-current><summary>Use</summary><div class="panel"><a href="getting-started.html">Getting Started</a><a href="delivery.html" aria-current="page">Delivery Tools</a><a href="typescript.html">TypeScript Package</a></div></details>
+				<details class="menu"><summary>Understand</summary><div class="panel"><a href="claims.html">Claims</a><a href="caveats.html">Caveats</a><a href="refusals.html">Refusals</a><a href="port-rules.html">Port Rules</a><a href="technical-report.html">Technical Report</a></div></details>
+				<details class="menu"><summary>Reference</summary><div class="panel"><a href="api/index.html">API Reference</a><a href="php/index.html">PHP Reference</a></div></details>
+				<a href="https://github.com/drupflare/anachron">GitHub</a>
+			</div>
+		</header>
+		<div class="layout">
+			<div class="docs-sidebar" id="docs-sidebar" popover>
+<div class="docs-sidebar-head"><span>Documentation</span><button type="button" class="docs-close" popovertarget="docs-sidebar" popovertargetaction="hide">Close</button></div>
+<nav class="docs-nav" aria-label="Documentation"><details class="docs-group" open><summary>Getting Started</summary><ul><li><a href="index.html">Overview</a></li><li><a href="getting-started.html">Getting Started</a></li><li><a href="delivery.html" aria-current="page">Delivery Tools</a><span class="docs-desc">The four PHP scripts under bin/ that convert, rewrite and scan a legacy tree, and which parts of them the TypeScript package repeats.</span></li><li><a href="typescript.html">TypeScript Package</a></li></ul></details><details class="docs-group"><summary>Behavior</summary><ul><li><a href="claims.html">Claims</a></li><li><a href="caveats.html">Caveats</a></li><li><a href="refusals.html">Refusals</a></li><li><a href="port-rules.html">Port Rules</a></li><li><a href="return-types.html">Return Types</a></li><li><a href="namespaced-functions.html">Namespaced Functions</a></li></ul></details><details class="docs-group"><summary>Evidence</summary><ul><li><a href="technical-report.html">Technical Report</a></li></ul></details><details class="docs-group"><summary>Reference</summary><ul><li><a href="api/index.html">API Reference</a><span class="docs-desc">The TypeScript package under ts/, generated by TypeDoc.</span></li><li><a href="php/index.html">PHP Reference</a><span class="docs-desc">The PHP classes and functions under src/, generated by phpDocumentor.</span></li></ul></details></nav>
+</div>
+			<main
+				id="docs-main"
+				tabindex="-1"
+			>
+				
+				<div class="readme">
+					<h1 id="delivery-tools">Delivery Tools</h1>
+<p>Four PHP scripts under <code>bin/</code> prepare a legacy tree before a site loads it. Three copy a directory and change the copy. The fourth reads a directory and reports. None of them writes to its source.</p>
+<p>Each copying script takes a source directory and an output directory, refuses to write into an output directory that already has files, and prints a JSON report on standard output. A bad argument exits with status 2 and a usage line on standard error. The scripts load the classes they need from <code>src/</code>, so they run from a checkout without the Composer autoloader.</p>
+<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#convert-infophp">convert-info.php</a></li><li><a href="#rewrite-return-typesphp">rewrite-return-types.php</a></li><li><a href="#rewrite-syntaxphp">rewrite-syntax.php</a></li><li><a href="#legacy-riskphp">legacy-risk.php</a></li><li><a href="#the-typescript-module">The TypeScript Module</a></li></ol></nav><h2 id="convert-infophp">convert-info.php</h2>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">php</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> bin/convert-info.php</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">source</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> director</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">y</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">output</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> director</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">y</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span></span></code></pre><p>Copies a Drupal 7 tree and writes a <code>NAME.info.yml</code> beside every <code>NAME.info</code> file that has none. The <code>.info</code> files stay, because the Drupal layer reads their <code>files[]</code> lists. The script picks <code>module</code>, <code>theme</code> or <code>profile</code> from the files beside the info file and the keys in it, converts the dependencies, and drops what Drupal 11 cannot use. A dependency on a core module Drupal 11 renamed is mapped, one on a removed core module is dropped, and a version constraint on a dependency is cut. A theme with a <code>template.php</code> and no <code>NAME.theme</code> gets a copy of <code>template.php</code> under that name.</p>
+<p>It also wraps each top-level <code>NAME_hook_info</code> function in the module&#39;s PHP files. The original keeps its body under a new name, and a wrapper with the old name passes the answer through <code>LegacyHookInfo::normalise()</code>, because Drupal 11 fails on an entry that Drupal 7 accepted.</p>
+<p>The report lists the number of files, the files whose <code>hook_hook_info</code> was wrapped, and for each converted extension its name, path, type, dependencies and what the conversion dropped.</p>
+<p>Two flags move a module that shares its machine name with a core module of Drupal 11.</p>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">php</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> bin/convert-info.php</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">sourc</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">e</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">outpu</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">t</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">  --rename-core-collisions</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">  --collisions=views=views-collisions.tsv</span></span></code></pre><p>With <code>--rename-core-collisions</code>, a module named in <code>ModuleAliases::TABLE</code> is copied under its alias, and the functions its collisions file lists as <code>function</code> rows are renamed in every runtime file of that module. The flag needs at least one <code>--collisions=&lt;module&gt;=&lt;file&gt;</code>. A module at the source root, or one that shares a directory with another aliased module, is not moved and is listed in <code>coreCollisionSkipped</code>. The report adds <code>coreCollisions</code> with what was renamed and what was refused.</p>
+<h2 id="rewrite-return-typesphp">rewrite-return-types.php</h2>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">php</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> bin/rewrite-return-types.php</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">source</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> director</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">y</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">output</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> director</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">y</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span></span></code></pre><p>Copies a module directory and adds the return types a current core requires to the methods that override a typed one. It reads files ending in <code>php</code>, <code>module</code>, <code>inc</code>, <code>install</code>, <code>theme</code>, <code>engine</code> or <code>profile</code>, indexes every class in them first so a class can extend another of the same module, then rewrites each file. Other files are copied as they are. The report lists the files seen, the PHP files, the files changed and every method the rewriter refused, with the file, class, line and reason. <a href="return-types.html">Return Types</a> describes the rewrite.</p>
+<h2 id="rewrite-syntaxphp">rewrite-syntax.php</h2>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">php</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> bin/rewrite-syntax.php</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">source</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> director</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">y</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">output</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> director</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">y</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span></span></code></pre><p>Copies a module directory and rewrites syntax PHP removed, in the same file extensions as the return type script. It changes:</p>
+<ul>
+<li>the curly string offset, <code>$s{0}</code> and <code>$s {0}</code>, to the bracket form</li>
+<li>the <code>REQUEST_TIME</code> constant to a call to <code>\anachron_request_time()</code>, because a constant freezes at the first request in a process that serves many</li>
+<li>the <code>array</code> type of a <code>$form_state</code> parameter, which it drops, because Drupal 11 passes an object that reads like an array</li>
+</ul>
+<p>A <code>REQUEST_TIME</code> that PHP evaluates at compile time, such as a parameter default, a constant declaration or a property default, stays as written and is listed under <code>refused</code>. The report lists the files seen, the PHP files, the files changed and the refused uses.</p>
+<p>The script also rewrites forms that PHP 8.0 to 8.5 deprecate, so a legacy file compiles without a deprecation message. A parameter typed with a null default gets a nullable type. An optional parameter before a required one loses its default. <code>${name}</code> in a string becomes <code>{$name}</code>, a semicolon after <code>case</code> or <code>default</code> becomes a colon, and the casts <code>(boolean)</code>, <code>(integer)</code>, <code>(double)</code> and <code>(binary)</code> take their canonical names. Every rewrite keeps each token on its line. A class also gets <code>#[\AllowDynamicProperties]</code>, which silences the dynamic property deprecation but shows up in reflection. That one is optional: <code>new DeprecationRewriter(false)</code> leaves classes alone. What the rewrite refuses is in <a href="refusals.html">Refusals</a>.</p>
+<h2 id="legacy-riskphp">legacy-risk.php</h2>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">php</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> bin/legacy-risk.php</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">director</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">y</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span></span></code></pre><p>Reads a directory and counts patterns in its PHP that anachron does not make safe: <code>eval</code>, shell commands, <code>unserialize</code>, <code>extract</code>, request input read directly or echoed unescaped, and a <code>db_query</code>, <code>db_query_range</code> or <code>db_query_temporary</code> call whose query string is built by concatenation or interpolation. The report lists the files scanned, a count per pattern and the first five locations of each. The count is for review and is not a list of vulnerabilities.</p>
+<h2 id="the-typescript-module">The TypeScript Module</h2>
+<p>The <a href="typescript.html">TypeScript package</a> repeats two pieces of this work for code that delivers files where PHP is not available. <code>rewriteSource</code> and <code>addReturnTypes</code> do what <code>rewrite-return-types.php</code> does, and <code>renameCollisions</code> does the function rename that <code>convert-info.php</code> runs with <code>--rename-core-collisions</code>. Each follows its PHP class and matches its output on the recorded cases. Use the PHP scripts on a directory on disk.</p>
+<p>The two differ in scope from the scripts. <code>addReturnTypes</code> reads only the paths a site loads extensions from, <code>modules/</code>, <code>themes/</code> and <code>profiles/</code>, while <code>rewrite-return-types.php</code> reads every file with a PHP extension. <code>renameCollisions</code> renames the functions in the files it is given. It does not copy a module under its alias name or read the collisions file, which <code>convert-info.php</code> does.</p>
+<p><code>rewriteDeprecations</code> does the deprecation rewrite of <code>rewrite-syntax.php</code> and follows <code>DeprecationRewriter</code> the same way. The <code>.info</code> conversion, the curly offset and <code>REQUEST_TIME</code> rewrites and the risk count have no TypeScript counterpart. Run those scripts with PHP.</p>
+				</div>
+				<nav class="docs-pager" aria-label="Previous and next pages"><a rel="prev" class="docs-pager-prev" href="getting-started.html"><span class="docs-pager-label">Previous</span><strong>Getting Started</strong><span>How to add the package to a Drupal 11 site, convert a legacy module and turn on the switches that let it enable.</span></a><a rel="next" class="docs-pager-next" href="typescript.html"><span class="docs-pager-label">Next</span><strong>TypeScript Package</strong><span>The npm package that adds return types and renames colliding functions outside PHP, what it exports and how its output is checked against the PHP classes.</span></a></nav>
+			</main>
+		</div>
+		<footer>
+			<a href="https://github.com/drupflare/anachron">github.com/drupflare/anachron</a>
+		</footer>
+		<script
+			src="render.js"
+			defer
+		></script>
+	</body>
+</html>

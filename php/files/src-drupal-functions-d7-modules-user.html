@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="en" id="top-of-site">
+	<head>
+		<meta name="viewport" content="width=device-width,initial-scale=1">
+		<meta charset="utf-8"/>
+		<title>
+							drupflare/anachron
+					</title>
+		<meta name="author" content=""/>
+		<meta name="description" content=""/>
+		<base href="../">
+
+		<link href="resources/css/bootstrap.min.css" rel="stylesheet" media="all"/>
+		<link href="resources/css/bootstrap-responsive.min.css" rel="stylesheet" media="all"/>
+		<link href="resources/css/style.css" rel="stylesheet" media="all"/>
+		<link href="resources/css/prism.min.css" rel="stylesheet" media="all"/>
+		<link href="resources/font/css/all.min.css" rel="stylesheet" media="all"/>
+		
+<link rel="apple-touch-icon" sizes="72x72" href="resources/images/apple-touch-icon-72x72.png"/>
+		<link rel="icon" type="image/png" href="../anachron_128.png"/>
+		<link rel="shortcut icon" href="../anachron.ico"/>
+		<link rel="apple-touch-icon" href="../anachron_128.png"/>
+	<style>.docs-guides{position:fixed;left:1rem;bottom:1rem;z-index:1000;padding:0.4rem 0.9rem;border-radius:999px;background:#c2540a;color:#fff;font:600 14px/1.4 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 12px rgb(0 0 0/.25)}.docs-guides:hover{background:#a64608}@media (prefers-color-scheme:dark){.docs-guides{background:#ff9a3c;color:#1a1510}.docs-guides:hover{background:#ff8a1f}}</style></head>
+	<body>
+
+		<nav class="navbar navbar-fixed-top navbar-inverse">
+			<div class="navbar-inner">
+				<div class="container">
+					<a class="btn btn-navbar" data-toggle="collapse" data-target=".nav-collapse">
+						<i class="fa-solid fa-bars"></i>
+					</a>
+					<a class="brand" href="index.html">drupflare/anachron</a>
+
+					<div class="nav-collapse navbar-responsive-collapse collapse">
+						<ul class="nav pull-right">
+															<li class="dropdown" id="api-menu">
+									<a href="#" class="dropdown-toggle" data-toggle="dropdown" aria-labelledby="api-menu">
+										API Documentation
+										<b class="caret"></b>
+									</a>
+									<ul class="dropdown-menu" role="menu" aria-labelledby="api-menu">
+																					<li><a href="namespaces/drupflare.html"><abbr title="\Drupflare">Drupflare</abbr></a></li>
+																			</ul>
+								</li>
+																					<li class="dropdown">
+								<a href="#" class="dropdown-toggle" data-toggle="dropdown">
+									Reports
+									<b class="caret"></b>
+								</a>
+								<ul class="dropdown-menu" role="menu" aria-labelledby="dropdownMenu">
+									<li>
+										<a href="reports/errors.html">
+																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																										<i class="fa-solid fa-bug"></i>&#160;Errors
+											<span class="label label-important pull-right">2</span>
+										</a>
+									</li>
+									<li>
+										<a href="reports/markers.html">
+																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																										<i class="fa-solid fa-location-dot"></i>&#160;&#160;Markers
+											<span class="label label-warning pull-right">16</span>
+										</a>
+									</li>
+									<li>
+										<a href="reports/deprecated.html">
+																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																																	<i class="fa-solid fa-file-circle-xmark"></i>&#160;Deprecated
+											<span class="label label-info pull-right">0</span>
+										</a>
+									</li>
+								</ul>
+							</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+			<div class="go_to_top">
+				<a href="#top-of-site" style="color: inherit">Back To Top&#160;&#160;<i class="fa-solid fa-chevron-up"></i></a>
+			</div>
+		</nav>
+
+		<div id="___" class="container-fluid"> 	<section class="row-fluid">
+		<div class="span2 sidebar">
+								<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle " data-toggle="collapse" data-target="#namespace-522679262"></a>
+								<a href="namespaces/default.html" style="margin-left: 30px; padding-left: 0">\</a>
+			</div>
+			<div id="namespace-522679262" class="accordion-body collapse in">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1709665683"></a>
+								<a href="namespaces/drupflare.html" style="margin-left: 30px; padding-left: 0">Drupflare</a>
+			</div>
+			<div id="namespace-1709665683" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1135092063"></a>
+								<a href="namespaces/drupflare-anachron.html" style="margin-left: 30px; padding-left: 0">Anachron</a>
+			</div>
+			<div id="namespace-1135092063" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-2063404296"></a>
+								<a href="namespaces/drupflare-anachron-drupal.html" style="margin-left: 30px; padding-left: 0">Drupal</a>
+			</div>
+			<div id="namespace-2063404296" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1851618348"></a>
+								<a href="namespaces/drupflare-anachron-drupal-access.html" style="margin-left: 30px; padding-left: 0">Access</a>
+			</div>
+			<div id="namespace-1851618348" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Access-CustomControllerAccessCallback.html"><abbr title="\Drupflare\Anachron\Drupal\Access\CustomControllerAccessCallback">CustomControllerAccessCallback</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1537600648"></a>
+								<a href="namespaces/drupflare-anachron-drupal-asset.html" style="margin-left: 30px; padding-left: 0">Asset</a>
+			</div>
+			<div id="namespace-1537600648" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Asset-RetrofitJsCollectionRenderer.html"><abbr title="\Drupflare\Anachron\Drupal\Asset\RetrofitJsCollectionRenderer">RetrofitJsCollectionRenderer</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Asset-RetrofitLibraryDiscovery.html"><abbr title="\Drupflare\Anachron\Drupal\Asset\RetrofitLibraryDiscovery">RetrofitLibraryDiscovery</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-677870876"></a>
+								<a href="namespaces/drupflare-anachron-drupal-breadcrumb.html" style="margin-left: 30px; padding-left: 0">Breadcrumb</a>
+			</div>
+			<div id="namespace-677870876" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Breadcrumb-LegacyBreadcrumbBuilder.html"><abbr title="\Drupflare\Anachron\Drupal\Breadcrumb\LegacyBreadcrumbBuilder">LegacyBreadcrumbBuilder</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1933714729"></a>
+								<a href="namespaces/drupflare-anachron-drupal-cache.html" style="margin-left: 30px; padding-left: 0">Cache</a>
+			</div>
+			<div id="namespace-1933714729" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-LegacyCacheCollector.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector">LegacyCacheCollector</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-LegacyCacheSubscriber.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\LegacyCacheSubscriber">LegacyCacheSubscriber</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-LegacyCondition.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\LegacyCondition">LegacyCondition</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-LegacyTables.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\LegacyTables">LegacyTables</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-MemoryCacheFactory.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\MemoryCacheFactory">MemoryCacheFactory</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-QueryTables.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\QueryTables">QueryTables</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Cache-TrackedQuery.html"><abbr title="\Drupflare\Anachron\Drupal\Cache\TrackedQuery">TrackedQuery</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-2016789589"></a>
+								<a href="namespaces/drupflare-anachron-drupal-controller.html" style="margin-left: 30px; padding-left: 0">Controller</a>
+			</div>
+			<div id="namespace-2016789589" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Controller-DrupalGetFormController.html"><abbr title="\Drupflare\Anachron\Drupal\Controller\DrupalGetFormController">DrupalGetFormController</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Controller-PageCallbackController.html"><abbr title="\Drupflare\Anachron\Drupal\Controller\PageCallbackController">PageCallbackController</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Controller-RetrofitTitleResolver.html"><abbr title="\Drupflare\Anachron\Drupal\Controller\RetrofitTitleResolver">RetrofitTitleResolver</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1424149618"></a>
+								<a href="namespaces/drupflare-anachron-drupal-dependencyinjection.html" style="margin-left: 30px; padding-left: 0">DependencyInjection</a>
+			</div>
+			<div id="namespace-1424149618" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1443673190"></a>
+								<a href="namespaces/drupflare-anachron-drupal-dependencyinjection-compiler.html" style="margin-left: 30px; padding-left: 0">Compiler</a>
+			</div>
+			<div id="namespace-1443673190" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-DependencyInjection-Compiler-FilesAutoloaderPass.html"><abbr title="\Drupflare\Anachron\Drupal\DependencyInjection\Compiler\FilesAutoloaderPass">FilesAutoloaderPass</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-DependencyInjection-Compiler-MemoryCacheFactoryPass.html"><abbr title="\Drupflare\Anachron\Drupal\DependencyInjection\Compiler\MemoryCacheFactoryPass">MemoryCacheFactoryPass</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																							</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-641764835"></a>
+								<a href="namespaces/drupflare-anachron-drupal-entity.html" style="margin-left: 30px; padding-left: 0">Entity</a>
+			</div>
+			<div id="namespace-641764835" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-EntityTypeManager.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\EntityTypeManager">EntityTypeManager</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-LegacyEntity.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\LegacyEntity">LegacyEntity</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-LegacyEntityInfo.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\LegacyEntityInfo">LegacyEntityInfo</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-LegacyEntityTypes.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes">LegacyEntityTypes</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-Role.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\Role">Role</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-WrappedConfigEntity.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\WrappedConfigEntity">WrappedConfigEntity</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Entity-WrappedContentEntity.html"><abbr title="\Drupflare\Anachron\Drupal\Entity\WrappedContentEntity">WrappedContentEntity</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-2018509367"></a>
+								<a href="namespaces/drupflare-anachron-drupal-eventsubscriber.html" style="margin-left: 30px; padding-left: 0">EventSubscriber</a>
+			</div>
+			<div id="namespace-2018509367" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-EventSubscriber-HookExit.html"><abbr title="\Drupflare\Anachron\Drupal\EventSubscriber\HookExit">HookExit</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-EventSubscriber-HookInit.html"><abbr title="\Drupflare\Anachron\Drupal\EventSubscriber\HookInit">HookInit</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-343371607"></a>
+								<a href="namespaces/drupflare-anachron-drupal-extension.html" style="margin-left: 30px; padding-left: 0">Extension</a>
+			</div>
+			<div id="namespace-343371607" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-BuildModules.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\BuildModules">BuildModules</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-CollisionIngest.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\CollisionIngest">CollisionIngest</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-CompatibilityLog.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\CompatibilityLog">CompatibilityLog</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-DeliveredModules.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\DeliveredModules">DeliveredModules</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-ExtensionWrapper.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\ExtensionWrapper">ExtensionWrapper</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-HookInfoRewriter.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\HookInfoRewriter">HookInfoRewriter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-IncludeTimePath.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\IncludeTimePath">IncludeTimePath</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-InfoFileFallback.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\InfoFileFallback">InfoFileFallback</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyAlterModuleHandler.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler">LegacyAlterModuleHandler</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyBlockObject.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyBlockObject">LegacyBlockObject</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyElementInfoTypes.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyElementInfoTypes">LegacyElementInfoTypes</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyElementRenderer.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyElementRenderer">LegacyElementRenderer</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyHookInfo.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyHookInfo">LegacyHookInfo</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyInfoConverter.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyInfoConverter">LegacyInfoConverter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyInfoParser.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyInfoParser">LegacyInfoParser</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacyModuleExtensionList.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacyModuleExtensionList">LegacyModuleExtensionList</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-LegacySystemInfoAlter.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\LegacySystemInfoAlter">LegacySystemInfoAlter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-ModuleAliases.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\ModuleAliases">ModuleAliases</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-SystemTable.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\SystemTable">SystemTable</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Extension-SystemTableQuery.html"><abbr title="\Drupflare\Anachron\Drupal\Extension\SystemTableQuery">SystemTableQuery</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-625667496"></a>
+								<a href="namespaces/drupflare-anachron-drupal-field.html" style="margin-left: 30px; padding-left: 0">Field</a>
+			</div>
+			<div id="namespace-625667496" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Field-FieldTypePluginManager.html"><abbr title="\Drupflare\Anachron\Drupal\Field\FieldTypePluginManager">FieldTypePluginManager</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Field-FieldValidationException.html"><abbr title="\Drupflare\Anachron\Drupal\Field\FieldValidationException">FieldValidationException</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Field-LegacyFieldIds.html"><abbr title="\Drupflare\Anachron\Drupal\Field\LegacyFieldIds">LegacyFieldIds</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Field-LegacyFieldInstance.html"><abbr title="\Drupflare\Anachron\Drupal\Field\LegacyFieldInstance">LegacyFieldInstance</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Field-LegacyFieldTypes.html"><abbr title="\Drupflare\Anachron\Drupal\Field\LegacyFieldTypes">LegacyFieldTypes</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-310759857"></a>
+								<a href="namespaces/drupflare-anachron-drupal-file.html" style="margin-left: 30px; padding-left: 0">File</a>
+			</div>
+			<div id="namespace-310759857" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-File-D7MimeData.html"><abbr title="\Drupflare\Anachron\Drupal\File\D7MimeData">D7MimeData</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1698113366"></a>
+								<a href="namespaces/drupflare-anachron-drupal-filter.html" style="margin-left: 30px; padding-left: 0">Filter</a>
+			</div>
+			<div id="namespace-1698113366" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Filter-FilterPluginManager.html"><abbr title="\Drupflare\Anachron\Drupal\Filter\FilterPluginManager">FilterPluginManager</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Filter-LegacyFilter.html"><abbr title="\Drupflare\Anachron\Drupal\Filter\LegacyFilter">LegacyFilter</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1006373019"></a>
+								<a href="namespaces/drupflare-anachron-drupal-form.html" style="margin-left: 30px; padding-left: 0">Form</a>
+			</div>
+			<div id="namespace-1006373019" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Form-ArrayAccessFormState.html"><abbr title="\Drupflare\Anachron\Drupal\Form\ArrayAccessFormState">ArrayAccessFormState</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Form-DrupalGetForm.html"><abbr title="\Drupflare\Anachron\Drupal\Form\DrupalGetForm">DrupalGetForm</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Form-FormBuilder.html"><abbr title="\Drupflare\Anachron\Drupal\Form\FormBuilder">FormBuilder</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Form-FormValidator.html"><abbr title="\Drupflare\Anachron\Drupal\Form\FormValidator">FormValidator</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-919956545"></a>
+								<a href="namespaces/drupflare-anachron-drupal-http.html" style="margin-left: 30px; padding-left: 0">Http</a>
+			</div>
+			<div id="namespace-919956545" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Http-LegacyResponseHeaders.html"><abbr title="\Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders">LegacyResponseHeaders</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-389809902"></a>
+								<a href="namespaces/drupflare-anachron-drupal-language.html" style="margin-left: 30px; padding-left: 0">Language</a>
+			</div>
+			<div id="namespace-389809902" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Language-GlobalLanguage.html"><abbr title="\Drupflare\Anachron\Drupal\Language\GlobalLanguage">GlobalLanguage</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Language-GlobalLanguageSetter.html"><abbr title="\Drupflare\Anachron\Drupal\Language\GlobalLanguageSetter">GlobalLanguageSetter</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-683799993"></a>
+								<a href="namespaces/drupflare-anachron-drupal-menu.html" style="margin-left: 30px; padding-left: 0">Menu</a>
+			</div>
+			<div id="namespace-683799993" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Menu-LegacyLocalTasksAlter.html"><abbr title="\Drupflare\Anachron\Drupal\Menu\LegacyLocalTasksAlter">LegacyLocalTasksAlter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Menu-LegacyMenu.html"><abbr title="\Drupflare\Anachron\Drupal\Menu\LegacyMenu">LegacyMenu</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Menu-LocalActionManager.html"><abbr title="\Drupflare\Anachron\Drupal\Menu\LocalActionManager">LocalActionManager</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Menu-LocalTaskManager.html"><abbr title="\Drupflare\Anachron\Drupal\Menu\LocalTaskManager">LocalTaskManager</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Menu-MenuLinkManager.html"><abbr title="\Drupflare\Anachron\Drupal\Menu\MenuLinkManager">MenuLinkManager</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1880344607"></a>
+								<a href="namespaces/drupflare-anachron-drupal-paramconverter.html" style="margin-left: 30px; padding-left: 0">ParamConverter</a>
+			</div>
+			<div id="namespace-1880344607" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-ParamConverter-PageArgumentsConverter.html"><abbr title="\Drupflare\Anachron\Drupal\ParamConverter\PageArgumentsConverter">PageArgumentsConverter</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-451770276"></a>
+								<a href="namespaces/drupflare-anachron-drupal-path.html" style="margin-left: 30px; padding-left: 0">Path</a>
+			</div>
+			<div id="namespace-451770276" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Path-CurrentPathStack.html"><abbr title="\Drupflare\Anachron\Drupal\Path\CurrentPathStack">CurrentPathStack</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Path-UrlAlias.html"><abbr title="\Drupflare\Anachron\Drupal\Path\UrlAlias">UrlAlias</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Path-UrlAliasDelete.html"><abbr title="\Drupflare\Anachron\Drupal\Path\UrlAliasDelete">UrlAliasDelete</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1963393031"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin.html" style="margin-left: 30px; padding-left: 0">Plugin</a>
+			</div>
+			<div id="namespace-1963393031" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-255981246"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-block.html" style="margin-left: 30px; padding-left: 0">Block</a>
+			</div>
+			<div id="namespace-255981246" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Block-Block.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Block\Block">Block</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1964380856"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-derivative.html" style="margin-left: 30px; padding-left: 0">Derivative</a>
+			</div>
+			<div id="namespace-1964380856" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-BlockDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\BlockDeriver">BlockDeriver</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-FieldFormatterDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\FieldFormatterDeriver">FieldFormatterDeriver</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-FieldItemDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\FieldItemDeriver">FieldItemDeriver</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-LocalActionDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\LocalActionDeriver">LocalActionDeriver</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-LocalTaskDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\LocalTaskDeriver">LocalTaskDeriver</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Derivative-MenuLinkDeriver.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Derivative\MenuLinkDeriver">MenuLinkDeriver</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-330137872"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-discovery.html" style="margin-left: 30px; padding-left: 0">Discovery</a>
+			</div>
+			<div id="namespace-330137872" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Discovery-InfoHookDeriverDiscovery.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Discovery\InfoHookDeriverDiscovery">InfoHookDeriverDiscovery</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-573124849"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-field.html" style="margin-left: 30px; padding-left: 0">Field</a>
+			</div>
+			<div id="namespace-573124849" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1969386583"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-field-fieldformatter.html" style="margin-left: 30px; padding-left: 0">FieldFormatter</a>
+			</div>
+			<div id="namespace-1969386583" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Field-FieldFormatter-FieldFormatter.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Field\FieldFormatter\FieldFormatter">FieldFormatter</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1218893440"></a>
+								<a href="namespaces/drupflare-anachron-drupal-plugin-field-fieldtype.html" style="margin-left: 30px; padding-left: 0">FieldType</a>
+			</div>
+			<div id="namespace-1218893440" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Field-FieldType-DecoratedFieldItem.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Field\FieldType\DecoratedFieldItem">DecoratedFieldItem</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Field-FieldType-DecoratedOptionsFieldItem.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Field\FieldType\DecoratedOptionsFieldItem">DecoratedOptionsFieldItem</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Field-FieldType-FieldItem.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Field\FieldType\FieldItem">FieldItem</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Plugin-Field-FieldType-FieldItemList.html"><abbr title="\Drupflare\Anachron\Drupal\Plugin\Field\FieldType\FieldItemList">FieldItemList</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																							</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																							</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-690668342"></a>
+								<a href="namespaces/drupflare-anachron-drupal-render.html" style="margin-left: 30px; padding-left: 0">Render</a>
+			</div>
+			<div id="namespace-690668342" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Render-AttachmentResponseSubscriber.html"><abbr title="\Drupflare\Anachron\Drupal\Render\AttachmentResponseSubscriber">AttachmentResponseSubscriber</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Render-LegacyElements.html"><abbr title="\Drupflare\Anachron\Drupal\Render\LegacyElements">LegacyElements</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Render-LegacyPageState.html"><abbr title="\Drupflare\Anachron\Drupal\Render\LegacyPageState">LegacyPageState</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Render-LegacyRenderer.html"><abbr title="\Drupflare\Anachron\Drupal\Render\LegacyRenderer">LegacyRenderer</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Render-RetrofitHtmlResponseAttachmentsProcessor.html"><abbr title="\Drupflare\Anachron\Drupal\Render\RetrofitHtmlResponseAttachmentsProcessor">RetrofitHtmlResponseAttachmentsProcessor</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1756227466"></a>
+								<a href="namespaces/drupflare-anachron-drupal-role.html" style="margin-left: 30px; padding-left: 0">Role</a>
+			</div>
+			<div id="namespace-1756227466" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTableConditions.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTableConditions">RoleTableConditions</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTableResult.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTableResult">RoleTableResult</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTables.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTables">RoleTables</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTableSelect.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTableSelect">RoleTableSelect</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTableSql.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTableSql">RoleTableSql</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Role-RoleTableWrite.html"><abbr title="\Drupflare\Anachron\Drupal\Role\RoleTableWrite">RoleTableWrite</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1044356382"></a>
+								<a href="namespaces/drupflare-anachron-drupal-routing.html" style="margin-left: 30px; padding-left: 0">Routing</a>
+			</div>
+			<div id="namespace-1044356382" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Routing-HookAdminPaths.html"><abbr title="\Drupflare\Anachron\Drupal\Routing\HookAdminPaths">HookAdminPaths</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Routing-HookMenuRegistry.html"><abbr title="\Drupflare\Anachron\Drupal\Routing\HookMenuRegistry">HookMenuRegistry</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Routing-HookMenuRoutes.html"><abbr title="\Drupflare\Anachron\Drupal\Routing\HookMenuRoutes">HookMenuRoutes</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-942241525"></a>
+								<a href="namespaces/drupflare-anachron-drupal-template.html" style="margin-left: 30px; padding-left: 0">Template</a>
+			</div>
+			<div id="namespace-942241525" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Template-RetrofitExtension.html"><abbr title="\Drupflare\Anachron\Drupal\Template\RetrofitExtension">RetrofitExtension</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-856074818"></a>
+								<a href="namespaces/drupflare-anachron-drupal-theme.html" style="margin-left: 30px; padding-left: 0">Theme</a>
+			</div>
+			<div id="namespace-856074818" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Theme-HookPreprocess.html"><abbr title="\Drupflare\Anachron\Drupal\Theme\HookPreprocess">HookPreprocess</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Theme-Registry.html"><abbr title="\Drupflare\Anachron\Drupal\Theme\Registry">Registry</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-679218266"></a>
+								<a href="namespaces/drupflare-anachron-drupal-translation.html" style="margin-left: 30px; padding-left: 0">Translation</a>
+			</div>
+			<div id="namespace-679218266" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Translation-LegacyPlaceholders.html"><abbr title="\Drupflare\Anachron\Drupal\Translation\LegacyPlaceholders">LegacyPlaceholders</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Translation-LegacyTranslationManager.html"><abbr title="\Drupflare\Anachron\Drupal\Translation\LegacyTranslationManager">LegacyTranslationManager</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1062893348"></a>
+								<a href="namespaces/drupflare-anachron-drupal-user.html" style="margin-left: 30px; padding-left: 0">User</a>
+			</div>
+			<div id="namespace-1062893348" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-User-GlobalUser.html"><abbr title="\Drupflare\Anachron\Drupal\User\GlobalUser">GlobalUser</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-User-GlobalUserSetter.html"><abbr title="\Drupflare\Anachron\Drupal\User\GlobalUserSetter">GlobalUserSetter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-User-HookPermissions.html"><abbr title="\Drupflare\Anachron\Drupal\User\HookPermissions">HookPermissions</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-1090472848"></a>
+								<a href="namespaces/drupflare-anachron-drupal-views.html" style="margin-left: 30px; padding-left: 0">Views</a>
+			</div>
+			<div id="namespace-1090472848" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Views-LegacyViewObject.html"><abbr title="\Drupflare\Anachron\Drupal\Views\LegacyViewObject">LegacyViewObject</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Drupal-CoreReturnTypes.html"><abbr title="\Drupflare\Anachron\Drupal\CoreReturnTypes">CoreReturnTypes</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-DB.html"><abbr title="\Drupflare\Anachron\Drupal\DB">DB</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-LegacyGlobals.html"><abbr title="\Drupflare\Anachron\Drupal\LegacyGlobals">LegacyGlobals</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Provider.html"><abbr title="\Drupflare\Anachron\Drupal\Provider">Provider</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Drupal-Switches.html"><abbr title="\Drupflare\Anachron\Drupal\Switches">Switches</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+													<div class="accordion" style="margin-bottom: 0">
+		<div class="accordion-group">
+			<div class="accordion-heading">
+									<a class="accordion-toggle collapsed" data-toggle="collapse" data-target="#namespace-213941060"></a>
+								<a href="namespaces/drupflare-anachron-php.html" style="margin-left: 30px; padding-left: 0">Php</a>
+			</div>
+			<div id="namespace-213941060" class="accordion-body collapse ">
+				<div class="accordion-inner">
+
+					
+					<ul>
+																									<li class="class"><a href="classes/Drupflare-Anachron-Php-CollisionRenamer.html"><abbr title="\Drupflare\Anachron\Php\CollisionRenamer">CollisionRenamer</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Php-CompatibilityRecord.html"><abbr title="\Drupflare\Anachron\Php\CompatibilityRecord">CompatibilityRecord</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Php-DeprecationRewriter.html"><abbr title="\Drupflare\Anachron\Php\DeprecationRewriter">DeprecationRewriter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Php-LegacyRisk.html"><abbr title="\Drupflare\Anachron\Php\LegacyRisk">LegacyRisk</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Php-PhaseTrace.html"><abbr title="\Drupflare\Anachron\Php\PhaseTrace">PhaseTrace</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Php-ReturnTypeRewriter.html"><abbr title="\Drupflare\Anachron\Php\ReturnTypeRewriter">ReturnTypeRewriter</abbr></a></li>
+													<li class="class"><a href="classes/Drupflare-Anachron-Php-SyntaxRewriter.html"><abbr title="\Drupflare\Anachron\Php\SyntaxRewriter">SyntaxRewriter</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																							</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																							</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+					
+					<ul>
+																									<li class="class"><a href="classes/EntityAPIController.html"><abbr title="\EntityAPIController">EntityAPIController</abbr></a></li>
+											</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+		</div>
+	</section>
+	<section class="row-fluid">
+		<div class="span10 offset2">
+			<div class="row-fluid">
+				<div class="span8 content file">
+					<nav>											</nav>
+
+										<h1>
+						<small>src/Drupal/functions/d7/modules</small>
+						user.php</h1>
+					<p>
+						<em></em>
+					</p>
+					
+
+					
+					
+									</div>
+
+				<aside class="span4 detailsbar">
+					<dl>
+													<dt>Package</dt>
+							<dd>
+								<div class="namespace-wrapper">\Application</div>
+							</dd>
+						
+																																
+					</dl>
+					<h2>Tags</h2>
+					<table class="table table-condensed">
+																					<tr>
+									<th>
+										file
+									</th>
+									<td>
+																																<p>Drupal 7 functions from modules/user.</p>
+
+																			</td>
+								</tr>
+																												<tr>
+									<td colspan="2">
+										<em>None found</em>
+									</td>
+								</tr>
+																		</table>
+
+				</aside>
+			</div>
+
+			
+							<div class="row-fluid">
+					<section class="span8 content file">
+						<h2>Functions</h2>
+					</section>
+					<aside class="span4 detailsbar"></aside>
+				</div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_load_multiple" name="method_user_load_multiple" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_load_multiple()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_load_multiple(int[]  <span class="argument">$uids = []</span>, array  <span class="argument">$conditions = []</span>, bool  <span class="argument">$reset = false</span>) : array</pre>
+                <p><em>Loads users by ID, as Drupal 7&#039;s user_load_multiple() did.</em></p>
+                <p>An empty list of IDs loads every user that matches the conditions.</p>
+
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>int[]</td>
+                                <td>$uids </td>
+                                <td><p>The user IDs.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array</td>
+                                <td>$conditions </td>
+                                <td><p>Field conditions.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>bool</td>
+                                <td>$reset </td>
+                                <td><p>Whether to reset the entity cache first.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The users keyed by user ID.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_role_permissions" name="method_user_role_permissions" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_role_permissions()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_role_permissions(array  <span class="argument">$roles = []</span>) : array</pre>
+                <p><em>Returns the permissions of roles, as Drupal 7&#039;s user_role_permissions() did.</em></p>
+                <p>An administrator role gets every permission. Drupal 11 reports no permissions for it,
+because it bypasses the permission check.</p>
+
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>array</td>
+                                <td>$roles </td>
+                                <td><p>Role IDs as keys, such as a user's roles.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>Permission names as keys, with true as the value, for each role ID.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_has_role" name="method_user_has_role" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_has_role()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_has_role(string|int  <span class="argument">$rid</span>, \Drupal\Core\Session\AccountInterface|null  <span class="argument">$account = null</span>) : bool</pre>
+                <p><em>Checks whether an account has a role, as Drupal 7&#039;s user_has_role() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|int</td>
+                                <td>$rid </td>
+                                <td><p>The role ID.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>\Drupal\Core\Session\AccountInterface|null</td>
+                                <td>$account </td>
+                                <td><p>The account to check. Defaults to the current user.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    bool
+                                            &mdash; <p>Whether the account has the role.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_view_access" name="method_user_view_access" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_view_access()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_view_access(\Drupal\Core\Session\AccountInterface|int|string  <span class="argument">$account</span>) : bool</pre>
+                <p><em>Access callback for viewing a user profile, as Drupal 7&#039;s user_view_access() did.</em></p>
+                <p>Anonymous and unknown accounts are denied. Users may view their own profile, and so may
+anyone with 'administer users'. Others need 'access user profiles' and an active account.</p>
+
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>\Drupal\Core\Session\AccountInterface|int|string</td>
+                                <td>$account </td>
+                                <td><p>The account, or its user ID.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    bool
+                                            &mdash; <p>Whether the profile may be viewed.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_edit_access" name="method_user_edit_access" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_edit_access()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_edit_access(\Drupal\Core\Session\AccountInterface  <span class="argument">$account</span>) : bool</pre>
+                <p><em>Access callback for editing a user account, as Drupal 7&#039;s user_edit_access() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>\Drupal\Core\Session\AccountInterface</td>
+                                <td>$account </td>
+                                <td><p>The account being edited.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    bool
+                                            &mdash; <p>Whether the account may be edited. The anonymous account is never editable.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_save" name="method_user_save" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_save()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_save(\Drupal\Core\Session\AccountInterface|object  <span class="argument">$account</span>, array  <span class="argument">$edit = []</span>, string  <span class="argument">$category = &#039;account&#039;</span>) : \Drupal\user\UserInterface</pre>
+                <p><em>Saves a user account, as Drupal 7&#039;s user_save() did.</em></p>
+                <p>An account with no user ID is inserted, otherwise the stored account is updated. The
+password is hashed with the password service. Roles are given by their D7 keys, and the
+anonymous and authenticated roles are implicit in Drupal 11, so they are dropped.</p>
+
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>\Drupal\Core\Session\AccountInterface|object</td>
+                                <td>$account </td>
+                                <td><p>The account, with a uid when it is stored.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array</td>
+                                <td>$edit </td>
+                                <td><p>The values to save, keyed by field name.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>string</td>
+                                <td>$category </td>
+                                <td><p>The account settings category, passed to the user hooks.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    \Drupal\user\UserInterface
+                                            &mdash; <p>The saved account.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_build_content" name="method_user_build_content" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_build_content()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_build_content(\Drupal\user\UserInterface  <span class="argument">$account</span>) : array</pre>
+                <p><em>Builds the profile render array of an account, as Drupal 7&#039;s user_build_content() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>\Drupal\user\UserInterface</td>
+                                <td>$account </td>
+                                <td><p>The account to build.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>The render array for the default view mode.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_role_save" name="method_user_role_save" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_role_save()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_role_save(object  <span class="argument">$role</span>) : int</pre>
+                <p><em>Saves a role, as Drupal 7&#039;s user_role_save() did.</em></p>
+                <p>A new role gets a machine id made from its name, since Drupal 11 role IDs are machine
+names. The id is written back to $role-&gt;rid. The weight defaults to one past the heaviest
+role.</p>
+
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>object</td>
+                                <td>$role </td>
+                                <td><p>The role, with name, and rid when it exists.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    int
+                                            &mdash; <p>SAVED_NEW or SAVED_UPDATED.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method__update_7000_user_role_grant_permissions" name="method__update_7000_user_role_grant_permissions" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">_update_7000_user_role_grant_permissions()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">_update_7000_user_role_grant_permissions(string|int  <span class="argument">$rid</span>, string[]  <span class="argument">$permissions</span>, string  <span class="argument">$module</span>) : mixed</pre>
+                <p><em>Grants permissions to a role, as Drupal 7&#039;s update helper did.</em></p>
+                <p>Drupal 11 stores role permissions on the role config, so this loads the role and saves it.
+The module name Drupal 7 recorded per permission has no Drupal 11 column and is dropped.
+A role that does not exist gets nothing, because Drupal 11 has no orphan permission rows.</p>
+
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string|int</td>
+                                <td>$rid </td>
+                                <td><p>The role id or name.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>string[]</td>
+                                <td>$permissions </td>
+                                <td><p>The permission names to grant.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>string</td>
+                                <td>$module </td>
+                                <td><p>Unused. Kept for the Drupal 7 signature.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    mixed
+                                            &mdash; 
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_module_invoke" name="method_user_module_invoke" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_module_invoke()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_module_invoke(string  <span class="argument">$type</span>, array  <span class="argument">$edit</span>, object  <span class="argument">$account</span>, string|null  <span class="argument">$category = null</span>) : mixed</pre>
+                <p><em>Calls each module&#039;s user_$type hook, as Drupal 7&#039;s user_module_invoke() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string</td>
+                                <td>$type </td>
+                                <td><p>The hook suffix, such as 'insert'.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>array</td>
+                                <td>$edit </td>
+                                <td><p>The form values, passed by reference.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>object</td>
+                                <td>$account </td>
+                                <td><p>The user account.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$category </td>
+                                <td><p>The category of user information.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    mixed
+                                            &mdash; 
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_uid_optional_to_arg" name="method_user_uid_optional_to_arg" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_uid_optional_to_arg()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_uid_optional_to_arg(mixed  <span class="argument">$arg</span>) : mixed</pre>
+                <p><em>Returns the current user&#039;s ID for an empty or &#039;%&#039; argument, as Drupal 7 did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>mixed</td>
+                                <td>$arg </td>
+                                <td><p>The path argument.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    mixed
+                                            &mdash; <p>The current user's ID, or the argument.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_delete_multiple" name="method_user_delete_multiple" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_delete_multiple()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_delete_multiple(array  <span class="argument">$uids</span>) : mixed</pre>
+                <p><em>Deletes user accounts, as Drupal 7&#039;s user_delete_multiple() did.</em></p>
+                <p>The user_delete and entity_delete hooks run for the D7 modules first. The entity storage then
+removes the rows, and the sessions of the accounts are dropped. Rows are removed through the
+entity storage, not by table name, because Drupal 11 stores users in several tables.</p>
+
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>array</td>
+                                <td>$uids </td>
+                                <td><p>The user IDs.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                                    <h4>Throws</h4>
+                    <dl>
+                                                    <dt>\Exception</dt>
+                            <dd><p>Rethrows the error after rolling back.</p>
+</dd>
+                                                                    </dl>
+                
+                                    <h4>Returns</h4>
+                    mixed
+                                            &mdash; 
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method__user_categories" name="method__user_categories" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">_user_categories()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">_user_categories() : array[]</pre>
+                <p><em>Returns the user setting categories sorted by weight, as Drupal 7&#039;s _user_categories() did.</em></p>
+                
+
+                
+                
+                                    <h4>Returns</h4>
+                    array[]
+                                            &mdash; <p>The categories from hook_user_categories().</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_preferred_language" name="method_user_preferred_language" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_preferred_language()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_preferred_language(object  <span class="argument">$account</span>, object|null  <span class="argument">$default = null</span>) : object</pre>
+                <p><em>Returns the language a user prefers, as Drupal 7&#039;s user_preferred_language() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>object</td>
+                                <td>$account </td>
+                                <td><p>The user account.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>object|null</td>
+                                <td>$default </td>
+                                <td><p>The language to return when the account has no valid preference.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    object
+                                            &mdash; <p>The language object.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_modules_installed" name="method_user_modules_installed" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_modules_installed()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_modules_installed(string[]  <span class="argument">$modules</span>) : mixed</pre>
+                <p><em>Grants the permissions of newly installed modules to the admin role, as Drupal 7 did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>string[]</td>
+                                <td>$modules </td>
+                                <td><p>The installed module names.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    mixed
+                                            &mdash; 
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_cancel_access" name="method_user_cancel_access" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_cancel_access()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_cancel_access(object  <span class="argument">$account</span>) : bool</pre>
+                <p><em>Menu access callback for account cancellation, as Drupal 7&#039;s user_cancel_access() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>object</td>
+                                <td>$account </td>
+                                <td><p>The account to cancel.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    bool
+                                            &mdash; <p>True when the current user may cancel the account. Anonymous accounts are never cancelled.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_view" name="method_user_view" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_view()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_view(object  <span class="argument">$account</span>, string  <span class="argument">$view_mode = &#039;full&#039;</span>, string|null  <span class="argument">$langcode = null</span>) : array</pre>
+                <p><em>Builds the render array of a user profile, as Drupal 7&#039;s user_view() did.</em></p>
+                <p>The entity view builder renders the fields. The D7 user_view hooks are not called; they read
+$account-&gt;content, which the Drupal 11 view builder does not expose.</p>
+
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>object</td>
+                                <td>$account </td>
+                                <td><p>The user account.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>string</td>
+                                <td>$view_mode </td>
+                                <td><p>The view mode.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>string|null</td>
+                                <td>$langcode </td>
+                                <td><p>The language code, or null for the current content language.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    array
+                                            &mdash; <p>A render array.</p>
+
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_role_delete" name="method_user_role_delete" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_role_delete()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_role_delete(int|string  <span class="argument">$role</span>) : mixed</pre>
+                <p><em>Deletes a role, as Drupal 7&#039;s user_role_delete() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>int|string</td>
+                                <td>$role </td>
+                                <td><p>The role ID, or the role name for a string that is not a role ID.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    mixed
+                                            &mdash; 
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+									    <div class="row-fluid">
+        <div class="span8 content class">
+            <a id="method_user_multiple_role_edit" name="method_user_multiple_role_edit" class="anchor"></a>
+            <article class="method">
+                <h3 class=" ">user_multiple_role_edit()</h3>
+                <a href="#source-view" role="button" class="pull-right btn" data-toggle="modal" style="font-size: 1.1em; padding: 9px 14px"><i class="fa-solid fa-code"></i></a>
+                <pre class="signature" style="margin-right: 54px;">user_multiple_role_edit(int[]  <span class="argument">$accounts</span>, string  <span class="argument">$operation</span>, string  <span class="argument">$rid</span>) : mixed</pre>
+                <p><em>Adds or removes a role for several accounts, as Drupal 7&#039;s user_multiple_role_edit() did.</em></p>
+                
+
+                                    <h4>Parameters</h4>
+                    <table class="table table-condensed table-hover">
+                                                    <tr>
+                                <td>int[]</td>
+                                <td>$accounts </td>
+                                <td><p>The user IDs.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>string</td>
+                                <td>$operation </td>
+                                <td><p>The operation: 'add_role' or 'remove_role'.</p>
+</td>
+                            </tr>
+                                                    <tr>
+                                <td>string</td>
+                                <td>$rid </td>
+                                <td><p>The role ID.</p>
+</td>
+                            </tr>
+                                            </table>
+                
+                
+                                    <h4>Returns</h4>
+                    mixed
+                                            &mdash; 
+                                                                                </article>
+        </div>
+        <aside class="span4 detailsbar">
+            <h1><i class="fas fa-arrow-down"></i></h1>
+                                                            <dl>
+                                    <dt>File</dt>
+                    <dd><a href="files/src-drupal-functions-d7-modules-user.html"><div class="path-wrapper">src/Drupal/functions/d7/modules/user.php</div></a></dd>
+                                                                                                                
+                                                            </dl>
+            <h2>Tags</h2>
+            <table class="table table-condensed">
+                                                                                            <tr>
+                            <th>
+                                package
+                            </th>
+                            <td>
+                                                                                                        <p>Application</p>
+
+                                                            </td>
+                        </tr>
+                                                </table>
+        </aside>
+    </div>
+
+							
+		</div>
+	</section>
+
+	<div id="source-view" class="modal hide fade" tabindex="-1" role="dialog" aria-labelledby="source-view-label" aria-hidden="true">
+		<div class="modal-header">
+			<button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+			<h3 id="source-view-label"></h3>
+		</div>
+		<div class="modal-body">
+			<pre data-src="files/src/Drupal/functions/d7/modules/user.php.txt" class="language-php line-numbers"></pre>
+		</div>
+	</div>
+
+			<footer class="row-fluid">
+				<section class="span10 offset2">
+					<section class="row-fluid">
+						<section class="span10 offset1">
+							<section class="row-fluid footer-sections">
+								<section
+									class="span4">
+																		<h1>
+										<i class="fa-solid fa-code"></i>
+									</h1>
+									<div>
+										<ul>
+																							<li><a href="namespaces/drupflare.html"><abbr title="\Drupflare">Drupflare</abbr></a></li>
+																					</ul>
+									</div>
+								</section>
+								<section
+									class="span4">
+																		<h1>
+										<i class="fa-solid fa-project-diagram"></i>
+									</h1>
+									<div>
+										<ul>
+											<li><a href="graphs/class.html">Class Hierarchy Diagram</a></li>
+										</ul>
+									</div>
+								</section>
+								<section
+									class="span4">
+																		<h1>
+										<i class="fa-solid fa-thumbtack"></i>
+									</h1>
+									<div>
+										<ul>
+											<li><a href="reports/errors.html">Errors</a></li>
+											<li><a href="reports/markers.html">Markers</a></li>
+										</ul>
+									</div>
+								</section>
+							</section>
+						</section>
+					</section>
+					<section class="row-fluid">
+						<section class="span10 offset1">
+							<hr/>
+							Documentation is powered by
+							<a href="https://www.phpdoc.org/">phpDocumentor
+							</a>
+							and authored
+							                    on
+							December 8th, 2026 at 08:42.
+						</section>
+					</section>
+				</section>
+			</footer>
+		</div>
+		<script src="resources/js/jquery-1.11.0.min.js"></script>
+		<script src="resources/js/ui/1.10.4/jquery-ui.min.js"></script>
+		<script src="resources/js/jquery.smooth-scroll.js"></script>
+		<script src="resources/js/prism.min.js"></script>
+		<script src="resources/js/bootstrap.js"></script>
+		<script src="resources/js/custom.js"></script>
+			<a class="docs-guides" href="../index.html">Guides</a></body>
+</html>

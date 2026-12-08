@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
+		<title>Claims - anachron</title>
+		<meta
+			name="description"
+			content="What anachron claims for a legacy module, what it inherits and what it does not fix, with the evidence for each claim."
+		/>
+		<link
+			rel="icon"
+			href="anachron.ico"
+			sizes="any"
+		/>
+		<link
+			rel="icon"
+			type="image/png"
+			sizes="128x128"
+			href="anachron_128.png"
+		/>
+		<link
+			rel="apple-touch-icon"
+			href="anachron_128.png"
+		/>
+		<link
+			rel="canonical"
+			href="https://legacy.drupflare.com/claims.html"
+		/>
+		<meta
+			property="og:type"
+			content="website"
+		/>
+		<meta
+			property="og:site_name"
+			content="anachron"
+		/>
+		<meta
+			property="og:url"
+			content="https://legacy.drupflare.com/claims.html"
+		/>
+		<meta
+			property="og:title"
+			content="Claims - anachron"
+		/>
+		<meta
+			property="og:description"
+			content="What anachron claims for a legacy module, what it inherits and what it does not fix, with the evidence for each claim."
+		/>
+		<meta
+			property="og:image"
+			content="https://legacy.drupflare.com/anachron.png"
+		/>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--fg: #1a1510;
+				--muted: #6a5f52;
+				--bg: #fffdfa;
+				--card: #ffffff;
+				--line: #ece3d8;
+				--accent: #c2540a;
+				--accent-strong: #f07a1a;
+				--glow: color-mix(in oklab, #f07a1a 18%, transparent);
+				--code-bg: #f8f2ea;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--fg: #f3ede5;
+					--muted: #b0a494;
+					--bg: #100d09;
+					--card: #181410;
+					--line: #2c251c;
+					--accent: #ff9a3c;
+					--accent-strong: #ff8a1f;
+					--glow: color-mix(in oklab, #ff8a1f 22%, transparent);
+					--code-bg: #1d1812;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				padding: 0 1.5rem 6rem;
+				background:
+					radial-gradient(60rem 30rem at 50% -10rem, var(--glow), transparent 70%),
+					var(--bg);
+				color: var(--fg);
+				font:
+					16px/1.7 ui-sans-serif,
+					system-ui,
+					-apple-system,
+					Segoe UI,
+					Roboto,
+					sans-serif;
+			}
+			.layout,
+			.site .bar,
+			footer {
+				max-width: 78rem;
+				margin: 0 auto;
+			}
+			main {
+				min-width: 0;
+				max-width: 52rem;
+			}
+			main:focus {
+				outline: none;
+			}
+			.docs-skip {
+				position: absolute;
+				left: 1rem;
+				top: -4rem;
+				z-index: 30;
+				padding: 0.5rem 1rem;
+				border-radius: 0.5rem;
+				background: var(--card);
+				color: var(--accent);
+			}
+			.docs-skip:focus {
+				top: 0.5rem;
+			}
+			.docs-sr {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+			:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
+			.site {
+				margin: 0 -1.5rem 3rem;
+				padding: 0.75rem 1.5rem;
+				border-bottom: 1px solid var(--line);
+			}
+			.site .bar {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.25rem 1.25rem;
+			}
+			.site .brand {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				margin-right: auto;
+				font-weight: 700;
+				letter-spacing: -0.01em;
+			}
+			.site .brand img {
+				width: 1.75rem;
+				height: 1.75rem;
+			}
+			.site a {
+				color: var(--muted);
+				font-size: 0.925rem;
+				text-decoration: none;
+			}
+			.site a:hover,
+			.site a[aria-current] {
+				color: var(--accent);
+			}
+			.site a.brand {
+				color: var(--fg);
+				font-size: 1.05rem;
+			}
+			.site .menu {
+				position: relative;
+			}
+			.site .menu summary {
+				color: var(--muted);
+				font-size: 0.925rem;
+				list-style: none;
+				cursor: pointer;
+			}
+			.site .menu summary::-webkit-details-marker {
+				display: none;
+			}
+			.site .menu summary::after {
+				content: ' \25BE';
+				font-size: 0.75em;
+			}
+			.site .menu summary:hover,
+			.site .menu[open] summary,
+			.site .menu[data-current] summary {
+				color: var(--accent);
+			}
+			.site .menu .panel {
+				position: absolute;
+				z-index: 10;
+				top: 1.9rem;
+				left: -0.75rem;
+				display: flex;
+				flex-direction: column;
+				min-width: 12rem;
+				padding: 0.5rem;
+				border: 1px solid var(--line);
+				border-radius: 0.7rem;
+				background: var(--card);
+				box-shadow: 0 0.75rem 2rem var(--glow);
+			}
+			.site .menu .panel a {
+				padding: 0.4rem 0.75rem;
+				border-radius: 0.4rem;
+			}
+			.site .menu .panel a:hover {
+				background: var(--code-bg);
+			}
+			.docs-menu,
+			.docs-close {
+				padding: 0.3rem 0.8rem;
+				border: 1px solid var(--line);
+				border-radius: 0.5rem;
+				background: var(--card);
+				color: var(--fg);
+				font: inherit;
+				font-size: 0.9rem;
+				cursor: pointer;
+			}
+			.docs-sidebar {
+				inset: 0 auto 0 0;
+				width: min(22rem, 88vw);
+				height: 100%;
+				max-height: none;
+				margin: 0;
+				padding: 1rem 1.25rem 2rem;
+				border: 0;
+				border-right: 1px solid var(--line);
+				overflow-y: auto;
+				background: var(--card);
+				color: var(--fg);
+			}
+			.docs-sidebar::backdrop {
+				background: rgb(0 0 0 / 0.45);
+			}
+			.docs-sidebar-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				margin-bottom: 1rem;
+				font-weight: 700;
+			}
+			.docs-nav details {
+				margin: 0;
+			}
+			.docs-nav summary {
+				padding: 0.35rem 0;
+				list-style: none;
+				cursor: pointer;
+			}
+			.docs-nav summary::-webkit-details-marker {
+				display: none;
+			}
+			.docs-nav summary::before {
+				content: '\25B8';
+				display: inline-block;
+				width: 1rem;
+				color: var(--muted);
+				font-size: 0.8rem;
+			}
+			.docs-nav details[open] > summary::before {
+				content: '\25BE';
+			}
+			.docs-group > summary {
+				margin-top: 0.5rem;
+				color: var(--muted);
+				font-size: 0.8rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.docs-section {
+				margin-left: 0.75rem;
+			}
+			.docs-section > summary {
+				font-size: 0.9rem;
+				font-weight: 600;
+			}
+			.docs-nav ul {
+				margin: 0 0 0.5rem;
+				padding: 0 0 0 1rem;
+				list-style: none;
+			}
+			.docs-nav li {
+				margin: 0;
+			}
+			.docs-nav li a {
+				display: block;
+				padding: 0.25rem 0.6rem;
+				border-left: 2px solid var(--line);
+				color: var(--muted);
+				font-size: 0.9rem;
+				line-height: 1.4;
+				text-decoration: none;
+			}
+			.docs-nav li a:hover {
+				color: var(--accent);
+			}
+			.docs-nav li a[aria-current] {
+				border-left-color: var(--accent-strong);
+				color: var(--accent);
+				font-weight: 600;
+			}
+			.docs-nav .docs-ext::after {
+				content: ' \2197';
+				font-size: 0.8em;
+			}
+			.docs-desc {
+				display: block;
+				padding: 0 0.6rem 0.4rem;
+				border-left: 2px solid var(--line);
+				color: var(--muted);
+				font-size: 0.78rem;
+				line-height: 1.4;
+			}
+			@media (min-width: 64rem) {
+				.layout {
+					display: grid;
+					grid-template-columns: 17rem minmax(0, 1fr);
+					gap: 3rem;
+				}
+				.docs-menu,
+				.docs-close {
+					display: none;
+				}
+				.docs-sidebar {
+					position: sticky;
+					top: 1.5rem;
+					display: block;
+					inset: auto;
+					align-self: start;
+					width: auto;
+					height: auto;
+					max-height: calc(100vh - 3rem);
+					padding: 0 0.5rem 1rem 0;
+					border: 0;
+					background: transparent;
+				}
+				.docs-sidebar-head {
+					display: none;
+				}
+			}
+			@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) {
+				.docs-sidebar {
+					transform: translateX(-100%);
+					transition:
+						transform 0.2s ease,
+						overlay 0.2s allow-discrete,
+						display 0.2s allow-discrete;
+				}
+				.docs-sidebar:popover-open {
+					transform: none;
+				}
+				@starting-style {
+					.docs-sidebar:popover-open {
+						transform: translateX(-100%);
+					}
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				* {
+					transition: none !important;
+					animation: none !important;
+				}
+			}
+			.docs-pager {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+				gap: 0.85rem;
+				margin: 3rem 0 0;
+			}
+			.docs-pager a {
+				display: block;
+				padding: 0.85rem 1.1rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+				color: inherit;
+				text-decoration: none;
+			}
+			.docs-pager a:hover {
+				border-color: var(--accent-strong);
+			}
+			.docs-pager-next {
+				text-align: right;
+			}
+			.docs-pager .docs-pager-label {
+				display: block;
+				color: var(--accent);
+				font-size: 0.78rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.docs-pager strong {
+				display: block;
+			}
+			.docs-pager a > span:last-child {
+				color: var(--muted);
+				font-size: 0.85rem;
+				line-height: 1.45;
+			}
+			h1 {
+				margin: 0 0 0.5rem;
+				font-size: 2.5rem;
+				letter-spacing: -0.03em;
+			}
+			.badges {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.4rem;
+				margin: 0 0 2rem;
+			}
+			.badges img {
+				vertical-align: middle;
+			}
+			.links {
+				display: grid;
+				gap: 0.85rem;
+				grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+				margin: 0 0 1.5rem;
+			}
+			h2.group {
+				margin: 2rem 0 0.75rem;
+				color: var(--muted);
+				font-size: 0.95rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			a.card {
+				display: block;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+				color: inherit;
+				text-decoration: none;
+				transition:
+					border-color 0.15s,
+					box-shadow 0.15s;
+			}
+			a.card:hover {
+				border-color: var(--accent-strong);
+				box-shadow: 0 0 36px -10px var(--glow);
+			}
+			a.card strong {
+				display: block;
+				font-size: 1.02rem;
+			}
+			a.card span {
+				color: var(--muted);
+				font-size: 0.875rem;
+				line-height: 1.5;
+			}
+
+			.readme {
+				overflow-wrap: break-word;
+			}
+			.readme h1 {
+				margin: 0 0 1.25rem;
+			}
+			.readme h2 {
+				margin: 3rem 0 1rem;
+				padding-bottom: 0.4rem;
+				border-bottom: 1px solid var(--line);
+				font-size: 1.55rem;
+				letter-spacing: -0.01em;
+			}
+			.readme h3 {
+				margin: 2rem 0 0.75rem;
+				font-size: 1.2rem;
+			}
+			.readme a {
+				color: var(--accent);
+				text-underline-offset: 0.2em;
+			}
+			.readme hr {
+				margin: 3rem 0;
+				border: 0;
+				border-top: 1px solid var(--line);
+			}
+			.readme blockquote {
+				margin: 1.5rem 0;
+				padding: 0.25rem 0 0.25rem 1.25rem;
+				border-left: 3px solid var(--accent-strong);
+				color: var(--muted);
+			}
+			.readme ul,
+			.readme ol {
+				padding-left: 1.4rem;
+			}
+			.readme li {
+				margin: 0.35rem 0;
+			}
+			.readme li::marker {
+				color: var(--accent-strong);
+			}
+			.readme .toc {
+				margin: 1.5rem 0 2rem;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+			}
+			.readme .crumbs {
+				margin: -1.5rem 0 1.5rem;
+				color: var(--muted);
+				font-size: 0.875rem;
+			}
+			.readme .toc ol {
+				columns: 2 15rem;
+				margin: 0.5rem 0 0;
+			}
+			.readme code {
+				font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+			}
+			.readme :not(pre) > code {
+				padding: 0.15em 0.4em;
+				border-radius: 0.35rem;
+				background: var(--code-bg);
+				font-size: 0.85em;
+				overflow-wrap: anywhere;
+			}
+			.readme pre {
+				margin: 1.25rem 0;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				overflow-x: auto;
+				background: var(--code-bg);
+				font-size: 0.85rem;
+				line-height: 1.6;
+			}
+			.readme pre code {
+				display: block;
+			}
+
+			.readme .shiki,
+			.readme .shiki span {
+				color: var(--shiki-light);
+				background-color: var(--shiki-light-bg);
+			}
+			@media (prefers-color-scheme: dark) {
+				.readme .shiki,
+				.readme .shiki span {
+					color: var(--shiki-dark);
+					background-color: var(--shiki-dark-bg);
+				}
+			}
+
+			.readme .table {
+				overflow-x: auto;
+				margin: 1.25rem 0;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+			}
+			.readme table {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: 0.925rem;
+			}
+			.readme th,
+			.readme td {
+				padding: 0.55rem 0.9rem;
+				border-bottom: 1px solid var(--line);
+				text-align: left;
+				vertical-align: top;
+			}
+			.readme th {
+				background: var(--code-bg);
+				font-weight: 600;
+				white-space: nowrap;
+			}
+			.readme tbody tr:last-child td {
+				border-bottom: 0;
+			}
+			.readme p img {
+				max-width: 100%;
+				vertical-align: middle;
+			}
+			.readme .docs-render {
+				margin: 1.25rem 0;
+				overflow-x: auto;
+				text-align: center;
+			}
+			.readme .docs-render svg {
+				max-width: 100%;
+				height: auto;
+			}
+			.readme details {
+				margin: 1.25rem 0;
+				padding: 0.25rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+			}
+			.readme summary {
+				margin: 0.5rem 0;
+				font-weight: 600;
+				cursor: pointer;
+			}
+
+			footer {
+				margin-top: 4rem;
+				padding-top: 1.5rem;
+				border-top: 1px solid var(--line);
+				color: var(--muted);
+				font-size: 0.9rem;
+			}
+			footer a {
+				color: inherit;
+			}
+		</style>
+	</head>
+	<body>
+		<a
+			class="docs-skip"
+			href="#docs-main"
+			>Skip to content</a
+		>
+		<header class="site">
+			<div class="bar">
+				<button
+					type="button"
+					class="docs-menu"
+					popovertarget="docs-sidebar"
+				>
+					Menu
+				</button>
+				<a
+					class="brand"
+					href="index.html"
+				>
+					<img
+						src="anachron_128.png"
+						alt=""
+					/>
+					anachron
+				</a>
+				<details class="menu"><summary>Use</summary><div class="panel"><a href="getting-started.html">Getting Started</a><a href="delivery.html">Delivery Tools</a><a href="typescript.html">TypeScript Package</a></div></details>
+				<details class="menu" data-current><summary>Understand</summary><div class="panel"><a href="claims.html" aria-current="page">Claims</a><a href="caveats.html">Caveats</a><a href="refusals.html">Refusals</a><a href="port-rules.html">Port Rules</a><a href="technical-report.html">Technical Report</a></div></details>
+				<details class="menu"><summary>Reference</summary><div class="panel"><a href="api/index.html">API Reference</a><a href="php/index.html">PHP Reference</a></div></details>
+				<a href="https://github.com/drupflare/anachron">GitHub</a>
+			</div>
+		</header>
+		<div class="layout">
+			<div class="docs-sidebar" id="docs-sidebar" popover>
+<div class="docs-sidebar-head"><span>Documentation</span><button type="button" class="docs-close" popovertarget="docs-sidebar" popovertargetaction="hide">Close</button></div>
+<nav class="docs-nav" aria-label="Documentation"><details class="docs-group"><summary>Getting Started</summary><ul><li><a href="index.html">Overview</a></li><li><a href="getting-started.html">Getting Started</a></li><li><a href="delivery.html">Delivery Tools</a></li><li><a href="typescript.html">TypeScript Package</a></li></ul></details><details class="docs-group" open><summary>Behavior</summary><ul><li><a href="claims.html" aria-current="page">Claims</a><span class="docs-desc">What anachron claims for a legacy module, what it inherits and what it does not fix, with the evidence for each claim.</span></li><li><a href="caveats.html">Caveats</a></li><li><a href="refusals.html">Refusals</a></li><li><a href="port-rules.html">Port Rules</a></li><li><a href="return-types.html">Return Types</a></li><li><a href="namespaced-functions.html">Namespaced Functions</a></li></ul></details><details class="docs-group"><summary>Evidence</summary><ul><li><a href="technical-report.html">Technical Report</a></li></ul></details><details class="docs-group"><summary>Reference</summary><ul><li><a href="api/index.html">API Reference</a><span class="docs-desc">The TypeScript package under ts/, generated by TypeDoc.</span></li><li><a href="php/index.html">PHP Reference</a><span class="docs-desc">The PHP classes and functions under src/, generated by phpDocumentor.</span></li></ul></details></nav>
+</div>
+			<main
+				id="docs-main"
+				tabindex="-1"
+			>
+				
+				<div class="readme">
+					<h1 id="claims">Claims</h1>
+<p>What anachron claims for a legacy module, and what it does not. Each claim names its evidence. A name that is still defined is not behavior that is preserved, so no row below rests on a function resolving. What differs from Drupal 7, row by row, is in <a href="refusals.html">Refusals</a>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Runs</th>
+<th>Inherits</th>
+<th>Does not inherit or fix</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Behaviors a test or a measured run has shown, listed per fixture below.</td>
+<td>The PHP 8.5 engine, core security fixes on code paths that go through core, platform isolation, the host&#39;s deny-by-default guards, and the rule that an access callback that cannot be translated is a deny.</td>
+<td>The module&#39;s own logic and its vulnerabilities, contrib advisories after Drupal 7 support ended, bundled third-party libraries, and performance.</td>
+</tr>
+</tbody></table></div>
+<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#runs">Runs</a></li><li><a href="#inherits">Inherits</a></li><li><a href="#does-not-inherit-or-fix">Does Not Inherit or Fix</a></li><li><a href="#php-85-gap">PHP 8.5 Gap</a></li><li><a href="#polyfill-contract">Polyfill Contract</a></li><li><a href="#field-instances">Field Instances</a></li><li><a href="#cache-tags">Cache Tags</a></li><li><a href="#modules-named-like-core-modules">Modules Named Like Core Modules</a></li><li><a href="#modules-named-like-packed-modules">Modules Named Like Packed Modules</a></li><li><a href="#build-time-module-checks">Build-Time Module Checks</a></li><li><a href="#field-instances-and-stream-wrappers">Field Instances and Stream Wrappers</a></li><li><a href="#procedural-render-callbacks-behind-a-cached-element-info">Procedural Render Callbacks Behind a Cached Element Info</a></li><li><a href="#theme-registry-schema-functions-shared-fields-and-declared-entity-types">Theme Registry, Schema Functions, Shared Fields and Declared Entity Types</a></li><li><a href="#queue-info-file-and-permission-map-functions">Queue, Info File and Permission Map Functions</a></li><li><a href="#parked-gaps">Parked Gaps</a></li></ol></nav><h2 id="runs">Runs</h2>
+<p>Each entry says what was observed and how.</p>
+<ul>
+<li>Drupal 7 <code>{system}</code> table. A module that writes a weight to it with <code>db_update(&#39;system&#39;)</code> or <code>db_query(&#39;UPDATE {system} ...&#39;)</code> changes the weight in <code>core.extension</code>, which orders hooks on Drupal 11. Evidence: <code>tests/Drupal/Integration/Functions/SystemTableTest.php</code>, nine tests. A status write installs or uninstalls the module at once, a schema version goes to the <code>system.schema</code> key value store, and inserted or deleted rows are kept in state and read back (<code>src/Drupal/Extension/SystemTable.php</code>, local source). The other columns are not carried to Drupal 11.</li>
+<li><code>entity_get_info()</code>. Returns the label, base and revision tables, entity keys, bundles and view modes of a Drupal 11 entity type in the Drupal 7 shape. Evidence: <code>EntityInfoTest</code>. Keys with no counterpart (<code>load hook</code>, <code>uri callback</code>, <code>access callback</code>) are left out of a Drupal 11 type, so code that tests for one finds it missing. <code>controller class</code> is set on every type.</li>
+<li>Include-time calls. A module file that calls <code>drupal_get_path()</code>, <code>module_load_include()</code> or <code>module_load_install()</code> while it is being included, before the container exists, finds its own directory from the call stack. Evidence: <code>IncludeTimeFunctionsTest</code>, with a control that errors when the no-container branch is disabled.</li>
+<li>Repeated asset adds. Adding the same CSS or JS file twice keeps one entry with scalar options, as Drupal 7 did. Before this, three adds of one file made every option a list and the weight arithmetic threw a <code>TypeError</code>. Evidence: <code>AttachmentResponseSubscriberTest</code>, and the Panopoly run that reproduced the error after <code>date</code> was enabled.</li>
+<li>Group 1.x memory cache factory on Drupal 11.4. Group declares <code>cache.backend.corefix_memory_no_serialize</code> with a factory that builds <code>new MemoryCache()</code>, and the constructor of <code>MemoryBackend</code> in core 11.4.12 requires the time service, so every container that instantiated the bin threw <code>ArgumentCountError</code>. A compiler pass points that definition at a factory that passes <code>datetime.time</code>; the service id and tags are unchanged. Evidence: <code>MemoryCacheFactoryTest</code>, five tests, one of which shows the core class refusing a call with no argument. Not claimed: any other Group 1.x behavior on 11.4.</li>
+<li>Deprecated forms are rewritten at delivery: a null default on a typed parameter, a default before a required parameter, <code>${name}</code> in a string, <code>case X;</code>, and the casts <code>(boolean)</code>, <code>(integer)</code>, <code>(double)</code> and <code>(binary)</code>. Over the Panopoly tree (n=2,469 files, <code>php -l</code> on PHP 8.5.7, compile-time messages only) the count fell from 117 messages in 54 files to 2 messages in 1 file. The 2 left are return types of methods that override a PHP class such as <code>DateTime</code>. Runtime deprecations, such as a dynamic property, are not in that count. Evidence: <code>DeprecationRewriterTest</code>, 151 recorded cases in the TypeScript port, and <code>scripts/measure/deprecations.php</code>.</li>
+<li>Curly string offsets, <code>$s{0}</code> and <code>$s {0}</code>, are rewritten to <code>$s[0]</code> at delivery. Evidence: 64 cases in <code>SyntaxRewriterTest</code>, including a lint of every output. None of the 1,943 PHP files in the Panopoly tree uses the form (scan of <code>modules/</code>, n=1,943), so no Panopoly behavior depends on it.</li>
+<li>Panopoly (Drupal 7.82 distribution, 75 modules, scratch install and local <code>wrangler dev</code>, n=1 per round). The native control installs and serves. Through anachron, 12 of the first 71 modules enabled in the last full pass before the fixes in this release; the rest were refused on named missing functions (<code>module_load_install()</code>, <code>field_info_instances()</code>, both now defined) or on a module that failed to upload. Later passes enabled 20 modules with the front page at 200, then the first request stopped returning (see Parked Gaps). So Panopoly is not a verified fixture, and no render, form or crud claim is made for it.</li>
+<li><code>legacy_d7_basic</code>, the Drupal 7 fixture in <code>tests/fixtures/legacy</code>, runs under the Legacy suite. APIs with no replacement are listed there as skipped tests; those are the unsupported ones.</li>
+</ul>
+<h2 id="inherits">Inherits</h2>
+<p>These come with Drupal 11 and the platform and need no work in the module. Each one holds only for code that actually reaches the mechanism.</p>
+<ul>
+<li>The PHP 8.5 engine. Module code runs on it, so engine-level fixes apply to it. A module written for PHP 7.4 still has to parse and behave on 8.5; the next section counts where it does not.</li>
+<li>Core security fixes on code paths that go through core. A request that is routed, access-checked, form-token-checked or rendered by core gets core&#39;s current behavior. A shim that implements the work itself does not, and the contract below says which shims map to core.</li>
+<li>Platform isolation. A site runs in its own object and database on the host, so a defect in one module cannot read another site&#39;s data.</li>
+<li>The host&#39;s deny-by-default guards. Owner routes and the <code>/_cfw</code> surface stay behind their credentials whatever a module registers.</li>
+<li>Access translation fails closed. An access callback that anachron cannot translate is a deny, never an allow.</li>
+</ul>
+<h2 id="does-not-inherit-or-fix">Does Not Inherit or Fix</h2>
+<ul>
+<li>The module&#39;s own logic and its vulnerabilities. Running old code on a current core leaves old code. <code>bin/legacy-risk.php</code> counts patterns for review. Over the 1,943 files in the Panopoly tree it counted 15 query strings built by concatenation or interpolation, 18 <code>eval</code> calls, 95 <code>unserialize</code> calls, 4 <code>extract</code> calls, 2 shell commands and 388 direct reads of request input (token scan, n=1,943, a count for review and not a list of findings). Concatenated SQL stays concatenated, and unescaped output stays unescaped.</li>
+<li>Contrib advisories after Drupal 7 support ended. Drupal 7 went end of life on 5 January 2025 (drupal.org, <code>about/drupal-7</code>, read 2026-11-23). Fixes for a Drupal 7 contrib module after that date reach it only through a paid extended support vendor, so a flaw found later in a delivered module is not fixed here.</li>
+<li>Bundled third-party libraries. A module that ships its own copy of a JavaScript or PHP library keeps that copy and its known flaws.</li>
+<li>Performance. Shims cost CPU, and no figure is claimed in either direction. A speed statement needs n and a spread from a deployed worker, and none exists for legacy code.</li>
+</ul>
+<h2 id="php-85-gap">PHP 8.5 Gap</h2>
+<p>Counts from PHPCompatibility 10 (development branch) with <code>testVersion 8.5-</code>, over 75 delivered Panopoly modules (n=234 findings after removing the tool&#39;s own notices) and the Drupal 7 core includes and eight core modules (n=133). The standard also reports changes announced for the next PHP version, and those are counted in the same categories.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Delivered modules</th>
+<th>Core includes</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Removed function, constant or extension</td>
+<td>0</td>
+<td>3 (<code>recode_string()</code>, the <code>recode</code> extension, <code>magic_quotes_runtime</code>)</td>
+<td>None in the delivered modules. The core includes are replaced by the shims, not run.</td>
+</tr>
+<tr>
+<td>Removed syntax</td>
+<td>0 (curly offsets: 0, checked with the rewriter)</td>
+<td>0</td>
+<td>The rewriter handles curly offsets if one appears.</td>
+</tr>
+<tr>
+<td>Changed semantics</td>
+<td>134 (all one: <code>trim()</code> with no character list, whose default gains the form feed in the announced version)</td>
+<td>90 (the same)</td>
+<td>Accepted. A reviewer can disagree where a module relies on form feed surviving a trim.</td>
+</tr>
+<tr>
+<td>Deprecated only</td>
+<td>100 (implicit nullable parameters 28, optional before required 25, <code>(boolean)</code>, <code>(integer)</code> and <code>(double)</code> casts 13, <code>imagedestroy()</code> 6, <code>switch</code> case ending in a semicolon 6, others 22)</td>
+<td>40</td>
+<td>Runs, with deprecation notices on current PHP.</td>
+</tr>
+</tbody></table></div>
+<p>The tool cannot see everything that changed between 7.4 and 8.5. String-to-number comparison, <code>null</code> passed to an internal function&#39;s non-nullable parameter, and array access on <code>null</code> are runtime behaviors and are not counted here. Measuring them needs the deprecation and warning count of a run that reaches the code, which Panopoly does not yet.</p>
+<p>Refused by name: <code>$this</code> used outside an object context. It occurs four times in the scanned tree, all in modules that are not delivered. A delivered module that reached one would fail with an error, which is the behavior PHP 7.1 and later give it.</p>
+<h2 id="polyfill-contract">Polyfill Contract</h2>
+<p>Every polyfill and shim declares one of three outcomes for the call it handles.</p>
+<ul>
+<li>Preserved: the call does what Drupal 7 did.</li>
+<li>Changed: the call does something close, and the difference is written down.</li>
+<li>Refused: the call does not do what Drupal 7 did, and the difference is a row in <a href="refusals.html">Refusals</a>. Where it can, the call answers empty, answers a deny or has no effect, and the row says which.</li>
+</ul>
+<p>A shim for access, input filtering, sessions, tokens or database placeholders maps to the modern secure implementation and never to a looser one. A test shows that a looser input is refused. A shim that fires is recorded: <code>CompatibilityRecord</code> holds the shim, the outcome and a detail, and the system table, the cache tags, the element info alter, the local tasks alter and <code>entity_load()</code> use it. The older removed-function polyfills in <code>src/Php/polyfills.php</code> (<code>each()</code> and the magic quotes functions) do not record yet.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Shim</th>
+<th>Outcome</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>{system}</code> table weights</td>
+<td>Changed</td>
+<td>Weight writes reach config, status writes install or uninstall at once, schema versions go to the key value store, inserted and deleted rows are kept in state. Weights take effect on the next request&#39;s container.</td>
+</tr>
+<tr>
+<td><code>entity_get_info()</code></td>
+<td>Changed</td>
+<td>Only keys with a Drupal 11 equivalent.</td>
+</tr>
+<tr>
+<td><code>field_info_instances()</code></td>
+<td>Changed</td>
+<td>Each instance is a <code>LegacyFieldInstance</code>: reads map to Drupal 7 keys, writes change a copy that <code>field_update_instance()</code> persists. See below.</td>
+</tr>
+<tr>
+<td><code>field_info_instance()</code></td>
+<td>Changed</td>
+<td>Same wrapper, or null.</td>
+</tr>
+<tr>
+<td><code>field_info_field()</code>, <code>_fields()</code></td>
+<td>Changed</td>
+<td>Arrays with <code>id</code>, <code>field_name</code>, <code>deleted</code> (false), <code>type</code>, <code>module</code>, <code>settings</code>, <code>cardinality</code>, <code>translatable</code>, <code>locked</code>, <code>indexes</code>, <code>columns</code> and <code>bundles</code>. No <code>storage</code> key.</td>
+</tr>
+<tr>
+<td><code>field_info_field_types()</code> and the widget and formatter lists</td>
+<td>Changed</td>
+<td>Built from the Drupal 11 plugin managers. Types derived from <code>hook_field_info()</code> lose the <code>retrofit_</code> prefix; every other type keeps its Drupal 11 id.</td>
+</tr>
+<tr>
+<td><code>entity_get_info()</code> <code>controller class</code></td>
+<td>Changed</td>
+<td>Names <code>DrupalDefaultEntityController</code>, whose load refuses for a type Drupal 11 defines. Drupal 7 set the key on every type and contrib code passes it to <code>class_implements()</code>.</td>
+</tr>
+<tr>
+<td><code>hook_TYPE_load()</code> for other types</td>
+<td>Preserved</td>
+<td>A procedural function named <code>MODULE_TYPE_load</code> is skipped for a type Drupal 7 had no load hook for, and recorded. Drupal 7 never called it (refusals.md).</td>
+</tr>
+<tr>
+<td><code>CACHE_TEMPORARY</code></td>
+<td>Changed</td>
+<td>Stored as a permanent item tagged <code>legacy:cache:temporary</code>; <code>cache_clear_all()</code> with no arguments invalidates the tag.</td>
+</tr>
+<tr>
+<td><code>MENU_NOT_FOUND</code>, <code>MENU_ACCESS_DENIED</code>, <code>MENU_SITE_OFFLINE</code></td>
+<td>Changed</td>
+<td>A page callback that answers one throws the 404, 403 or 503 exception.</td>
+</tr>
+<tr>
+<td><code>NODE_NEW_LIMIT</code>, <code>MAINTENANCE_MODE</code></td>
+<td>Refused</td>
+<td>Not defined, as in Drupal 7 on a normal page request (refusals.md). A constant would freeze at the first request in a persistent process. <code>PREG_CLASS_UNICODE_WORD_BOUNDARY</code> is defined (<code>UnicodeTest</code>).</td>
+</tr>
+<tr>
+<td><code>REQUEST_TIME</code></td>
+<td>Changed</td>
+<td>Not a constant. Delivery rewrites each use to <code>anachron_request_time()</code>. An untyped parameter whose whole default is the constant is rewritten to assign it in the body. Any other use PHP evaluates at compile time (a <code>const</code>, a property default, a typed or compound default, an arrow function or a declaration with no body) is left as written and refused by line (<code>SyntaxRewriterTest</code>).</td>
+</tr>
+<tr>
+<td><code>array</code> type on a <code>$form_state</code> parameter</td>
+<td>Changed</td>
+<td>Delivery drops the type, because Drupal 11 passes an object that reads like an array and the type alone fails the call.</td>
+</tr>
+<tr>
+<td><code>hook_menu_local_tasks_alter()</code></td>
+<td>Changed</td>
+<td>Drupal 7 arguments rebuilt; removed tabs removed, added tabs kept if routed and allowed.</td>
+</tr>
+<tr>
+<td>Local actions added by that hook</td>
+<td>Changed</td>
+<td>An action that names a routed path the visitor may open is kept and shown by <code>LocalActionManager</code>; one with no route or no access is recorded as refused (<code>LegacyLocalTasksAlterTest</code>).</td>
+</tr>
+<tr>
+<td><code>hook_element_info_alter()</code></td>
+<td>Changed</td>
+<td>Drupal 7 types Drupal 11 lacks are present during the alter, so an edit to one does not fatal. <code>styles</code>, <code>scripts</code> and <code>markup</code> keep their Drupal 7 callbacks and the edits to them take effect (<code>ElementInfoAlterTest</code>).</td>
+</tr>
+<tr>
+<td>Edits to those missing element types</td>
+<td>Refused</td>
+<td>The other stubs are removed after the alter and each changed one is recorded. Drupal 11 renders no such type, so the edit has no effect.</td>
+</tr>
+<tr>
+<td>Procedural <code>#pre_render</code>, <code>#post_render</code>, <code>#access_callback</code>, <code>#lazy_builder</code></td>
+<td>Changed</td>
+<td>A function name that resolves to PHP code outside Drupal&#39;s <code>core</code> directory is called, as Drupal 7 did. Internal and core functions, and method callbacks, keep Drupal 11&#39;s trusted-callback check. A render array built from user input can name any such function; Drupal 7 had the same exposure.</td>
+</tr>
+<tr>
+<td>Access hook results</td>
+<td>Changed</td>
+<td><code>allow</code>, <code>deny</code> and <code>ignore</code> strings from a Drupal 7 <code>hook_node_access()</code> become allowed, forbidden and neutral. Any other value is no opinion and is recorded. A function that shares a hook&#39;s name and needs more arguments than the hook passes is skipped and recorded.</td>
+</tr>
+<tr>
+<td><code>!</code> placeholder in <code>t()</code>, <code>format_string()</code> and <code>watchdog()</code></td>
+<td>Preserved</td>
+<td>The value is inserted without escaping, as in Drupal 7. Drupal 11 drops the key and warns.</td>
+</tr>
+<tr>
+<td><code>token_replace()</code> options</td>
+<td>Changed</td>
+<td>A <code>callback</code> gets the replacements as strings, as in Drupal 7. <code>sanitize</code> false returns the values unescaped. Token hooks do not see a <code>sanitize</code> option, because Drupal 11 escapes the values itself.</td>
+</tr>
+<tr>
+<td><code>hook_block_view_alter()</code> in a Drupal 7 module</td>
+<td>Changed</td>
+<td>The block argument is an object with <code>module</code>, <code>delta</code>, <code>title</code>, <code>status</code>, <code>weight</code> and <code>region</code>. See <a href="refusals.html">Refusals</a>.</td>
+</tr>
+<tr>
+<td><code>hook_system_info_alter()</code></td>
+<td>Changed</td>
+<td>An implementation not typed <code>Extension</code> gets an object with <code>name</code>, <code>type</code>, <code>uri</code>, <code>filename</code> and <code>info</code>. The other <code>{system}</code> columns are not set.</td>
+</tr>
+<tr>
+<td><code>entity_load()</code> of a type no module registers</td>
+<td>Refused</td>
+<td>Answers an empty list or null and records the type (<code>EntityInfoTest</code>). A type a module declares through <code>hook_entity_info()</code> is registered and loads (see Declared Entity Types below), so only a type no module declares gets this.</td>
+</tr>
+<tr>
+<td>Array values for a <code>db_query()</code> placeholder</td>
+<td>Changed</td>
+<td>The placeholder and its argument key gain the <code>[]</code> that Drupal 11 needs, so <code>IN (:ids)</code> expands as in Drupal 7.</td>
+</tr>
+<tr>
+<td><code>files[]</code> of an <code>.info</code> file</td>
+<td>Changed</td>
+<td>Kept as <code>files</code> in the converted <code>.info.yml</code>, because the <code>.info</code> file is not delivered. A listed file that is not delivered is skipped.</td>
+</tr>
+<tr>
+<td><code>node_types_rebuild()</code></td>
+<td>Changed</td>
+<td>Creates missing types from <code>hook_node_info()</code>; title and body settings are not applied.</td>
+</tr>
+<tr>
+<td>Cache bin names</td>
+<td>Changed</td>
+<td><code>cache_NAME</code> reaches the <code>NAME</code> service, or a database backend over <code>cache_NAME</code> when none exists.</td>
+</tr>
+<tr>
+<td><code>cache_clear_all($cid, $bin)</code></td>
+<td>Changed</td>
+<td>Clears the whole bin, wider than Drupal 7. Over-clearing is safe.</td>
+</tr>
+<tr>
+<td><code>each()</code></td>
+<td>Preserved</td>
+<td>Same pair of keys and the array pointer advance.</td>
+</tr>
+<tr>
+<td><code>get_magic_quotes_gpc()</code> and relatives</td>
+<td>Preserved</td>
+<td>Always false, as with magic quotes off.</td>
+</tr>
+<tr>
+<td><code>create_function()</code></td>
+<td>Refused</td>
+<td>A call whose two arguments are string literals is rewritten to a static closure; any other call is left as written, refused by line, and fails as an undefined function. No <code>eval</code> stand-in is offered (<code>SyntaxRewriterTest</code>).</td>
+</tr>
+</tbody></table></div>
+<h2 id="field-instances">Field Instances</h2>
+<p>Drupal 7 module code reads an instance as an array. <code>field_info_instance()</code> and <code>field_info_instances()</code> return a <code>LegacyFieldInstance</code>, which implements <code>ArrayAccess</code>, <code>IteratorAggregate</code> and <code>Countable</code> over the field config entity and maps each key on read: <code>id</code>, <code>field_id</code>, <code>field_name</code>, <code>entity_type</code>, <code>bundle</code>, <code>label</code>, <code>description</code>, <code>required</code>, <code>deleted</code> (always false), <code>settings</code>, <code>default_value</code>, <code>widget</code> (<code>type</code>, <code>module</code>, <code>settings</code>, <code>weight</code>, from the default form display) and <code>display</code> (one entry per view mode with <code>label</code>, <code>type</code>, <code>module</code>, <code>settings</code>, <code>weight</code>).</p>
+<p><code>id</code> and <code>field_id</code> are integers from <code>LegacyFieldIds</code>, and widget and formatter types are Drupal 11 plugin ids, so a module that compares against a Drupal 7 type name finds no match. A key outside the list answers null and is recorded unless a write set it; <code>anachron_field_instance_gaps()</code> returns the keys read, each with the module that asked. A write, an unset or a nested write such as <code>$instance[&#39;widget&#39;][&#39;type&#39;] = &#39;x&#39;</code> changes a copy of the whole array. <code>field_update_instance()</code> persists the copy, and a key outside the list is stored in the field config&#39;s third-party settings. Until then the field config is unchanged. <code>entity()</code> returns the config entity and <code>toArray()</code> the whole array, for code that cannot take an object. Evidence: <code>EntityInfoTest</code> (<code>testAWriteToAnInstanceIsKeptOnTheCopyUntilTheFieldIsUpdated</code>) and <code>tests/Drupal/Unit/Functions/D7/FieldModuleTest.php</code> (<code>testFieldUpdateInstancePersistsTheWholeCopyOfAnInstance</code>).</p>
+<h2 id="cache-tags">Cache Tags</h2>
+<p>Drupal 7 modules have no cache tags, so a page built by legacy code would carry none. anachron collects them on the way: <code>LegacyCacheCollector</code> is a service that lives for one request. The shims write to it and <code>LegacyCacheSubscriber</code> puts the result on the response before the page caches store it (<code>src/Drupal/Cache/</code>).</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Access</th>
+<th>Tag when read</th>
+<th>Invalidated by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>variable_get()</code></td>
+<td><code>legacy:var:NAME</code>, plus <code>config:system.site</code> for the three names core keeps in config</td>
+<td><code>variable_set()</code>, <code>variable_del()</code></td>
+</tr>
+<tr>
+<td><code>cache_get()</code>, <code>cache_get_multiple()</code></td>
+<td><code>legacy:cache:BIN</code> and <code>legacy:cache:BIN:CID</code></td>
+<td><code>cache_set()</code> on that item; <code>cache_clear_all()</code> with a wildcard or no id on the bin</td>
+</tr>
+<tr>
+<td><code>entity_load()</code>, <code>node_load()</code></td>
+<td>the loaded entity&#39;s own tags; the type&#39;s list tag when nothing loaded</td>
+<td>core, when the entity is saved</td>
+</tr>
+<tr>
+<td><code>db_query()</code>, <code>db_select()</code> reads</td>
+<td><code>legacy:table:TABLE</code> per table in <code>{braces}</code>, joins and subselects included</td>
+<td><code>db_insert()</code>, <code>db_update()</code>, <code>db_delete()</code>, <code>db_merge()</code> or a write query on that table</td>
+</tr>
+</tbody></table></div>
+<p>Every write also invalidates <code>legacy:all</code>.</p>
+<p>An access that cannot be tagged fails closed. A query that names a table outside braces adds <code>legacy:all</code>. A read of a table that a core module owns and core writes without these tags makes the response uncacheable (max-age 0). Each case is entered in the compatibility record.</p>
+<p>Security note. Tagging only narrows invalidation. It adds tags, and the response&#39;s contexts and max-age are merged, so the collector cannot make a response cacheable that core computed as uncacheable, and it never removes a context. <code>user_access()</code> without an account adds <code>user.permissions</code>, and <code>user_is_anonymous()</code> and <code>user_is_logged_in()</code> add <code>user.roles:authenticated</code>. Output that depends on the global <code>$user</code> read directly is not visible to the collector. That risk exists without the collector and is not made larger or smaller by it.</p>
+<p>Status. The tags are built and tested (<code>LegacyCacheTagsTest</code>, 14 tests, with a control that fails when invalidation is removed). The claim that scoped invalidation works for Drupal 7 code is a hypothesis with no figure: the hit rate and the fills per write have not been measured, because no Drupal 7 fixture renders yet. The experiment is a scripted read and write workload against a fixture whose modules use the Drupal 7 cache API, run with the collector on and off, reporting hit rate and fills per write with n and spread.</p>
+<h2 id="modules-named-like-core-modules">Modules Named Like Core Modules</h2>
+<p>A Drupal 7 contrib module whose machine name is also a Drupal 11 core module (<code>views</code>, <code>media</code>, <code>link</code> in Panopoly) is not delivered. Uploading it would replace the core module, and the core module is what answers to the name. The decision is a refusal, with the reasons below, not a bridge. <code>bin/convert-info.php --rename-core-collisions</code> and the <code>anachron_rename_core_collisions</code> switch are the opt-in alternative: the module is copied under an <code>anachron_</code> name (<code>anachron_views</code>, <code>anachron_views_ui</code>, <code>anachron_media</code>, <code>anachron_link</code>) and its functions that collide with core are renamed (<code>ModuleAliasesTest</code>, <code>LegacyInfoConverterTest</code>). No test renders a Views page, a media browser field or a link field through it, so the reasons below are not shown to change with the switch on.</p>
+<ul>
+<li><code>views</code>. Drupal 7 Views registered handlers and plugins as classes named in <code>hook_views_data()</code> and <code>hook_views_plugins()</code> arrays (<code>views_handler_field_date</code>). Drupal 11 Views looks plugins up by annotated class and stores views as config. A bridge that exposed <code>views_get_view()</code> under the old name would answer for the function and leave every handler array unreadable, which is the case where a defined name hides a behavior that is gone.</li>
+<li><code>media</code>. Drupal 7 media is a file entity with a browser widget and a <code>media_internet</code> provider layer. Drupal 11 media is its own content entity with its own field types and source plugins. Code written against the Drupal 7 file-entity API has no counterpart to call. This was not checked function by function.</li>
+<li><code>link</code>. The Drupal 7 field type is <code>link_field</code> with the columns <code>url</code>, <code>title</code> and <code>attributes</code> (<code>link.install:45</code>). Drupal 11&#39;s <code>link</code> stores <code>uri</code>, <code>title</code> and <code>options</code>. A module that reads <code>url</code> or <code>attributes</code> from a Drupal 11 item finds neither.</li>
+</ul>
+<p>What a Drupal 7 site that uses them loses: a delivered module that depends on one of them is still delivered, so its own hooks run, and the corpus lane lists those modules in the install note (<code>dependentsOfShadowed()</code>). Any page or form it builds through the missing API is refused at the call, not mapped. For Panopoly that is the Views panes and content panes (<code>views_content</code>, <code>panels</code> panes over views), media browser fields and link fields on Panopoly content types. Rows that render such a page cannot pass. Rows that exercise Drupal 11 core pages (the front page, login, the admin screens of the Drupal 11 site) are not blocked by this refusal.</p>
+<h2 id="modules-named-like-packed-modules">Modules Named Like Packed Modules</h2>
+<p>The Drupal 11 pack the host ships carries contrib modules that Drupal 7 distributions also use. Three of the 71 Panopoly modules share a name with one: <code>ctools</code> (pack 4.1.1), <code>token</code> (pack 8.x-1.17) and <code>pathauto</code> (pack 8.x-1.15). No Panopoly module shares a name with a Drupal 11 core module once <code>views</code>, <code>media</code> and <code>link</code> are left out (n=71, name match over the pack tree on 2026-11-23).</p>
+<p>A delivered module lands in <code>modules/custom/NAME</code>, and the layer makes that copy the one the site uses. Core&#39;s scan has no rule for two same-named modules under one root, so the layer fixes the choice in the container&#39;s module list (<code>DeliveredModules::prefer()</code>) and in the module list service (<code>LegacyModuleExtensionList</code>). An enable of <code>token</code> reported <code>modulePath</code> <code>modules/custom/token</code>. A deployed Panopoly run on 2026-12-07 resolved <code>ctools</code> to <code>modules/contrib/ctools</code> after its update step, and <code>ctools_include()</code> then failed opening a file the pack&#39;s copy does not have. The cause of that change was not isolated, and the two fixes are the response to it. A second deployed run on 2026-12-08, after both fixes (n=1), recorded no failed open of a ctools file in 12,596 log rows. It did not read the module&#39;s path directly, so that shows the symptom absent and does not prove the cause. A third run on 2026-12-08 (n=1) recorded no failed open in 6,359 log rows and did not read the path either. So on a site that took the delivery, the Drupal 7 code answers to the name and the pack&#39;s copy is not reachable by that name. The host&#39;s path-conflict check does not fire, because the two copies sit under different paths. This is a decision and not a refusal: a Drupal 7 module that calls <code>token_replace()</code> or <code>ctools_include()</code> needs the Drupal 7 code to answer, and the Drupal 11 module&#39;s API is another one. What a site loses is the Drupal 11 module of that name; nothing in the pack enables it by default.</p>
+<p>The name match was the first suspect for a kernel that failed to boot with <code>token</code> enabled. It was not the cause: the failure followed Drupal 7 code that asked <code>module_exists()</code> while the container compiled, and a fixture module with a name no pack module has failed the same way (<code>BuildModulesTest</code>).</p>
+<h2 id="build-time-module-checks">Build-Time Module Checks</h2>
+<p><code>hook_module_implements_alter()</code> implementations run while the container compiles, before <code>\Drupal</code> holds a container. Drupal 7 code in them calls <code>module_exists()</code>. With no container set, <code>module_exists()</code> answers from the module list the compile is reading (<code>BuildModules</code>, recorded by the service provider). With no container and no compile in progress it still throws (<code>BuildModulesTest</code>). <code>module_hook()</code>, <code>module_implements()</code>, <code>module_invoke()</code> and <code>module_invoke_all()</code> called from those hooks read each module&#39;s <code>.module</code> file when the build recorded the app root, and throw only when it did not (<code>tests/Drupal/Unit/Functions/D7/ModuleTest.php</code>). A kept Drupal 7 implementation of an aliased module is not seen at build time (refusals.md). Other module functions called from those hooks have no such fallback; the next one that is hit will be recorded here.</p>
+<h2 id="field-instances-and-stream-wrappers">Field Instances and Stream Wrappers</h2>
+<ul>
+<li><code>field_read_instances($params)</code> reads live instances by <code>entity_type</code>, <code>bundle</code> and <code>field_name</code> and returns a flat list of array-like instances. Another condition is refused and recorded, and the read answers nothing. <code>deleted</code> true answers nothing and is recorded, because Drupal 11 keeps no deleted instances to read. Evidence: <code>EntityInfoTest</code>.</li>
+<li><code>file_get_stream_wrappers($filter)</code> returns what the stream wrapper manager lists for the filter, in the shape Drupal 7 used (<code>name</code>, <code>class</code>, <code>description</code>, <code>type</code>). Evidence: <code>EntityInfoTest</code>.</li>
+</ul>
+<h2 id="procedural-render-callbacks-behind-a-cached-element-info">Procedural Render Callbacks Behind a Cached Element Info</h2>
+<p>Core caches the altered element info, so a process that reads it from the cache never ran the alter in which a Drupal 7 module includes the file that defines its <code>#pre_render</code> function. When a bare function name is undefined, the renderer runs the <code>element_info</code> alter once on an empty list so the include loads, then resolves the name. A name still undefined after that fails in core&#39;s resolver. Evidence: <code>LegacyRendererTest</code>.</p>
+<h2 id="theme-registry-schema-functions-shared-fields-and-declared-entity-types">Theme Registry, Schema Functions, Shared Fields and Declared Entity Types</h2>
+<ul>
+<li><code>_theme_process_registry()</code> processes one extension into a registry array through the same code the Drupal 11 registry runs. A module that calls it from <code>hook_theme_registry_alter()</code> to add the templates in its own directory gets them. Evidence: <code>ThemeRegistryAlterTest</code>, which errors with an undefined function without it.</li>
+<li>The Drupal 7 schema functions <code>db_create_table()</code>, <code>db_drop_table()</code>, <code>db_rename_table()</code>, <code>db_drop_field()</code>, <code>db_field_set_default()</code>, <code>db_field_set_no_default()</code>, <code>db_add_primary_key()</code>, <code>db_drop_primary_key()</code>, <code>db_add_unique_key()</code>, <code>db_drop_unique_key()</code>, <code>db_add_index()</code>, <code>db_drop_index()</code>, <code>db_index_exists()</code> and <code>db_find_tables()</code> call the Drupal 11 schema. <code>db_driver()</code> answers the database type (<code>sqlite</code>), so a module that branches on <code>mysql</code> or <code>pgsql</code> takes its fallback. <code>db_next_id()</code> is defined and keeps a <code>sequences</code> table, but the cleanup Drupal 7 ran on cron is not ported, so the table grows by one row per call (<code>src/Drupal/functions/d7/includes/database.php</code>, refusals.md). Evidence: <code>DbTest</code>.</li>
+<li><code>db_merge()-&gt;key($array)</code> takes the whole key array, as Drupal 7 did. Evidence: <code>DbTest</code>, with a control that fails on the Drupal 11 assertion.</li>
+<li>A field made with <code>field_create_field()</code> has a storage for node only. <code>field_create_instance()</code> on another entity type copies that storage to the type first, as a Drupal 7 field belonged to no entity type. Evidence: <code>EntityInfoTest</code>, with a control that fails with the Drupal 11 field exception.</li>
+<li>Entity types a module declares with <code>hook_entity_info()</code> are listed by <code>entity_get_info()</code> and loaded by <code>entity_load()</code>, <code>entity_load_single()</code> and <code>entity_load_unchanged()</code> through the controller class the declaration names. <code>DrupalDefaultEntityController</code> now loads from the declared base table, and still refuses for a type Drupal 11 defines. A declaration with the name of a Drupal 11 type is ignored. <code>hook_entity_info_alter()</code> reaches a declared type. Fields of a declared type are not stored or loaded: <code>field_attach_load()</code>, <code>field_attach_insert()</code> and <code>field_attach_delete()</code> complete and record the type. When the Entity module is not enabled, a fallback <code>EntityAPIController</code> runs create, save and delete on the declared base table; export, import, view, <code>buildContent</code> and <code>deleteRevision</code> are recorded as refused and return null, and no revisions are written. Evidence: <code>EntityInfoTest</code> and <code>tests/Drupal/Unit/Entity/EntityAPIControllerFallbackTest.php</code>.</li>
+</ul>
+<h2 id="queue-info-file-and-permission-map-functions">Queue, Info File and Permission Map Functions</h2>
+<ul>
+<li><code>DrupalQueue::get($name, $reliable)</code> returns the Drupal 11 queue, which has the same item methods. <code>drupal_parse_info_file()</code> reads a Drupal 7 info file, and <code>user_permission_get_modules()</code> maps each permission to the module that provides it. Evidence: <code>CommonTest</code>.</li>
+</ul>
+<h2 id="parked-gaps">Parked Gaps</h2>
+<ul>
+<li>First request. With about 66 Panopoly modules enabled, the first request on a fresh process does not return. The module behind it is not named yet, and no memory figure for Panopoly has been measured. An earlier version of this line quoted 4,294,901,760 bytes; that is the interpreter&#39;s declared heap maximum (<code>getHeapMax()</code>, 65,535 pages of 64 KiB), a constant of the build, and says nothing about use. The front page answered 200 through the first 20 modules.</li>
+<li>Local actions that a Drupal 7 module adds in <code>hook_menu_local_tasks_alter()</code> are kept when they name a route the visitor may open, and recorded as refused otherwise; see the table above.</li>
+<li>The driver change for a serial column inside a composite primary key (<code>defaultconfig.install:38</code> and <code>:64</code>) is built and tested in the driver suite. It reaches a site when the packed driver is rebuilt.</li>
+</ul>
+				</div>
+				<nav class="docs-pager" aria-label="Previous and next pages"><a rel="prev" class="docs-pager-prev" href="typescript.html"><span class="docs-pager-label">Previous</span><strong>TypeScript Package</strong><span>The npm package that adds return types and renames colliding functions outside PHP, what it exports and how its output is checked against the PHP classes.</span></a><a rel="next" class="docs-pager-next" href="caveats.html"><span class="docs-pager-label">Next</span><strong>Caveats</strong><span>Where a module that enables can still fail or behave differently, such as escaped output, placeholders and persistent interpreters.</span></a></nav>
+			</main>
+		</div>
+		<footer>
+			<a href="https://github.com/drupflare/anachron">github.com/drupflare/anachron</a>
+		</footer>
+		<script
+			src="render.js"
+			defer
+		></script>
+	</body>
+</html>

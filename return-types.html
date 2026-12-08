@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
+		<title>Return Types - anachron</title>
+		<meta
+			name="description"
+			content="Why a module can fail to load against Drupal 11 core signatures, and what the return type rewrite changes, narrows and refuses."
+		/>
+		<link
+			rel="icon"
+			href="anachron.ico"
+			sizes="any"
+		/>
+		<link
+			rel="icon"
+			type="image/png"
+			sizes="128x128"
+			href="anachron_128.png"
+		/>
+		<link
+			rel="apple-touch-icon"
+			href="anachron_128.png"
+		/>
+		<link
+			rel="canonical"
+			href="https://legacy.drupflare.com/return-types.html"
+		/>
+		<meta
+			property="og:type"
+			content="website"
+		/>
+		<meta
+			property="og:site_name"
+			content="anachron"
+		/>
+		<meta
+			property="og:url"
+			content="https://legacy.drupflare.com/return-types.html"
+		/>
+		<meta
+			property="og:title"
+			content="Return Types - anachron"
+		/>
+		<meta
+			property="og:description"
+			content="Why a module can fail to load against Drupal 11 core signatures, and what the return type rewrite changes, narrows and refuses."
+		/>
+		<meta
+			property="og:image"
+			content="https://legacy.drupflare.com/anachron.png"
+		/>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--fg: #1a1510;
+				--muted: #6a5f52;
+				--bg: #fffdfa;
+				--card: #ffffff;
+				--line: #ece3d8;
+				--accent: #c2540a;
+				--accent-strong: #f07a1a;
+				--glow: color-mix(in oklab, #f07a1a 18%, transparent);
+				--code-bg: #f8f2ea;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--fg: #f3ede5;
+					--muted: #b0a494;
+					--bg: #100d09;
+					--card: #181410;
+					--line: #2c251c;
+					--accent: #ff9a3c;
+					--accent-strong: #ff8a1f;
+					--glow: color-mix(in oklab, #ff8a1f 22%, transparent);
+					--code-bg: #1d1812;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				padding: 0 1.5rem 6rem;
+				background:
+					radial-gradient(60rem 30rem at 50% -10rem, var(--glow), transparent 70%),
+					var(--bg);
+				color: var(--fg);
+				font:
+					16px/1.7 ui-sans-serif,
+					system-ui,
+					-apple-system,
+					Segoe UI,
+					Roboto,
+					sans-serif;
+			}
+			.layout,
+			.site .bar,
+			footer {
+				max-width: 78rem;
+				margin: 0 auto;
+			}
+			main {
+				min-width: 0;
+				max-width: 52rem;
+			}
+			main:focus {
+				outline: none;
+			}
+			.docs-skip {
+				position: absolute;
+				left: 1rem;
+				top: -4rem;
+				z-index: 30;
+				padding: 0.5rem 1rem;
+				border-radius: 0.5rem;
+				background: var(--card);
+				color: var(--accent);
+			}
+			.docs-skip:focus {
+				top: 0.5rem;
+			}
+			.docs-sr {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+			:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
+			.site {
+				margin: 0 -1.5rem 3rem;
+				padding: 0.75rem 1.5rem;
+				border-bottom: 1px solid var(--line);
+			}
+			.site .bar {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.25rem 1.25rem;
+			}
+			.site .brand {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				margin-right: auto;
+				font-weight: 700;
+				letter-spacing: -0.01em;
+			}
+			.site .brand img {
+				width: 1.75rem;
+				height: 1.75rem;
+			}
+			.site a {
+				color: var(--muted);
+				font-size: 0.925rem;
+				text-decoration: none;
+			}
+			.site a:hover,
+			.site a[aria-current] {
+				color: var(--accent);
+			}
+			.site a.brand {
+				color: var(--fg);
+				font-size: 1.05rem;
+			}
+			.site .menu {
+				position: relative;
+			}
+			.site .menu summary {
+				color: var(--muted);
+				font-size: 0.925rem;
+				list-style: none;
+				cursor: pointer;
+			}
+			.site .menu summary::-webkit-details-marker {
+				display: none;
+			}
+			.site .menu summary::after {
+				content: ' \25BE';
+				font-size: 0.75em;
+			}
+			.site .menu summary:hover,
+			.site .menu[open] summary,
+			.site .menu[data-current] summary {
+				color: var(--accent);
+			}
+			.site .menu .panel {
+				position: absolute;
+				z-index: 10;
+				top: 1.9rem;
+				left: -0.75rem;
+				display: flex;
+				flex-direction: column;
+				min-width: 12rem;
+				padding: 0.5rem;
+				border: 1px solid var(--line);
+				border-radius: 0.7rem;
+				background: var(--card);
+				box-shadow: 0 0.75rem 2rem var(--glow);
+			}
+			.site .menu .panel a {
+				padding: 0.4rem 0.75rem;
+				border-radius: 0.4rem;
+			}
+			.site .menu .panel a:hover {
+				background: var(--code-bg);
+			}
+			.docs-menu,
+			.docs-close {
+				padding: 0.3rem 0.8rem;
+				border: 1px solid var(--line);
+				border-radius: 0.5rem;
+				background: var(--card);
+				color: var(--fg);
+				font: inherit;
+				font-size: 0.9rem;
+				cursor: pointer;
+			}
+			.docs-sidebar {
+				inset: 0 auto 0 0;
+				width: min(22rem, 88vw);
+				height: 100%;
+				max-height: none;
+				margin: 0;
+				padding: 1rem 1.25rem 2rem;
+				border: 0;
+				border-right: 1px solid var(--line);
+				overflow-y: auto;
+				background: var(--card);
+				color: var(--fg);
+			}
+			.docs-sidebar::backdrop {
+				background: rgb(0 0 0 / 0.45);
+			}
+			.docs-sidebar-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				margin-bottom: 1rem;
+				font-weight: 700;
+			}
+			.docs-nav details {
+				margin: 0;
+			}
+			.docs-nav summary {
+				padding: 0.35rem 0;
+				list-style: none;
+				cursor: pointer;
+			}
+			.docs-nav summary::-webkit-details-marker {
+				display: none;
+			}
+			.docs-nav summary::before {
+				content: '\25B8';
+				display: inline-block;
+				width: 1rem;
+				color: var(--muted);
+				font-size: 0.8rem;
+			}
+			.docs-nav details[open] > summary::before {
+				content: '\25BE';
+			}
+			.docs-group > summary {
+				margin-top: 0.5rem;
+				color: var(--muted);
+				font-size: 0.8rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.docs-section {
+				margin-left: 0.75rem;
+			}
+			.docs-section > summary {
+				font-size: 0.9rem;
+				font-weight: 600;
+			}
+			.docs-nav ul {
+				margin: 0 0 0.5rem;
+				padding: 0 0 0 1rem;
+				list-style: none;
+			}
+			.docs-nav li {
+				margin: 0;
+			}
+			.docs-nav li a {
+				display: block;
+				padding: 0.25rem 0.6rem;
+				border-left: 2px solid var(--line);
+				color: var(--muted);
+				font-size: 0.9rem;
+				line-height: 1.4;
+				text-decoration: none;
+			}
+			.docs-nav li a:hover {
+				color: var(--accent);
+			}
+			.docs-nav li a[aria-current] {
+				border-left-color: var(--accent-strong);
+				color: var(--accent);
+				font-weight: 600;
+			}
+			.docs-nav .docs-ext::after {
+				content: ' \2197';
+				font-size: 0.8em;
+			}
+			.docs-desc {
+				display: block;
+				padding: 0 0.6rem 0.4rem;
+				border-left: 2px solid var(--line);
+				color: var(--muted);
+				font-size: 0.78rem;
+				line-height: 1.4;
+			}
+			@media (min-width: 64rem) {
+				.layout {
+					display: grid;
+					grid-template-columns: 17rem minmax(0, 1fr);
+					gap: 3rem;
+				}
+				.docs-menu,
+				.docs-close {
+					display: none;
+				}
+				.docs-sidebar {
+					position: sticky;
+					top: 1.5rem;
+					display: block;
+					inset: auto;
+					align-self: start;
+					width: auto;
+					height: auto;
+					max-height: calc(100vh - 3rem);
+					padding: 0 0.5rem 1rem 0;
+					border: 0;
+					background: transparent;
+				}
+				.docs-sidebar-head {
+					display: none;
+				}
+			}
+			@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) {
+				.docs-sidebar {
+					transform: translateX(-100%);
+					transition:
+						transform 0.2s ease,
+						overlay 0.2s allow-discrete,
+						display 0.2s allow-discrete;
+				}
+				.docs-sidebar:popover-open {
+					transform: none;
+				}
+				@starting-style {
+					.docs-sidebar:popover-open {
+						transform: translateX(-100%);
+					}
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				* {
+					transition: none !important;
+					animation: none !important;
+				}
+			}
+			.docs-pager {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+				gap: 0.85rem;
+				margin: 3rem 0 0;
+			}
+			.docs-pager a {
+				display: block;
+				padding: 0.85rem 1.1rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+				color: inherit;
+				text-decoration: none;
+			}
+			.docs-pager a:hover {
+				border-color: var(--accent-strong);
+			}
+			.docs-pager-next {
+				text-align: right;
+			}
+			.docs-pager .docs-pager-label {
+				display: block;
+				color: var(--accent);
+				font-size: 0.78rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.docs-pager strong {
+				display: block;
+			}
+			.docs-pager a > span:last-child {
+				color: var(--muted);
+				font-size: 0.85rem;
+				line-height: 1.45;
+			}
+			h1 {
+				margin: 0 0 0.5rem;
+				font-size: 2.5rem;
+				letter-spacing: -0.03em;
+			}
+			.badges {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.4rem;
+				margin: 0 0 2rem;
+			}
+			.badges img {
+				vertical-align: middle;
+			}
+			.links {
+				display: grid;
+				gap: 0.85rem;
+				grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+				margin: 0 0 1.5rem;
+			}
+			h2.group {
+				margin: 2rem 0 0.75rem;
+				color: var(--muted);
+				font-size: 0.95rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			a.card {
+				display: block;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+				color: inherit;
+				text-decoration: none;
+				transition:
+					border-color 0.15s,
+					box-shadow 0.15s;
+			}
+			a.card:hover {
+				border-color: var(--accent-strong);
+				box-shadow: 0 0 36px -10px var(--glow);
+			}
+			a.card strong {
+				display: block;
+				font-size: 1.02rem;
+			}
+			a.card span {
+				color: var(--muted);
+				font-size: 0.875rem;
+				line-height: 1.5;
+			}
+
+			.readme {
+				overflow-wrap: break-word;
+			}
+			.readme h1 {
+				margin: 0 0 1.25rem;
+			}
+			.readme h2 {
+				margin: 3rem 0 1rem;
+				padding-bottom: 0.4rem;
+				border-bottom: 1px solid var(--line);
+				font-size: 1.55rem;
+				letter-spacing: -0.01em;
+			}
+			.readme h3 {
+				margin: 2rem 0 0.75rem;
+				font-size: 1.2rem;
+			}
+			.readme a {
+				color: var(--accent);
+				text-underline-offset: 0.2em;
+			}
+			.readme hr {
+				margin: 3rem 0;
+				border: 0;
+				border-top: 1px solid var(--line);
+			}
+			.readme blockquote {
+				margin: 1.5rem 0;
+				padding: 0.25rem 0 0.25rem 1.25rem;
+				border-left: 3px solid var(--accent-strong);
+				color: var(--muted);
+			}
+			.readme ul,
+			.readme ol {
+				padding-left: 1.4rem;
+			}
+			.readme li {
+				margin: 0.35rem 0;
+			}
+			.readme li::marker {
+				color: var(--accent-strong);
+			}
+			.readme .toc {
+				margin: 1.5rem 0 2rem;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+			}
+			.readme .crumbs {
+				margin: -1.5rem 0 1.5rem;
+				color: var(--muted);
+				font-size: 0.875rem;
+			}
+			.readme .toc ol {
+				columns: 2 15rem;
+				margin: 0.5rem 0 0;
+			}
+			.readme code {
+				font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+			}
+			.readme :not(pre) > code {
+				padding: 0.15em 0.4em;
+				border-radius: 0.35rem;
+				background: var(--code-bg);
+				font-size: 0.85em;
+				overflow-wrap: anywhere;
+			}
+			.readme pre {
+				margin: 1.25rem 0;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				overflow-x: auto;
+				background: var(--code-bg);
+				font-size: 0.85rem;
+				line-height: 1.6;
+			}
+			.readme pre code {
+				display: block;
+			}
+
+			.readme .shiki,
+			.readme .shiki span {
+				color: var(--shiki-light);
+				background-color: var(--shiki-light-bg);
+			}
+			@media (prefers-color-scheme: dark) {
+				.readme .shiki,
+				.readme .shiki span {
+					color: var(--shiki-dark);
+					background-color: var(--shiki-dark-bg);
+				}
+			}
+
+			.readme .table {
+				overflow-x: auto;
+				margin: 1.25rem 0;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+			}
+			.readme table {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: 0.925rem;
+			}
+			.readme th,
+			.readme td {
+				padding: 0.55rem 0.9rem;
+				border-bottom: 1px solid var(--line);
+				text-align: left;
+				vertical-align: top;
+			}
+			.readme th {
+				background: var(--code-bg);
+				font-weight: 600;
+				white-space: nowrap;
+			}
+			.readme tbody tr:last-child td {
+				border-bottom: 0;
+			}
+			.readme p img {
+				max-width: 100%;
+				vertical-align: middle;
+			}
+			.readme .docs-render {
+				margin: 1.25rem 0;
+				overflow-x: auto;
+				text-align: center;
+			}
+			.readme .docs-render svg {
+				max-width: 100%;
+				height: auto;
+			}
+			.readme details {
+				margin: 1.25rem 0;
+				padding: 0.25rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+			}
+			.readme summary {
+				margin: 0.5rem 0;
+				font-weight: 600;
+				cursor: pointer;
+			}
+
+			footer {
+				margin-top: 4rem;
+				padding-top: 1.5rem;
+				border-top: 1px solid var(--line);
+				color: var(--muted);
+				font-size: 0.9rem;
+			}
+			footer a {
+				color: inherit;
+			}
+		</style>
+	</head>
+	<body>
+		<a
+			class="docs-skip"
+			href="#docs-main"
+			>Skip to content</a
+		>
+		<header class="site">
+			<div class="bar">
+				<button
+					type="button"
+					class="docs-menu"
+					popovertarget="docs-sidebar"
+				>
+					Menu
+				</button>
+				<a
+					class="brand"
+					href="index.html"
+				>
+					<img
+						src="anachron_128.png"
+						alt=""
+					/>
+					anachron
+				</a>
+				<details class="menu"><summary>Use</summary><div class="panel"><a href="getting-started.html">Getting Started</a><a href="delivery.html">Delivery Tools</a><a href="typescript.html">TypeScript Package</a></div></details>
+				<details class="menu"><summary>Understand</summary><div class="panel"><a href="claims.html">Claims</a><a href="caveats.html">Caveats</a><a href="refusals.html">Refusals</a><a href="port-rules.html">Port Rules</a><a href="technical-report.html">Technical Report</a></div></details>
+				<details class="menu"><summary>Reference</summary><div class="panel"><a href="api/index.html">API Reference</a><a href="php/index.html">PHP Reference</a></div></details>
+				<a href="https://github.com/drupflare/anachron">GitHub</a>
+			</div>
+		</header>
+		<div class="layout">
+			<div class="docs-sidebar" id="docs-sidebar" popover>
+<div class="docs-sidebar-head"><span>Documentation</span><button type="button" class="docs-close" popovertarget="docs-sidebar" popovertargetaction="hide">Close</button></div>
+<nav class="docs-nav" aria-label="Documentation"><details class="docs-group"><summary>Getting Started</summary><ul><li><a href="index.html">Overview</a></li><li><a href="getting-started.html">Getting Started</a></li><li><a href="delivery.html">Delivery Tools</a></li><li><a href="typescript.html">TypeScript Package</a></li></ul></details><details class="docs-group" open><summary>Behavior</summary><ul><li><a href="claims.html">Claims</a></li><li><a href="caveats.html">Caveats</a></li><li><a href="refusals.html">Refusals</a></li><li><a href="port-rules.html">Port Rules</a></li><li><a href="return-types.html" aria-current="page">Return Types</a><span class="docs-desc">Why a module can fail to load against Drupal 11 core signatures, and what the return type rewrite changes, narrows and refuses.</span></li><li><a href="namespaced-functions.html">Namespaced Functions</a></li></ul></details><details class="docs-group"><summary>Evidence</summary><ul><li><a href="technical-report.html">Technical Report</a></li></ul></details><details class="docs-group"><summary>Reference</summary><ul><li><a href="api/index.html">API Reference</a><span class="docs-desc">The TypeScript package under ts/, generated by TypeDoc.</span></li><li><a href="php/index.html">PHP Reference</a><span class="docs-desc">The PHP classes and functions under src/, generated by phpDocumentor.</span></li></ul></details></nav>
+</div>
+			<main
+				id="docs-main"
+				tabindex="-1"
+			>
+				
+				<div class="readme">
+					<h1 id="return-types">Return Types</h1>
+<p>Drupal 11 core declares return types on methods that older modules override without one. PHP checks the override when the class loads, so a module that declares <code>count()</code> where core now says <code>count(): int</code> fails with &quot;Declaration of ... must be compatible&quot; and cannot be enabled. The fault is in the module&#39;s own methods, so a polyfill cannot help.</p>
+<p><code>ReturnTypeRewriter</code> adds the missing type. <code>CoreReturnTypes</code> holds the table of Drupal signatures.</p>
+<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#what-it-changes">What It Changes</a></li><li><a href="#what-it-narrows">What It Narrows</a></li><li><a href="#what-it-refuses">What It Refuses</a></li><li><a href="#why-not-returntypewillchange">Why Not ReturnTypeWillChange</a></li><li><a href="#running-it">Running It</a></li><li><a href="#limits">Limits</a></li></ol></nav><h2 id="what-it-changes">What It Changes</h2>
+<p>The rewriter reads PHP with <code>token_get_all()</code>. For each class method whose name and parameter count match the table, it inserts the return type after the parameter list:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">public</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> function</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> getIterator</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">() {</span></span></code></pre><p>becomes</p>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">public</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> function</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> getIterator</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">()</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">:</span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF"> \ArrayIterator</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> {</span></span></code></pre><p>Nothing else moves. Parameter types, bodies, comments and line numbers stay as they were, and a second run changes nothing.</p>
+<p>A method is covered when its class chain reaches a class in the table, or the class implements <code>ArrayAccess</code>, <code>Iterator</code>, <code>IteratorAggregate</code>, <code>Countable</code> or <code>JsonSerializable</code> and every ancestor is known. The chain can run through other classes of the same module, because the command line tool indexes the whole module first.</p>
+<p>The type is the one core declares, because a subclass must return a subtype. <code>ItemList</code> and <code>Map</code> declare <code>getIterator(): \ArrayIterator</code>, so the added type is <code>\ArrayIterator</code> and not the wider <code>\Traversable</code> that <code>IteratorAggregate</code> alone would suggest. <code>Map</code> does not implement <code>ArrayAccess</code> or <code>Countable</code>, so a <code>Map</code> subclass gains a type on <code>getIterator()</code> only.</p>
+<p>The table covers these core classes: <code>ItemList</code>, <code>Map</code>, <code>ArrayElement</code>, <code>ContentEntityBase</code>, <code>EntityAdapter</code>, <code>LazyRouteCollection</code>, <code>DataDefinition</code>, <code>AttributeArray</code>, <code>Attribute</code>, <code>DeprecatedArray</code>, <code>LazyPluginCollection</code>, <code>GeneratedLink</code>, <code>FormattableMarkup</code>, <code>HtmlEscapedText</code>, <code>TranslatableMarkup</code>, <code>Condition</code>, <code>Insert</code>, <code>StatementBase</code>, and the serialization module&#39;s <code>ComplexDataNormalizer</code> and <code>ListNormalizer</code>. A unit test reads each entry against the installed core. A short list of core subclasses (<code>FieldItemList</code>, <code>FieldItemBase</code>, <code>FieldItemNormalizer</code> and a few others) lets a chain pass through them.</p>
+<h2 id="what-it-narrows">What It Narrows</h2>
+<p>A method that already has a return type can still be wrong, because a child&#39;s type must be a subtype of its parent&#39;s. Code written against an older core often declares a wide union such as <code>ArrayObject|array|string|int|float|bool|null</code> on <code>normalize()</code>, where Drupal 11 declares <code>array</code>. PHP rejects that when the class loads.</p>
+<p>When the chain gives a parent type of <code>array</code>, <code>bool</code>, <code>int</code> or <code>string</code> and the declared type is <code>mixed</code>, a nullable form, or a union that contains the parent type, the rewriter replaces the declared type with the parent&#39;s. It does so only when it can show from the tokens that the method returns the parent&#39;s type already, so the change cannot alter a returned value. Every <code>return</code> must be one of these:</p>
+<ul>
+<li>an array literal, <code>[...]</code> or <code>array(...)</code> (a literal of the scalar type for <code>bool</code>, <code>int</code> and <code>string</code>)</li>
+<li>a cast to the type of a value with no operator in it, such as <code>(array) $object-&gt;items</code></li>
+<li>a call to a core function that always returns an array, such as <code>array_merge()</code>, <code>array_values()</code> or <code>array_map()</code></li>
+<li><code>parent::&lt;the same method&gt;(...)</code>, when no class of the module sits between this class and the core class</li>
+<li>a variable that is not a parameter, is assigned only from the forms above, and is otherwise used only as an element (<code>$v[&#39;a&#39;] = ...</code>), in <code>isset()</code>, <code>empty()</code>, <code>count()</code> or <code>is_array()</code>, or as the returned value</li>
+</ul>
+<p>The body must also end in a <code>return</code> or a <code>throw</code> and must not be a generator. Anything else is refused by name with the method, its line and the line of the return that failed the check, for example &quot;the declared type ArrayObject|array|string|int|float|bool|null is wider than the parent type array and the return on line 8 is not shown to be array&quot;. A declared type that is the same as the parent&#39;s, narrower, or unrelated is left alone without a report.</p>
+<h2 id="what-it-refuses">What It Refuses</h2>
+<p>A method the table names is left alone, and reported with its class, line and reason, in these cases:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>case</th>
+<th>reason reported</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>the body has <code>return;</code> and the type needs a value</td>
+<td>a bare return</td>
+</tr>
+<tr>
+<td>the body returns a literal of another type, such as <code>null</code></td>
+<td>the literal&#39;s type</td>
+</tr>
+<tr>
+<td>the body is a generator and the type is not <code>\Traversable</code></td>
+<td>a generator</td>
+</tr>
+<tr>
+<td>the body never returns and never throws</td>
+<td>no return</td>
+</tr>
+<tr>
+<td>a <code>void</code> method returns a value</td>
+<td>a value under <code>void</code></td>
+</tr>
+<tr>
+<td>the method takes a different number of parameters than core</td>
+<td>the two counts</td>
+</tr>
+<tr>
+<td>the method is not public</td>
+<td>not public</td>
+</tr>
+<tr>
+<td>the chain leaves the module through a class the table lacks</td>
+<td>the ancestor, or the interface, by name</td>
+</tr>
+</tbody></table></div>
+<p>A method that is static is skipped without a report, and so is one whose return type is already the parent&#39;s, narrower, or unrelated; a wider one is narrowed or refused as described above. A <code>count()</code> on a class that implements nothing countable is not a candidate and is not reported either.</p>
+<p>Adding a type where the body can return something else would trade a load-time fatal for a <code>TypeError</code> at call time, so the rewriter reports these and leaves the decision to a person.</p>
+<h2 id="why-not-returntypewillchange">Why Not ReturnTypeWillChange</h2>
+<p><code>#[\ReturnTypeWillChange]</code> silences the deprecation PHP raises for its own internal methods. A parent that is userland code, which includes every Drupal core class, has a real return type, and the attribute does nothing for it. The unit test <code>testReturnTypeWillChangeDoesNotSatisfyAUserlandParent</code> runs that case and expects the fatal.</p>
+<h2 id="running-it">Running It</h2>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">php</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> bin/rewrite-return-types.php</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">module</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> director</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">y</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583"> &#x3C;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">output</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> director</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">y</span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">></span></span></code></pre><p>The tool copies the module to the output directory, rewrites the PHP files in the copy, and prints a JSON report with the files it changed and every refusal. The source directory is only read. The output directory must be empty or absent.</p>
+<p>The corpus runner calls the tool before it uploads a module, so an anachron run needs no manual edit. Set <code>ANACHRON_RETURN_TYPES=off</code> in its environment to upload the module as written.</p>
+<p>The worker applies the same rewrite when it stores a module&#39;s files, whichever route delivered them (<code>/install</code>, <code>/install-lock</code>, <code>/modify</code> or <code>/git</code>). It runs a TypeScript port of the rewriter, since a Worker has no tokenizer to call, and a test holds the port to this class&#39;s output byte for byte. <code>ANACHRON_RETURN_TYPES=off</code> on the worker stores files as delivered. The rewrite is idempotent, so a module the corpus runner already rewrote passes through unchanged.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>A method that returns on some paths and falls off the end on others is not detected. The body check reads <code>return</code> statements and does not follow control flow.</li>
+<li>A class between the module&#39;s method and the table that already declares a different return type can still fail. Load the classes against the target core with <code>php tests/load-classes.php</code> to find it.</li>
+<li>Generated proxy classes that <code>return</code> the result of a method core now declares <code>void</code> need the <code>return</code> removed, not a type added. The rewriter refuses them.</li>
+<li>The narrowing check reads tokens. A return it cannot classify (a property, a method call, a ternary) is refused even when it happens to be an array. A body that ends in an <code>if</code> and <code>else</code> that both return is refused for the same reason.</li>
+<li>Parameter types and implicit nullable defaults are not touched. A wide return type is narrowed only to <code>array</code>, <code>bool</code>, <code>int</code> or <code>string</code>.</li>
+</ul>
+				</div>
+				<nav class="docs-pager" aria-label="Previous and next pages"><a rel="prev" class="docs-pager-prev" href="port-rules.html"><span class="docs-pager-label">Previous</span><strong>Port Rules</strong><span>The narrow cases where anachron chooses the safe behavior over the exact one, and why they apply to every CMS.</span></a><a rel="next" class="docs-pager-next" href="namespaced-functions.html"><span class="docs-pager-label">Next</span><strong>Namespaced Functions</strong><span>The functions that live under the Drupflare\Anachron\Drupal namespace because a global definition would collide with core.</span></a></nav>
+			</main>
+		</div>
+		<footer>
+			<a href="https://github.com/drupflare/anachron">github.com/drupflare/anachron</a>
+		</footer>
+		<script
+			src="render.js"
+			defer
+		></script>
+	</body>
+</html>

@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
+		<title>Technical Report: Legacy CMS Code on a Current Core - anachron</title>
+		<meta
+			name="description"
+			content="The public record of the legacy code anachron targets, with each count and timing labeled by how it was measured."
+		/>
+		<link
+			rel="icon"
+			href="anachron.ico"
+			sizes="any"
+		/>
+		<link
+			rel="icon"
+			type="image/png"
+			sizes="128x128"
+			href="anachron_128.png"
+		/>
+		<link
+			rel="apple-touch-icon"
+			href="anachron_128.png"
+		/>
+		<link
+			rel="canonical"
+			href="https://legacy.drupflare.com/technical-report.html"
+		/>
+		<meta
+			property="og:type"
+			content="website"
+		/>
+		<meta
+			property="og:site_name"
+			content="anachron"
+		/>
+		<meta
+			property="og:url"
+			content="https://legacy.drupflare.com/technical-report.html"
+		/>
+		<meta
+			property="og:title"
+			content="Technical Report: Legacy CMS Code on a Current Core - anachron"
+		/>
+		<meta
+			property="og:description"
+			content="The public record of the legacy code anachron targets, with each count and timing labeled by how it was measured."
+		/>
+		<meta
+			property="og:image"
+			content="https://legacy.drupflare.com/anachron.png"
+		/>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--fg: #1a1510;
+				--muted: #6a5f52;
+				--bg: #fffdfa;
+				--card: #ffffff;
+				--line: #ece3d8;
+				--accent: #c2540a;
+				--accent-strong: #f07a1a;
+				--glow: color-mix(in oklab, #f07a1a 18%, transparent);
+				--code-bg: #f8f2ea;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--fg: #f3ede5;
+					--muted: #b0a494;
+					--bg: #100d09;
+					--card: #181410;
+					--line: #2c251c;
+					--accent: #ff9a3c;
+					--accent-strong: #ff8a1f;
+					--glow: color-mix(in oklab, #ff8a1f 22%, transparent);
+					--code-bg: #1d1812;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				padding: 0 1.5rem 6rem;
+				background:
+					radial-gradient(60rem 30rem at 50% -10rem, var(--glow), transparent 70%),
+					var(--bg);
+				color: var(--fg);
+				font:
+					16px/1.7 ui-sans-serif,
+					system-ui,
+					-apple-system,
+					Segoe UI,
+					Roboto,
+					sans-serif;
+			}
+			.layout,
+			.site .bar,
+			footer {
+				max-width: 78rem;
+				margin: 0 auto;
+			}
+			main {
+				min-width: 0;
+				max-width: 52rem;
+			}
+			main:focus {
+				outline: none;
+			}
+			.docs-skip {
+				position: absolute;
+				left: 1rem;
+				top: -4rem;
+				z-index: 30;
+				padding: 0.5rem 1rem;
+				border-radius: 0.5rem;
+				background: var(--card);
+				color: var(--accent);
+			}
+			.docs-skip:focus {
+				top: 0.5rem;
+			}
+			.docs-sr {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+			:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
+			.site {
+				margin: 0 -1.5rem 3rem;
+				padding: 0.75rem 1.5rem;
+				border-bottom: 1px solid var(--line);
+			}
+			.site .bar {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.25rem 1.25rem;
+			}
+			.site .brand {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				margin-right: auto;
+				font-weight: 700;
+				letter-spacing: -0.01em;
+			}
+			.site .brand img {
+				width: 1.75rem;
+				height: 1.75rem;
+			}
+			.site a {
+				color: var(--muted);
+				font-size: 0.925rem;
+				text-decoration: none;
+			}
+			.site a:hover,
+			.site a[aria-current] {
+				color: var(--accent);
+			}
+			.site a.brand {
+				color: var(--fg);
+				font-size: 1.05rem;
+			}
+			.site .menu {
+				position: relative;
+			}
+			.site .menu summary {
+				color: var(--muted);
+				font-size: 0.925rem;
+				list-style: none;
+				cursor: pointer;
+			}
+			.site .menu summary::-webkit-details-marker {
+				display: none;
+			}
+			.site .menu summary::after {
+				content: ' \25BE';
+				font-size: 0.75em;
+			}
+			.site .menu summary:hover,
+			.site .menu[open] summary,
+			.site .menu[data-current] summary {
+				color: var(--accent);
+			}
+			.site .menu .panel {
+				position: absolute;
+				z-index: 10;
+				top: 1.9rem;
+				left: -0.75rem;
+				display: flex;
+				flex-direction: column;
+				min-width: 12rem;
+				padding: 0.5rem;
+				border: 1px solid var(--line);
+				border-radius: 0.7rem;
+				background: var(--card);
+				box-shadow: 0 0.75rem 2rem var(--glow);
+			}
+			.site .menu .panel a {
+				padding: 0.4rem 0.75rem;
+				border-radius: 0.4rem;
+			}
+			.site .menu .panel a:hover {
+				background: var(--code-bg);
+			}
+			.docs-menu,
+			.docs-close {
+				padding: 0.3rem 0.8rem;
+				border: 1px solid var(--line);
+				border-radius: 0.5rem;
+				background: var(--card);
+				color: var(--fg);
+				font: inherit;
+				font-size: 0.9rem;
+				cursor: pointer;
+			}
+			.docs-sidebar {
+				inset: 0 auto 0 0;
+				width: min(22rem, 88vw);
+				height: 100%;
+				max-height: none;
+				margin: 0;
+				padding: 1rem 1.25rem 2rem;
+				border: 0;
+				border-right: 1px solid var(--line);
+				overflow-y: auto;
+				background: var(--card);
+				color: var(--fg);
+			}
+			.docs-sidebar::backdrop {
+				background: rgb(0 0 0 / 0.45);
+			}
+			.docs-sidebar-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				margin-bottom: 1rem;
+				font-weight: 700;
+			}
+			.docs-nav details {
+				margin: 0;
+			}
+			.docs-nav summary {
+				padding: 0.35rem 0;
+				list-style: none;
+				cursor: pointer;
+			}
+			.docs-nav summary::-webkit-details-marker {
+				display: none;
+			}
+			.docs-nav summary::before {
+				content: '\25B8';
+				display: inline-block;
+				width: 1rem;
+				color: var(--muted);
+				font-size: 0.8rem;
+			}
+			.docs-nav details[open] > summary::before {
+				content: '\25BE';
+			}
+			.docs-group > summary {
+				margin-top: 0.5rem;
+				color: var(--muted);
+				font-size: 0.8rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.docs-section {
+				margin-left: 0.75rem;
+			}
+			.docs-section > summary {
+				font-size: 0.9rem;
+				font-weight: 600;
+			}
+			.docs-nav ul {
+				margin: 0 0 0.5rem;
+				padding: 0 0 0 1rem;
+				list-style: none;
+			}
+			.docs-nav li {
+				margin: 0;
+			}
+			.docs-nav li a {
+				display: block;
+				padding: 0.25rem 0.6rem;
+				border-left: 2px solid var(--line);
+				color: var(--muted);
+				font-size: 0.9rem;
+				line-height: 1.4;
+				text-decoration: none;
+			}
+			.docs-nav li a:hover {
+				color: var(--accent);
+			}
+			.docs-nav li a[aria-current] {
+				border-left-color: var(--accent-strong);
+				color: var(--accent);
+				font-weight: 600;
+			}
+			.docs-nav .docs-ext::after {
+				content: ' \2197';
+				font-size: 0.8em;
+			}
+			.docs-desc {
+				display: block;
+				padding: 0 0.6rem 0.4rem;
+				border-left: 2px solid var(--line);
+				color: var(--muted);
+				font-size: 0.78rem;
+				line-height: 1.4;
+			}
+			@media (min-width: 64rem) {
+				.layout {
+					display: grid;
+					grid-template-columns: 17rem minmax(0, 1fr);
+					gap: 3rem;
+				}
+				.docs-menu,
+				.docs-close {
+					display: none;
+				}
+				.docs-sidebar {
+					position: sticky;
+					top: 1.5rem;
+					display: block;
+					inset: auto;
+					align-self: start;
+					width: auto;
+					height: auto;
+					max-height: calc(100vh - 3rem);
+					padding: 0 0.5rem 1rem 0;
+					border: 0;
+					background: transparent;
+				}
+				.docs-sidebar-head {
+					display: none;
+				}
+			}
+			@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) {
+				.docs-sidebar {
+					transform: translateX(-100%);
+					transition:
+						transform 0.2s ease,
+						overlay 0.2s allow-discrete,
+						display 0.2s allow-discrete;
+				}
+				.docs-sidebar:popover-open {
+					transform: none;
+				}
+				@starting-style {
+					.docs-sidebar:popover-open {
+						transform: translateX(-100%);
+					}
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				* {
+					transition: none !important;
+					animation: none !important;
+				}
+			}
+			.docs-pager {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+				gap: 0.85rem;
+				margin: 3rem 0 0;
+			}
+			.docs-pager a {
+				display: block;
+				padding: 0.85rem 1.1rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+				color: inherit;
+				text-decoration: none;
+			}
+			.docs-pager a:hover {
+				border-color: var(--accent-strong);
+			}
+			.docs-pager-next {
+				text-align: right;
+			}
+			.docs-pager .docs-pager-label {
+				display: block;
+				color: var(--accent);
+				font-size: 0.78rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.docs-pager strong {
+				display: block;
+			}
+			.docs-pager a > span:last-child {
+				color: var(--muted);
+				font-size: 0.85rem;
+				line-height: 1.45;
+			}
+			h1 {
+				margin: 0 0 0.5rem;
+				font-size: 2.5rem;
+				letter-spacing: -0.03em;
+			}
+			.badges {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.4rem;
+				margin: 0 0 2rem;
+			}
+			.badges img {
+				vertical-align: middle;
+			}
+			.links {
+				display: grid;
+				gap: 0.85rem;
+				grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+				margin: 0 0 1.5rem;
+			}
+			h2.group {
+				margin: 2rem 0 0.75rem;
+				color: var(--muted);
+				font-size: 0.95rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			a.card {
+				display: block;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+				color: inherit;
+				text-decoration: none;
+				transition:
+					border-color 0.15s,
+					box-shadow 0.15s;
+			}
+			a.card:hover {
+				border-color: var(--accent-strong);
+				box-shadow: 0 0 36px -10px var(--glow);
+			}
+			a.card strong {
+				display: block;
+				font-size: 1.02rem;
+			}
+			a.card span {
+				color: var(--muted);
+				font-size: 0.875rem;
+				line-height: 1.5;
+			}
+
+			.readme {
+				overflow-wrap: break-word;
+			}
+			.readme h1 {
+				margin: 0 0 1.25rem;
+			}
+			.readme h2 {
+				margin: 3rem 0 1rem;
+				padding-bottom: 0.4rem;
+				border-bottom: 1px solid var(--line);
+				font-size: 1.55rem;
+				letter-spacing: -0.01em;
+			}
+			.readme h3 {
+				margin: 2rem 0 0.75rem;
+				font-size: 1.2rem;
+			}
+			.readme a {
+				color: var(--accent);
+				text-underline-offset: 0.2em;
+			}
+			.readme hr {
+				margin: 3rem 0;
+				border: 0;
+				border-top: 1px solid var(--line);
+			}
+			.readme blockquote {
+				margin: 1.5rem 0;
+				padding: 0.25rem 0 0.25rem 1.25rem;
+				border-left: 3px solid var(--accent-strong);
+				color: var(--muted);
+			}
+			.readme ul,
+			.readme ol {
+				padding-left: 1.4rem;
+			}
+			.readme li {
+				margin: 0.35rem 0;
+			}
+			.readme li::marker {
+				color: var(--accent-strong);
+			}
+			.readme .toc {
+				margin: 1.5rem 0 2rem;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+			}
+			.readme .crumbs {
+				margin: -1.5rem 0 1.5rem;
+				color: var(--muted);
+				font-size: 0.875rem;
+			}
+			.readme .toc ol {
+				columns: 2 15rem;
+				margin: 0.5rem 0 0;
+			}
+			.readme code {
+				font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+			}
+			.readme :not(pre) > code {
+				padding: 0.15em 0.4em;
+				border-radius: 0.35rem;
+				background: var(--code-bg);
+				font-size: 0.85em;
+				overflow-wrap: anywhere;
+			}
+			.readme pre {
+				margin: 1.25rem 0;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				overflow-x: auto;
+				background: var(--code-bg);
+				font-size: 0.85rem;
+				line-height: 1.6;
+			}
+			.readme pre code {
+				display: block;
+			}
+
+			.readme .shiki,
+			.readme .shiki span {
+				color: var(--shiki-light);
+				background-color: var(--shiki-light-bg);
+			}
+			@media (prefers-color-scheme: dark) {
+				.readme .shiki,
+				.readme .shiki span {
+					color: var(--shiki-dark);
+					background-color: var(--shiki-dark-bg);
+				}
+			}
+
+			.readme .table {
+				overflow-x: auto;
+				margin: 1.25rem 0;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+			}
+			.readme table {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: 0.925rem;
+			}
+			.readme th,
+			.readme td {
+				padding: 0.55rem 0.9rem;
+				border-bottom: 1px solid var(--line);
+				text-align: left;
+				vertical-align: top;
+			}
+			.readme th {
+				background: var(--code-bg);
+				font-weight: 600;
+				white-space: nowrap;
+			}
+			.readme tbody tr:last-child td {
+				border-bottom: 0;
+			}
+			.readme p img {
+				max-width: 100%;
+				vertical-align: middle;
+			}
+			.readme .docs-render {
+				margin: 1.25rem 0;
+				overflow-x: auto;
+				text-align: center;
+			}
+			.readme .docs-render svg {
+				max-width: 100%;
+				height: auto;
+			}
+			.readme details {
+				margin: 1.25rem 0;
+				padding: 0.25rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+			}
+			.readme summary {
+				margin: 0.5rem 0;
+				font-weight: 600;
+				cursor: pointer;
+			}
+
+			footer {
+				margin-top: 4rem;
+				padding-top: 1.5rem;
+				border-top: 1px solid var(--line);
+				color: var(--muted);
+				font-size: 0.9rem;
+			}
+			footer a {
+				color: inherit;
+			}
+		</style>
+	</head>
+	<body>
+		<a
+			class="docs-skip"
+			href="#docs-main"
+			>Skip to content</a
+		>
+		<header class="site">
+			<div class="bar">
+				<button
+					type="button"
+					class="docs-menu"
+					popovertarget="docs-sidebar"
+				>
+					Menu
+				</button>
+				<a
+					class="brand"
+					href="index.html"
+				>
+					<img
+						src="anachron_128.png"
+						alt=""
+					/>
+					anachron
+				</a>
+				<details class="menu"><summary>Use</summary><div class="panel"><a href="getting-started.html">Getting Started</a><a href="delivery.html">Delivery Tools</a><a href="typescript.html">TypeScript Package</a></div></details>
+				<details class="menu" data-current><summary>Understand</summary><div class="panel"><a href="claims.html">Claims</a><a href="caveats.html">Caveats</a><a href="refusals.html">Refusals</a><a href="port-rules.html">Port Rules</a><a href="technical-report.html" aria-current="page">Technical Report</a></div></details>
+				<details class="menu"><summary>Reference</summary><div class="panel"><a href="api/index.html">API Reference</a><a href="php/index.html">PHP Reference</a></div></details>
+				<a href="https://github.com/drupflare/anachron">GitHub</a>
+			</div>
+		</header>
+		<div class="layout">
+			<div class="docs-sidebar" id="docs-sidebar" popover>
+<div class="docs-sidebar-head"><span>Documentation</span><button type="button" class="docs-close" popovertarget="docs-sidebar" popovertargetaction="hide">Close</button></div>
+<nav class="docs-nav" aria-label="Documentation"><details class="docs-group"><summary>Getting Started</summary><ul><li><a href="index.html">Overview</a></li><li><a href="getting-started.html">Getting Started</a></li><li><a href="delivery.html">Delivery Tools</a></li><li><a href="typescript.html">TypeScript Package</a></li></ul></details><details class="docs-group"><summary>Behavior</summary><ul><li><a href="claims.html">Claims</a></li><li><a href="caveats.html">Caveats</a></li><li><a href="refusals.html">Refusals</a></li><li><a href="port-rules.html">Port Rules</a></li><li><a href="return-types.html">Return Types</a></li><li><a href="namespaced-functions.html">Namespaced Functions</a></li></ul></details><details class="docs-group" open><summary>Evidence</summary><ul><li><a href="technical-report.html" aria-current="page">Technical Report</a><span class="docs-desc">The public record of the legacy code anachron targets, with each count and timing labeled by how it was measured.</span></li></ul></details><details class="docs-group"><summary>Reference</summary><ul><li><a href="api/index.html">API Reference</a><span class="docs-desc">The TypeScript package under ts/, generated by TypeDoc.</span></li><li><a href="php/index.html">PHP Reference</a><span class="docs-desc">The PHP classes and functions under src/, generated by phpDocumentor.</span></li></ul></details></nav>
+</div>
+			<main
+				id="docs-main"
+				tabindex="-1"
+			>
+				
+				<div class="readme">
+					<h1 id="technical-report-legacy-cms-code-on-a-current-core">Technical Report: Legacy CMS Code on a Current Core</h1>
+<p>What <code>drupflare/anachron</code> does, what the old code it targets looks like, and what was measured to find out. Written for maintainers. Every number carries its method. Where a figure came from a local machine and not a deployed Worker, it says so.</p>
+<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#contents">Contents</a></li><li><a href="#executive-summary">Executive Summary</a></li><li><a href="#source-trees">Source Trees</a></li><li><a href="#method">Method</a></li><li><a href="#break-catalog">Break Catalog</a></li><li><a href="#polyfill-reach">Polyfill Reach</a></li><li><a href="#port-to-drupal-11">Port to Drupal 11</a></li><li><a href="#php-compatibility">PHP Compatibility</a></li><li><a href="#transform-cost">Transform Cost</a></li><li><a href="#security-properties">Security Properties</a></li><li><a href="#instrument-rules">Instrument Rules</a></li><li><a href="#limits">Limits</a></li></ol></nav><h2 id="contents">Contents</h2>
+<ul>
+<li><a href="#executive-summary">Executive Summary</a></li>
+<li><a href="#source-trees">Source Trees</a></li>
+<li><a href="#method">Method</a></li>
+<li><a href="#break-catalog">Break Catalog</a></li>
+<li><a href="#polyfill-reach">Polyfill Reach</a></li>
+<li><a href="#port-to-drupal-11">Port to Drupal 11</a></li>
+<li><a href="#php-compatibility">PHP Compatibility</a></li>
+<li><a href="#transform-cost">Transform Cost</a></li>
+<li><a href="#security-properties">Security Properties</a></li>
+<li><a href="#instrument-rules">Instrument Rules</a></li>
+<li><a href="#limits">Limits</a></li>
+</ul>
+<h2 id="executive-summary">Executive Summary</h2>
+<p>Old CMS code breaks in two ways. Its framework API changed, or PHP itself removed something it calls. anachron addresses both on a current core: it defines removed PHP functions under their original names, and it supplies the old framework functions, hooks and routes the code was written against.</p>
+<p>Four findings shaped the design.</p>
+<ol>
+<li>The break is a cliff followed by a staircase. Drupal 7 to 8 removes most of the API. Drupal 8 to 12 removes 100 to 650 tagged deprecations per step. Joomla 3 to 4 leaves 1,253 of 1,736 class names undefined and unaliased, and Joomla 4 to 6 leaves 19. WordPress core removes almost nothing.</li>
+<li>Function polyfills reach most of the call volume in Drupal 7 code. In a sample of 43 contrib modules, excluding <code>t()</code>, an existing polyfill library defines 72.9% of the calls to core functions that Drupal 11 no longer has, 3.7% are names Drupal 11 still defines, and 23.4% are uncovered. The 155 most-called uncovered functions account for 80% of that remainder.</li>
+<li>PHP removal is a separate, CMS-neutral problem. Drupal 7 core calls no removed function. A sample of 80 long-unmaintained WordPress plugins shows 5 of 80 with a hard PHP 8 break, from removed functions or removed syntax.</li>
+<li>A parse-and-print transform costs about 3.5 to 3.9 ms per KB inside the interpreter, 1.27 times its native cost. That makes a source rewrite affordable once per revision and expensive on every cold boot.</li>
+</ol>
+<p>The package ships four removed-function polyfills and a token-level syntax rewriter. The Drupal layer is a copy of Retrofit (MIT) ported to Drupal 11.4 and 12, with 35 more functions and two opt-in switches. Its classes load against both cores, and a test suite runs fixture modules from Drupal 7 through 10 on Drupal 11. The <a href="#port-to-drupal-11">Port to Drupal 11</a> section gives the counts and what is still open.</p>
+<h2 id="source-trees">Source Trees</h2>
+<p>Counts come from shallow clones of release tags. The commit identifies each tree.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>tree</th>
+<th>tag</th>
+<th>commit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Drupal 7</td>
+<td>7.103</td>
+<td><code>e7242e52</code></td>
+</tr>
+<tr>
+<td>Drupal 8</td>
+<td>8.9.20</td>
+<td><code>e187f925</code></td>
+</tr>
+<tr>
+<td>Drupal 9</td>
+<td>9.5.11</td>
+<td><code>4576b6a4</code></td>
+</tr>
+<tr>
+<td>Drupal 10</td>
+<td>10.6.21</td>
+<td><code>d2200d92</code></td>
+</tr>
+<tr>
+<td>Drupal 11</td>
+<td>11.4.11</td>
+<td><code>76deda03</code></td>
+</tr>
+<tr>
+<td>Drupal 12</td>
+<td>12.0.0-beta2</td>
+<td><code>3df2505f</code></td>
+</tr>
+<tr>
+<td>WordPress 4</td>
+<td>4.9.35</td>
+<td><code>208496d6</code></td>
+</tr>
+<tr>
+<td>WordPress 5</td>
+<td>5.9.20</td>
+<td><code>50f0d0f0</code></td>
+</tr>
+<tr>
+<td>WordPress 6</td>
+<td>6.9.11</td>
+<td><code>669aaf29</code></td>
+</tr>
+<tr>
+<td>WordPress 7</td>
+<td>7.1.4</td>
+<td><code>db96f5ea</code></td>
+</tr>
+<tr>
+<td>Joomla 3</td>
+<td>3.10.12</td>
+<td><code>b0baf82c</code></td>
+</tr>
+<tr>
+<td>Joomla 4</td>
+<td>4.4.14</td>
+<td><code>e215057c</code></td>
+</tr>
+<tr>
+<td>Joomla 5</td>
+<td>5.4.112</td>
+<td><code>b3648130</code></td>
+</tr>
+<tr>
+<td>Joomla 6</td>
+<td>6.2.0</td>
+<td><code>d7b2268f</code></td>
+</tr>
+<tr>
+<td>retrofit-drupal</td>
+<td><code>main</code></td>
+<td><code>fe72017c</code></td>
+</tr>
+</tbody></table></div>
+<p>Drupal 12.0.0 final is not released at the time of writing. Every Drupal 12 figure is beta2.</p>
+<h2 id="method">Method</h2>
+<p><code>scripts/inventory</code> produces every count here. It reads a tree and reports hook names defined in <code>*.api.php</code>, <code>@deprecated</code> tags grouped by the first removal major in each tag, function and class names, and class aliases. Function and class names come from PHP&#39;s tokenizer (<code>token_get_all</code>). A guarded definition counts. Methods and closures don&#39;t. <code>class_alias</code> and <code>JLoader::registerAlias</code> names count as aliases, and a class that survives as an alias isn&#39;t reported as removed. <code>scripts/inventory/calls.php</code> counts calls to a given list of function names the same way, skipping method calls, static calls, definitions and <code>new</code>.</p>
+<p>The scanner skips directories named <code>vendor</code>, <code>node_modules</code>, <code>.git</code>, <code>test</code>, <code>tests</code>, <code>Test</code>, <code>Tests</code>, <code>fixture</code> and <code>fixtures</code>.</p>
+<p>Cross-checks against an independent <code>grep</code>:</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>count</th>
+<th>script</th>
+<th>grep</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Joomla 6.2.0 <code>@deprecated</code> tags</td>
+<td>683</td>
+<td>683</td>
+<td></td>
+</tr>
+<tr>
+<td>Drupal 7.103 hook definitions</td>
+<td>354</td>
+<td>354</td>
+<td></td>
+</tr>
+<tr>
+<td>Drupal 11.4.11 hook definitions</td>
+<td>256</td>
+<td>256</td>
+<td></td>
+</tr>
+<tr>
+<td>Drupal 11.4.11 <code>@deprecated</code></td>
+<td>593</td>
+<td>598</td>
+<td>six tags in <code>core/lib/Drupal/Core/Test/</code> (skipped), one <code>.install</code> tag</td>
+</tr>
+</tbody></table></div>
+<p>A first version of the scanner used a line-anchored regular expression and missed indented function definitions. It listed 127 WordPress functions as removed between 4.9.35 and 7.1.4, and 116 were still defined. It was replaced and its output isn&#39;t used.</p>
+<p>A name that is still defined doesn&#39;t mean behavior is preserved. A same-named function can have a different signature.</p>
+<h2 id="break-catalog">Break Catalog</h2>
+<h3 id="drupal-8-to-12">Drupal 8 to 12</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>step</th>
+<th>tags that name this removal in the older tree</th>
+<th>hooks removed / added</th>
+<th>core modules removed</th>
+<th>PHP minimum</th>
+<th>Symfony</th>
+<th>Twig</th>
+<th>jQuery</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>8.9.20 to 9.5.11</td>
+<td>619 for 9.x (651 total)</td>
+<td>9 / 8</td>
+<td>block_place</td>
+<td>7.0.8 to 7.3</td>
+<td>3.4 to 4.4</td>
+<td>1.38 to 2.15</td>
+<td>3.5.1 to 3.6.3</td>
+</tr>
+<tr>
+<td>9.5.11 to 10.6.21</td>
+<td>129 for 10.x (169 total)</td>
+<td>12 / 5</td>
+<td>aggregator, color, hal, quickedit, rdf, ckeditor 4, simpletest</td>
+<td>7.3 to 8.1</td>
+<td>4.4 to 6.4</td>
+<td>2.15 to 3.28</td>
+<td>3.6.3 to 3.7.1</td>
+</tr>
+<tr>
+<td>10.6.21 to 11.4.11</td>
+<td>225 for 11.x (245 total)</td>
+<td>4 / 14</td>
+<td>action, book, forum, help_topics, statistics, tour, tracker</td>
+<td>8.1 to 8.3</td>
+<td>6.4 to 7.4</td>
+<td>3.28</td>
+<td>3.7.1 to 4.0.0</td>
+</tr>
+<tr>
+<td>11.4.11 to 12.0.0-beta2</td>
+<td>378 for 12.x, none left in beta2 (593 total)</td>
+<td>18 / 0</td>
+<td>ban, contact, field_layout, history, search, settings_tray, shortcut, telephone, toolbar, three themes</td>
+<td>8.3 to 8.5</td>
+<td>7.4 to 8.1</td>
+<td>3.28</td>
+<td>4.0.0</td>
+</tr>
+</tbody></table></div>
+<p>In beta2, <code>Connection::insert()</code> is abstract (<code>Connection.php:833</code>) and <code>createConnectionOptionsFromUrl()</code> lost its <code>$root</code> argument. <code>ConfigFormBase::__construct</code> took <code>$typedConfigManager</code> as optional in 10.6.21 and as required in 11.4.11. <code>ContentEntityForm::__construct</code> lost the <code>NULL</code> defaults on two parameters between 8.9.20 and 9.5.11. Drupal 11 ships jQuery 4.0.0, which removes <code>jQuery.isArray</code> and <code>jQuery.parseJSON</code>. A hook can leave <code>*.api.php</code> and still be implemented: beta2&#39;s <code>CommentHooks.php:280</code> still says &quot;Implements hook_node_update_index()&quot;.</p>
+<p>A drawn sample of 60 items per line shows how much of the old surface survives by name in 11.4.11. The draw takes the first matches per stratum in <code>grep</code> order and leans toward modules that still exist, so the survival share is an upper bound.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>source line</th>
+<th>still present by name</th>
+<th>needs a mechanism</th>
+<th>untranslatable</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Drupal 8</td>
+<td>33 of 60</td>
+<td>14</td>
+<td>13</td>
+</tr>
+<tr>
+<td>Drupal 9</td>
+<td>39 of 60</td>
+<td>8</td>
+<td>13</td>
+</tr>
+<tr>
+<td>Drupal 10</td>
+<td>56 of 60</td>
+<td>2</td>
+<td>2</td>
+</tr>
+</tbody></table></div>
+<h3 id="drupal-7-to-11">Drupal 7 to 11</h3>
+<p>Of 354 Drupal 7 hooks, 87 have the same name in 11.4.11 and 267 don&#39;t. 17 of the 267 are implemented in 11.4.11 through <code>#[Hook(&#39;&lt;name&gt;&#39;)]</code> (a floor: the check read single lines). A stratified sample of 44 of the 267, drawn across 23 modules, splits as follows.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>outcome</th>
+<th>n</th>
+<th>share</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>renamed</td>
+<td>19</td>
+<td>43%</td>
+</tr>
+<tr>
+<td>replaced by another mechanism</td>
+<td>14</td>
+<td>32%</td>
+</tr>
+<tr>
+<td>no successor</td>
+<td>11</td>
+<td>25%</td>
+</tr>
+</tbody></table></div>
+<p>Weighted by stratum size, the estimate over all 267 is about 51%, 33% and 16%. Nineteen of the 23 strata have one or two picks, so the margin on any single figure is wide, roughly 15 points. Renamed hooks are mostly entity hooks that became templated <code>hook_ENTITY_TYPE_*</code> names. Replaced hooks became routes, YAML, plugins or config entities: <code>hook_menu</code>, <code>hook_permission</code>, <code>hook_block_info</code>, <code>hook_field_info</code>, <code>hook_node_info</code>. Hooks with no successor belong to modules gone from core.</p>
+<p>Drupal 7 stores field definitions in <code>field_config</code> and <code>field_config_instance</code>, values in <code>field_data_*</code> and <code>field_revision_*</code>, and settings in <code>variable</code>. Drupal 11 keeps field definitions as config entities, names value tables <code>{entity_type}__{field}</code>, and splits <code>variable</code> between <code>key_value</code> and <code>Settings</code>. A module that reads or writes the old tables has no stock target.</p>
+<p>Of 4,091 function names in Drupal 7.103, 3,759 are absent from 11.4.11, and so are all 470 class names. Most are internal to a core subsystem, so the call-weighted figures below describe real use better than this count does.</p>
+<h3 id="wordpress">WordPress</h3>
+<p>Core keeps deprecated functions. The three deprecation files define 252 functions in 4.9.35 and 321 in 7.1.4, and 16 of 16 sampled 4.9.35 names are still defined. Of 3,232 function names in 4.9.35, 24 are absent from 7.1.4. Minimum PHP rose from 5.2.4 to 5.6.20 to 7.2.24 to 7.4. jQuery went from 1.12.4 to 3.6.0 to 3.7.1, and core still loads jQuery Migrate 3.4.1. <code>wpdb</code> moved from ext/mysql and mysqli branches to mysqli only, and <code>prepare()</code> gained a variadic signature. PHPMailer and Requests moved into namespaces, and core aliases the old names.</p>
+<h3 id="joomla">Joomla</h3>
+<p>Joomla 3.10.12 defines 1,736 class names. In 4.4.14, 1,253 are neither defined nor aliased. They cluster in the bundled FOF framework, legacy <code>JHtml*</code> helpers, legacy router rules, database driver shims and removed plugin classes. 4.4.14 to 5.4.112 drops 15 class names and 5.4.112 to 6.2.0 drops 4.</p>
+<p>Joomla keeps old names alive with alias maps: 377 in the 3.10.12 core classmap, 456 <code>registerAlias</code> calls in 4.4.14, 452 in the 5.4.112 compat plugin, 450 in the 6.2.0 compat6 plugin. Each plugin is named for the major that removes the names (<code>plg_behaviour_compat*.ini</code> in each tree), and the 6.2.0 map still holds 10 of its 450 aliases tagged 4.0 and 438 tagged 6.0 (local source, count of the version argument). 3.10.12 has no behaviour compat plugin, so there was nothing to enable for the 3 to 4 move. In 6.2.0 the plugin is off by default, and its classmap tags say 6.0 while the plugin&#39;s own comment says 7.0.</p>
+<p>Deprecation tags with a removal target: 3.10.12, 9 for 4.0 (1,127 total); 4.4.14, 478 for 6.0; 5.4.112, 516 for 6.0; 6.2.0, 605 for 7.0 and 37 for 8.0. Minimum PHP is 5.3.10, 7.2.5, 8.1.0 and 8.3.0. The front end moves from Bootstrap 2.3.2 and jQuery 1.12.4 to Bootstrap 5.3 and jQuery 3.7.</p>
+<h2 id="polyfill-reach">Polyfill Reach</h2>
+<p>Retrofit (<code>retrofit-drupal/retrofit</code>, MIT) runs Drupal 7 code on Drupal 10. It defines 128 functions, which cover 127 of the 3,357 public-named Drupal 7 functions that Drupal 11 lacks (3.8% by name count). Its hook bridges are event subscribers, service decorators, a route subscriber and plugin derivers. It loads through composer <code>files</code> autoload and <code>$GLOBALS[&#39;conf&#39;][&#39;container_service_providers&#39;]</code>, which core 11.4.11 and 12.0.0-beta2 both still read.</p>
+<p>Call-weighted reach was measured on 43 well-known Drupal 7 contrib modules at their latest <code>7.x</code> branch: 1,789 files and 37,106 calls to Drupal 7 core functions. Contrib stands in for custom code and isn&#39;t the same population. This is a sample.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>group</th>
+<th>calls</th>
+<th>share</th>
+<th>share excluding <code>t()</code></th>
+<th>distinct functions</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>name still defined in Drupal 11 (<code>t()</code> is 18,879 of them)</td>
+<td>19,545</td>
+<td>52.7%</td>
+<td>3.7%</td>
+<td>41</td>
+</tr>
+<tr>
+<td>absent from Drupal 11, defined by Retrofit</td>
+<td>13,295</td>
+<td>35.8%</td>
+<td>72.9%</td>
+<td>115</td>
+</tr>
+<tr>
+<td>absent from Drupal 11, not defined by Retrofit</td>
+<td>4,266</td>
+<td>11.5%</td>
+<td>23.4%</td>
+<td>533</td>
+</tr>
+<tr>
+<td>total</td>
+<td>37,106</td>
+<td>100%</td>
+<td>100%</td>
+<td>689</td>
+</tr>
+</tbody></table></div>
+<p>Adding the 155 most-called uncovered functions would bring by-name coverage excluding <code>t()</code> to 72.9 + 3.7 + 0.8 × 23.4 = 95.3% (arithmetic). The most-called uncovered functions are <code>entity_get_info</code> (278), <code>drupal_get_destination</code> (116), <code>format_plural</code> (95), <code>format_date</code> (91), <code>drupal_strtolower</code> (79) and <code>arg</code> (78).</p>
+<p>Retrofit doesn&#39;t adapt <code>form_alter</code>, <code>hook_menu_alter</code>, actions, tasks, <code>field_attach_*</code> or the <code>$node-&gt;field_x[LANG][delta]</code> array shape. Reading its code against 11.4.11 turned up six defects: <code>module_implements()</code> calls a method core no longer has, <code>render()</code> and one preprocess function call functions deprecated for removal in 13, <code>node_load()</code> with no arguments loads every node, <code>user_role_load_by_name()</code> looks up by machine id, and <code>taxonomy_get_tree()</code> fails on default arguments. <a href="#port-to-drupal-11">Port to Drupal 11</a> records what running the code found. Its tests run on PHP 8.1 and have no Drupal 11 job. Support for Drupal 11 is an open issue and an unmerged pull request from April 2025.</p>
+<p>What function polyfills can&#39;t do: add a method to a core class that still exists, change an extended class&#39;s constructor, or reshape field arrays. In the 60-item samples, 4 of 60 (Drupal 8), 5 of 60 (Drupal 9) and 1 of 60 (Drupal 10) items need a source rewrite.</p>
+<h2 id="port-to-drupal-11">Port to Drupal 11</h2>
+<p>Retrofit at commit <code>fe72017c</code> was copied into <code>src/Drupal</code> and run against Drupal 11.4.11 and 12.0.0-beta2. Every count below is <code>local source</code> unless it says otherwise.</p>
+<p><strong>Class loading.</strong> <code>tests/load-classes.php</code> loads each class in its own process, with core&#39;s module PSR-4 roots registered. The first run on 11.4.11 found three failures that <code>php -l</code> had passed: <code>Entity\Role::__get(string $name)</code> narrowed a core parameter, <code>User\GlobalUser</code> lacked <code>AccountInterface::hasRole()</code>, and <code>drupal_render_children()</code> declared an implicit nullable parameter. Drupal 12.0.0-beta2 added two more: <code>FileSystemInterface::EXISTS_*</code> no longer exists, so the constants now hold the Drupal 7 integers 0, 1 and 2, and four event subscribers needed <code>getSubscribedEvents(): array</code> for Symfony 8. After the fixes the gate reports 58 passed and 0 failed on each core.</p>
+<p><strong>Hooks.</strong> <code>module_implements()</code> called <code>ModuleHandler::getImplementationInfo()</code>, which core removed. Core 11.4 builds its hook lists when the container compiles, so a <code>ModuleHandler</code> built by hand finds no procedural hook. The replacement collects implementations through <code>invokeAllWith()</code>, which exists in 11.4.11 and 12.0.0-beta2.</p>
+<p><strong>Kernel tests.</strong> On 11.4.11 before any fix, 59 inherited tests gave 4 errors (the removed PHPUnit <code>getName()</code>), 1 failure (a theme fixture declaring <code>core_version_requirement: ^10</code>) and 4 warnings (<code>Theme/Registry.php</code> read a missing <code>path</code> key). The suites now hold 119 unit tests, 90 integration tests and 54 legacy tests. All pass. One integration test failed until the theme was registered with the kernel: the theme negotiator checks the <code>container.themes</code> parameter, which is fixed when the container builds, so a theme enabled through config afterwards is refused and core falls back to its own templates. <code>DrupalKernel::updateThemes()</code> registers it.</p>
+<p>On 12.0.0-beta2 with PHPUnit 12.5.43, run from a scratch copy, 209 unit and integration tests gave 872 assertions, 4 errors, 1 failure and 1 warning. Drupal 12 changes the harness first: it needs PHPUnit 12 (<code>drupal/core</code> 12 requires <code>sebastian/diff ^7</code>), <code>#[RunTestsInSeparateProcesses]</code> on every kernel test class, and a typed <code>$strictConfigSchema</code>. The <code>drupal/core</code> package for 12 ships without <code>core/tests</code>, so the scratch copy loaded the test base classes from the full tree. The 4 errors were one missing <code>installEntitySchema(&#39;entity_test&#39;)</code> in <code>FieldTypeTest</code>, which is fixed. The failure is <code>HookThemeTest::testThemingExampleTextForm</code>: the PHPTemplate renders, and <code>$text_form</code> is undefined inside <code>theming-example-text-form.tpl.php:29</code>, so the form never prints. That is the one behaviour difference from 11.4 found so far, and it is not explained.</p>
+<p><strong>Defects fixed.</strong> The other defects above are fixed with tests: <code>node_load()</code>, <code>user_role_load_by_name()</code>, <code>taxonomy_get_tree()</code>, <code>render()</code> and the theme settings read. Wrapping every field item in the Drupal 7 array-access decorator broke core validation, because the wrapper hides <code>OptionsProviderInterface</code> and <code>PrimitiveInterface</code>. The decorator is now opt-in, and options items get a wrapper that passes the interface through.</p>
+<p><strong>Version check.</strong> Core sets <code>core_incompatible</code> at <code>InfoParserDynamic.php:62</code>. <code>ExtensionDiscovery</code> builds <code>new InfoParser($root)</code> at <code>ExtensionDiscovery.php:128</code>, before any container exists, so a service decorator cannot reach it. With <code>anachron_ignore_core_requirement</code> on, the package aliases <code>Drupal\Core\Extension\InfoParser</code> to its own parser before core loads the original. That is why the switch cannot come from <code>settings.php</code>.</p>
+<p><strong>Legacy suite.</strong> <code>tests/Legacy</code> runs fixture modules written for Drupal 7, 8, 9 and 10 on 11.4.11: 54 tests, 158 assertions, 5 skipped. The fixtures were written for this repository, so the suite shows that a pattern works, not how often old sites use it. Each skip names an API with no replacement in core: <code>\Drupal::entityManager()</code>, <code>Drupal\media\Form\EditorMediaDialog</code>, <code>theme_get_registry()</code>, <code>system_time_zones()</code>, <code>PhpassHashedPassword</code>, and the <code>function</code> key of <code>hook_theme</code>.</p>
+<p><strong>Removed APIs in custom code.</strong> A scan of the custom code in six repositories (<code>sample</code>, n=6, 2,146 PHP files, code outside <code>vendor</code>, <code>node_modules</code>, core and any <code>contrib</code> path) found 12 files that reference a function or class Drupal removed before 11.4.11: 0.56% of files, with 14 function calls and 6 class uses. The tokenizer counter matched a known-answer fixture on 14 of 14 calls. Contrib and vendor code are excluded and make up most of what a project runs. Signature changes and deprecated-but-present APIs are invisible to a count of removed names. The result shows that custom code is rare in the removed-API tail. It does not decide whether an ingest-time rewrite is worth building.</p>
+<h2 id="php-compatibility">PHP Compatibility</h2>
+<p>Calls to 108 function names that PHP removed (<code>each</code>, <code>create_function</code>, <code>mysql_*</code>, <code>mcrypt_*</code>, <code>ereg*</code>, <code>split</code>, the magic-quotes functions and others), counted with the tokenizer.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>code</th>
+<th>files</th>
+<th>calls</th>
+<th>distinct</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Drupal 7.103 core</td>
+<td>364</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>43 Drupal 7 contrib modules</td>
+<td>1,789</td>
+<td>6</td>
+<td>3</td>
+</tr>
+<tr>
+<td>WordPress 4.9.35 core</td>
+<td>853</td>
+<td>52</td>
+<td>24</td>
+</tr>
+<tr>
+<td>WordPress 5.9.20 core</td>
+<td>1,309</td>
+<td>32</td>
+<td>22</td>
+</tr>
+<tr>
+<td>Joomla 3.10.12 core</td>
+<td>2,773</td>
+<td>83</td>
+<td>32</td>
+</tr>
+<tr>
+<td>Joomla 4.4.14 core</td>
+<td>2,845</td>
+<td>17</td>
+<td>11</td>
+</tr>
+<tr>
+<td>80 WordPress plugins, four or more years without an update, 1,000 or more installs</td>
+<td>787</td>
+<td>6</td>
+<td>2</td>
+</tr>
+</tbody></table></div>
+<p>The cores contain guarded fallbacks that never run on modern PHP, so their counts overstate live calls. The plugin set is every match across eight popularity pages of the WordPress.org plugin API (pages 20 through 90 in steps of ten, 100 per page, sorted by popularity), minus one download that timed out. It&#39;s a systematic draw, not a random one.</p>
+<p>PHP 8.5.7 compile-time messages (<code>php -l</code>):</p>
+<ul>
+<li>43 Drupal 7 contrib modules: 24 of 1,789 files emit a message. None fail to parse. The messages are implicit nullable parameter types, non-canonical casts, <code>case</code> followed by a semicolon, and optional parameters before required ones.</li>
+<li>80 WordPress plugins: 21 of 787 files emit a message and 2 fail to parse. Both parse errors report an unexpected <code>{</code>, which fits the <code>$string{0}</code> offset syntax that PHP 8.0 removed. That wasn&#39;t checked line by line.</li>
+</ul>
+<p>Five of the 80 plugins (6.3%) have a hard PHP 8 break: three call a removed function and two don&#39;t parse.</p>
+<p>A function polyfill covers <code>each</code> and the magic-quotes functions, which are the removed calls Drupal 7 code makes. It can cover <code>create_function</code> only through <code>eval</code>, so <code>src/Php</code> leaves it undefined; the token rewrite turns a call whose two arguments are string literals into a closure and refuses any other call by line (local source, <code>tests/Unit/Php/SyntaxRewriterTest.php</code>). It can&#39;t cover a parse error. A token-level rewrite can: <code>$s{0}</code> becomes <code>$s[0]</code> using <code>token_get_all</code> alone, with no parser. Neither part names a CMS. Both belong in <code>src/Php</code>, and <code>bun run boundary</code> fails the build if a file there references Drupal, Joomla or WordPress.</p>
+<p>A module written for Drupal 10 can also break on its own methods. Core 11.4 declares return types on <code>ItemList::count(): int</code>, <code>ItemList::offsetExists(): bool</code> and <code>ItemList::getIterator(): \ArrayIterator</code>, and a subclass that declares them with no type is a fatal when the class loads. In one module checkout (<code>esmero/strawberryfield</code> at <code>95129453</code>, 107 classes under <code>src</code>) loaded one class per process on PHP 8.5.7 against Drupal 11.4.11, five data type classes fatal for this reason and 21 classes fail to load in all (local source, n=107). <code>ReturnTypeRewriter</code> adds the types with the tokenizer, and the table of Drupal signatures sits in <code>src/Drupal</code>. A sixth class, a normalizer whose <code>normalize()</code> declares <code>ArrayObject|array|string|int|float|bool|null</code> where core declares <code>array</code>, is narrowed to <code>array</code> because its only return is a variable assigned from <code>parent::normalize()</code> and then modified by element. After the rewrite 92 of 107 classes load (local source, n=107) and 15 do not, none for a return type the rewriter can add or narrow: 14 extend a class from Drush or Search API, which the test tree lacks, and one is a generated proxy that returns a value from a method core now declares <code>void</code>. The page <a href="return-types.html">Return Types</a> lists what the rewriter changes and refuses.</p>
+<h2 id="transform-cost">Transform Cost</h2>
+<p>A source rewrite for what polyfills can&#39;t reach (removed static calls, constructor signature changes) means parsing PHP and printing it back. The cost was measured with <code>nikic/php-parser</code> 5.9.0: parse, rewrite two static calls, and print with the format-preserving printer. Each cell is five fresh processes, run natively and inside the shipping interpreter (PHP 8.5 compiled to WebAssembly) under node at <code>memory_limit=96M</code>. These are local V8 wall-clock figures, so read the ratio and not the absolute number.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>corpus</th>
+<th>files</th>
+<th>bytes</th>
+<th>native, mean (range)</th>
+<th>interpreter, mean (range)</th>
+<th>ratio</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Drupal 9.5.11 <code>core/modules/node</code></td>
+<td>99</td>
+<td>403,697</td>
+<td>1,078 ms (910 to 1,213)</td>
+<td>1,368 ms (1,209 to 1,647)</td>
+<td>1.27</td>
+</tr>
+<tr>
+<td>Drupal 7 <code>ctools</code></td>
+<td>263</td>
+<td>1,540,895</td>
+<td>4,594 ms (4,116 to 5,336)</td>
+<td>5,863 ms (5,613 to 6,313)</td>
+<td>1.28</td>
+</tr>
+</tbody></table></div>
+<p>That&#39;s about 3.5 to 3.9 ms per KB inside the interpreter, and no corpus produced a parse error. Single runs on two larger corpora took 5.2 s (Drupal 9.5.11 <code>core/modules/views</code>, 1.64 MB) and 7.3 s (Drupal 7 <code>views</code>, 2.06 MB, including one 210 KB file that took 0.8 s). The lexer is PHP&#39;s C tokenizer, so the interpreter tax is small. Native peak memory was 12.6 MB for the 400 KB corpus, 18.9 MB for 1.5 MB, and 39.8 MB for the corpus with the 210 KB file. The interpreter&#39;s allocator reports 0 from <code>memory_get_peak_usage</code>, so peak memory inside it isn&#39;t measured.</p>
+<p>A 400 KB module costs about 1.4 s and a 1.5 MB module about 5.9 s. Paid once per revision and cached by content hash, that&#39;s affordable. Paid on every cold boot, it adds seconds to a kernel boot that already takes several on a large Drupal site.</p>
+<h2 id="security-properties">Security Properties</h2>
+<p>All <code>local source</code>, Drupal 7.103 and 11.4.11.</p>
+<ul>
+<li><strong>Access fails closed in both.</strong> Drupal 7 <code>menu.inc:3801-3807</code> gives a menu item with no <code>access arguments</code> and no <code>access callback</code> an access callback of 0. Drupal 11 <code>AccessManager.php:131,139</code> starts a route with no access requirement at neutral, and <code>isAllowed()</code> returns false. A translation that can&#39;t represent an old access callback must produce a deny. <code>_access: TRUE</code> would fail open.</li>
+<li><strong>Password hashes.</strong> Drupal 11&#39;s default password service uses <code>password_verify</code>. Drupal 7 <code>$S$</code> hashes verify only with the <code>phpass</code> module enabled, which decorates the <code>password</code> service and isn&#39;t in the standard profile. After a successful login <code>UserAuth</code> rehashes (<code>UserAuth.php:57-58</code>).</li>
+<li><strong>Code execution.</strong> Drupal 7 core had a PHP input filter that calls <code>eval</code> (<code>php.module:80</code>). Drupal 11 core doesn&#39;t. anachron doesn&#39;t provide it.</li>
+<li><strong>Stream wrapper.</strong> Drupal 7 disables the <code>phar://</code> wrapper at bootstrap (<code>bootstrap.inc:715-724</code>). Drupal 11 <code>core/lib/Drupal</code> has no equivalent.</li>
+<li><strong>Unserialize.</strong> Both unserialize stored data without <code>allowed_classes</code> (<code>PhpSerialize.php:21</code>, <code>cache.inc:449</code>).</li>
+<li><strong>SQL.</strong> In Drupal 7, 13 <code>db_query</code> lines in 6 files concatenate identifiers. Values use placeholders. Drupal 11&#39;s <code>query()</code> only type-checks the query string.</li>
+<li><strong>Request state.</strong> Drupal 7 code reads <code>$user</code> (133 uses), <code>$language</code> (40), <code>$conf</code> (15) and <code>$_SESSION</code> (262) and calls <code>drupal_static_reset</code> 200 times. A host that keeps PHP alive between requests must reset every static carrier the layer adds.</li>
+</ul>
+<h2 id="instrument-rules">Instrument Rules</h2>
+<ul>
+<li>Figures from a tree are labelled with the tag and a path and line. Figures from a drawn sample say how the sample was drawn and its n.</li>
+<li>A figure from a web page is quoted from the page. A page read through a summarizing fetch tool isn&#39;t byte-checked, and a table read only as labels isn&#39;t quoted.</li>
+<li>Local wall clock gives a ratio. An absolute timing needs a deployed Worker with n and spread, and none is reported here.</li>
+<li>A negative result closes a mechanism. It doesn&#39;t close the goal.</li>
+<li>A guard that can&#39;t fire is a defect. Each check in <code>scripts/</code> has a test with a negative control.</li>
+</ul>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>No institution-level share of sites on Drupal 7, on unsupported WordPress, or on Joomla 3 was measured.</li>
+<li>The Drupal 7 call counts come from contrib modules, not custom code. The WordPress set is a popularity-page draw and its percentages depend on stratum.</li>
+<li>Retrofit&#39;s behavior is measured on fixture modules written for this repository and on class loading. No deployed site has run it, and the Drupal 12 kernel run above is local and not part of CI.</li>
+<li><code>phpcs</code> skips the imported Drupal layer and the fixture modules, and <code>phpstan</code> carries a baseline of 23 errors in the imported code. Files written for this repository are checked in full.</li>
+<li>Transform cost has no deployed <code>cpuTime</code>, no reading for a single file near the memory limit, and no memory figure from inside the interpreter.</li>
+<li>The hook-outcome split rests on 44 hooks across 23 strata.</li>
+<li>Drupal 12 figures are beta2. The release candidate and final may differ.</li>
+<li>The removed-API count covers six repositories and excludes contrib code.</li>
+<li>Drupal 7 hooks, functions and classes counted as absent are absent by name. A renamed or replaced hook counts as absent.</li>
+<li>Joomla&#39;s manifest fields beyond <code>targetplatform</code> and <code>php_minimum</code>, and WordPress and Joomla behavior beyond the counts above, are not covered.</li>
+</ul>
+				</div>
+				<nav class="docs-pager" aria-label="Previous and next pages"><a rel="prev" class="docs-pager-prev" href="namespaced-functions.html"><span class="docs-pager-label">Previous</span><strong>Namespaced Functions</strong><span>The functions that live under the Drupflare\Anachron\Drupal namespace because a global definition would collide with core.</span></a></nav>
+			</main>
+		</div>
+		<footer>
+			<a href="https://github.com/drupflare/anachron">github.com/drupflare/anachron</a>
+		</footer>
+		<script
+			src="render.js"
+			defer
+		></script>
+	</body>
+</html>

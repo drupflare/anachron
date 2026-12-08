@@ -1,0 +1,2974 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1"
+		/>
+		<title>Refusals - anachron</title>
+		<meta
+			name="description"
+			content="Every function, hook and behavior where anachron differs from Drupal 7 or declines to act, with the reason."
+		/>
+		<link
+			rel="icon"
+			href="anachron.ico"
+			sizes="any"
+		/>
+		<link
+			rel="icon"
+			type="image/png"
+			sizes="128x128"
+			href="anachron_128.png"
+		/>
+		<link
+			rel="apple-touch-icon"
+			href="anachron_128.png"
+		/>
+		<link
+			rel="canonical"
+			href="https://legacy.drupflare.com/refusals.html"
+		/>
+		<meta
+			property="og:type"
+			content="website"
+		/>
+		<meta
+			property="og:site_name"
+			content="anachron"
+		/>
+		<meta
+			property="og:url"
+			content="https://legacy.drupflare.com/refusals.html"
+		/>
+		<meta
+			property="og:title"
+			content="Refusals - anachron"
+		/>
+		<meta
+			property="og:description"
+			content="Every function, hook and behavior where anachron differs from Drupal 7 or declines to act, with the reason."
+		/>
+		<meta
+			property="og:image"
+			content="https://legacy.drupflare.com/anachron.png"
+		/>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--fg: #1a1510;
+				--muted: #6a5f52;
+				--bg: #fffdfa;
+				--card: #ffffff;
+				--line: #ece3d8;
+				--accent: #c2540a;
+				--accent-strong: #f07a1a;
+				--glow: color-mix(in oklab, #f07a1a 18%, transparent);
+				--code-bg: #f8f2ea;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--fg: #f3ede5;
+					--muted: #b0a494;
+					--bg: #100d09;
+					--card: #181410;
+					--line: #2c251c;
+					--accent: #ff9a3c;
+					--accent-strong: #ff8a1f;
+					--glow: color-mix(in oklab, #ff8a1f 22%, transparent);
+					--code-bg: #1d1812;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				padding: 0 1.5rem 6rem;
+				background:
+					radial-gradient(60rem 30rem at 50% -10rem, var(--glow), transparent 70%),
+					var(--bg);
+				color: var(--fg);
+				font:
+					16px/1.7 ui-sans-serif,
+					system-ui,
+					-apple-system,
+					Segoe UI,
+					Roboto,
+					sans-serif;
+			}
+			.layout,
+			.site .bar,
+			footer {
+				max-width: 78rem;
+				margin: 0 auto;
+			}
+			main {
+				min-width: 0;
+				max-width: 52rem;
+			}
+			main:focus {
+				outline: none;
+			}
+			.docs-skip {
+				position: absolute;
+				left: 1rem;
+				top: -4rem;
+				z-index: 30;
+				padding: 0.5rem 1rem;
+				border-radius: 0.5rem;
+				background: var(--card);
+				color: var(--accent);
+			}
+			.docs-skip:focus {
+				top: 0.5rem;
+			}
+			.docs-sr {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+			:focus-visible {
+				outline: 2px solid var(--accent);
+				outline-offset: 2px;
+			}
+			.site {
+				margin: 0 -1.5rem 3rem;
+				padding: 0.75rem 1.5rem;
+				border-bottom: 1px solid var(--line);
+			}
+			.site .bar {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.25rem 1.25rem;
+			}
+			.site .brand {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				margin-right: auto;
+				font-weight: 700;
+				letter-spacing: -0.01em;
+			}
+			.site .brand img {
+				width: 1.75rem;
+				height: 1.75rem;
+			}
+			.site a {
+				color: var(--muted);
+				font-size: 0.925rem;
+				text-decoration: none;
+			}
+			.site a:hover,
+			.site a[aria-current] {
+				color: var(--accent);
+			}
+			.site a.brand {
+				color: var(--fg);
+				font-size: 1.05rem;
+			}
+			.site .menu {
+				position: relative;
+			}
+			.site .menu summary {
+				color: var(--muted);
+				font-size: 0.925rem;
+				list-style: none;
+				cursor: pointer;
+			}
+			.site .menu summary::-webkit-details-marker {
+				display: none;
+			}
+			.site .menu summary::after {
+				content: ' \25BE';
+				font-size: 0.75em;
+			}
+			.site .menu summary:hover,
+			.site .menu[open] summary,
+			.site .menu[data-current] summary {
+				color: var(--accent);
+			}
+			.site .menu .panel {
+				position: absolute;
+				z-index: 10;
+				top: 1.9rem;
+				left: -0.75rem;
+				display: flex;
+				flex-direction: column;
+				min-width: 12rem;
+				padding: 0.5rem;
+				border: 1px solid var(--line);
+				border-radius: 0.7rem;
+				background: var(--card);
+				box-shadow: 0 0.75rem 2rem var(--glow);
+			}
+			.site .menu .panel a {
+				padding: 0.4rem 0.75rem;
+				border-radius: 0.4rem;
+			}
+			.site .menu .panel a:hover {
+				background: var(--code-bg);
+			}
+			.docs-menu,
+			.docs-close {
+				padding: 0.3rem 0.8rem;
+				border: 1px solid var(--line);
+				border-radius: 0.5rem;
+				background: var(--card);
+				color: var(--fg);
+				font: inherit;
+				font-size: 0.9rem;
+				cursor: pointer;
+			}
+			.docs-sidebar {
+				inset: 0 auto 0 0;
+				width: min(22rem, 88vw);
+				height: 100%;
+				max-height: none;
+				margin: 0;
+				padding: 1rem 1.25rem 2rem;
+				border: 0;
+				border-right: 1px solid var(--line);
+				overflow-y: auto;
+				background: var(--card);
+				color: var(--fg);
+			}
+			.docs-sidebar::backdrop {
+				background: rgb(0 0 0 / 0.45);
+			}
+			.docs-sidebar-head {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				margin-bottom: 1rem;
+				font-weight: 700;
+			}
+			.docs-nav details {
+				margin: 0;
+			}
+			.docs-nav summary {
+				padding: 0.35rem 0;
+				list-style: none;
+				cursor: pointer;
+			}
+			.docs-nav summary::-webkit-details-marker {
+				display: none;
+			}
+			.docs-nav summary::before {
+				content: '\25B8';
+				display: inline-block;
+				width: 1rem;
+				color: var(--muted);
+				font-size: 0.8rem;
+			}
+			.docs-nav details[open] > summary::before {
+				content: '\25BE';
+			}
+			.docs-group > summary {
+				margin-top: 0.5rem;
+				color: var(--muted);
+				font-size: 0.8rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.docs-section {
+				margin-left: 0.75rem;
+			}
+			.docs-section > summary {
+				font-size: 0.9rem;
+				font-weight: 600;
+			}
+			.docs-nav ul {
+				margin: 0 0 0.5rem;
+				padding: 0 0 0 1rem;
+				list-style: none;
+			}
+			.docs-nav li {
+				margin: 0;
+			}
+			.docs-nav li a {
+				display: block;
+				padding: 0.25rem 0.6rem;
+				border-left: 2px solid var(--line);
+				color: var(--muted);
+				font-size: 0.9rem;
+				line-height: 1.4;
+				text-decoration: none;
+			}
+			.docs-nav li a:hover {
+				color: var(--accent);
+			}
+			.docs-nav li a[aria-current] {
+				border-left-color: var(--accent-strong);
+				color: var(--accent);
+				font-weight: 600;
+			}
+			.docs-nav .docs-ext::after {
+				content: ' \2197';
+				font-size: 0.8em;
+			}
+			.docs-desc {
+				display: block;
+				padding: 0 0.6rem 0.4rem;
+				border-left: 2px solid var(--line);
+				color: var(--muted);
+				font-size: 0.78rem;
+				line-height: 1.4;
+			}
+			@media (min-width: 64rem) {
+				.layout {
+					display: grid;
+					grid-template-columns: 17rem minmax(0, 1fr);
+					gap: 3rem;
+				}
+				.docs-menu,
+				.docs-close {
+					display: none;
+				}
+				.docs-sidebar {
+					position: sticky;
+					top: 1.5rem;
+					display: block;
+					inset: auto;
+					align-self: start;
+					width: auto;
+					height: auto;
+					max-height: calc(100vh - 3rem);
+					padding: 0 0.5rem 1rem 0;
+					border: 0;
+					background: transparent;
+				}
+				.docs-sidebar-head {
+					display: none;
+				}
+			}
+			@media (prefers-reduced-motion: no-preference) and (max-width: 63.99rem) {
+				.docs-sidebar {
+					transform: translateX(-100%);
+					transition:
+						transform 0.2s ease,
+						overlay 0.2s allow-discrete,
+						display 0.2s allow-discrete;
+				}
+				.docs-sidebar:popover-open {
+					transform: none;
+				}
+				@starting-style {
+					.docs-sidebar:popover-open {
+						transform: translateX(-100%);
+					}
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				* {
+					transition: none !important;
+					animation: none !important;
+				}
+			}
+			.docs-pager {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+				gap: 0.85rem;
+				margin: 3rem 0 0;
+			}
+			.docs-pager a {
+				display: block;
+				padding: 0.85rem 1.1rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+				color: inherit;
+				text-decoration: none;
+			}
+			.docs-pager a:hover {
+				border-color: var(--accent-strong);
+			}
+			.docs-pager-next {
+				text-align: right;
+			}
+			.docs-pager .docs-pager-label {
+				display: block;
+				color: var(--accent);
+				font-size: 0.78rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			.docs-pager strong {
+				display: block;
+			}
+			.docs-pager a > span:last-child {
+				color: var(--muted);
+				font-size: 0.85rem;
+				line-height: 1.45;
+			}
+			h1 {
+				margin: 0 0 0.5rem;
+				font-size: 2.5rem;
+				letter-spacing: -0.03em;
+			}
+			.badges {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.4rem;
+				margin: 0 0 2rem;
+			}
+			.badges img {
+				vertical-align: middle;
+			}
+			.links {
+				display: grid;
+				gap: 0.85rem;
+				grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+				margin: 0 0 1.5rem;
+			}
+			h2.group {
+				margin: 2rem 0 0.75rem;
+				color: var(--muted);
+				font-size: 0.95rem;
+				font-weight: 600;
+				letter-spacing: 0.06em;
+				text-transform: uppercase;
+			}
+			a.card {
+				display: block;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+				color: inherit;
+				text-decoration: none;
+				transition:
+					border-color 0.15s,
+					box-shadow 0.15s;
+			}
+			a.card:hover {
+				border-color: var(--accent-strong);
+				box-shadow: 0 0 36px -10px var(--glow);
+			}
+			a.card strong {
+				display: block;
+				font-size: 1.02rem;
+			}
+			a.card span {
+				color: var(--muted);
+				font-size: 0.875rem;
+				line-height: 1.5;
+			}
+
+			.readme {
+				overflow-wrap: break-word;
+			}
+			.readme h1 {
+				margin: 0 0 1.25rem;
+			}
+			.readme h2 {
+				margin: 3rem 0 1rem;
+				padding-bottom: 0.4rem;
+				border-bottom: 1px solid var(--line);
+				font-size: 1.55rem;
+				letter-spacing: -0.01em;
+			}
+			.readme h3 {
+				margin: 2rem 0 0.75rem;
+				font-size: 1.2rem;
+			}
+			.readme a {
+				color: var(--accent);
+				text-underline-offset: 0.2em;
+			}
+			.readme hr {
+				margin: 3rem 0;
+				border: 0;
+				border-top: 1px solid var(--line);
+			}
+			.readme blockquote {
+				margin: 1.5rem 0;
+				padding: 0.25rem 0 0.25rem 1.25rem;
+				border-left: 3px solid var(--accent-strong);
+				color: var(--muted);
+			}
+			.readme ul,
+			.readme ol {
+				padding-left: 1.4rem;
+			}
+			.readme li {
+				margin: 0.35rem 0;
+			}
+			.readme li::marker {
+				color: var(--accent-strong);
+			}
+			.readme .toc {
+				margin: 1.5rem 0 2rem;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+			}
+			.readme .crumbs {
+				margin: -1.5rem 0 1.5rem;
+				color: var(--muted);
+				font-size: 0.875rem;
+			}
+			.readme .toc ol {
+				columns: 2 15rem;
+				margin: 0.5rem 0 0;
+			}
+			.readme code {
+				font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+			}
+			.readme :not(pre) > code {
+				padding: 0.15em 0.4em;
+				border-radius: 0.35rem;
+				background: var(--code-bg);
+				font-size: 0.85em;
+				overflow-wrap: anywhere;
+			}
+			.readme pre {
+				margin: 1.25rem 0;
+				padding: 1rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				overflow-x: auto;
+				background: var(--code-bg);
+				font-size: 0.85rem;
+				line-height: 1.6;
+			}
+			.readme pre code {
+				display: block;
+			}
+
+			.readme .shiki,
+			.readme .shiki span {
+				color: var(--shiki-light);
+				background-color: var(--shiki-light-bg);
+			}
+			@media (prefers-color-scheme: dark) {
+				.readme .shiki,
+				.readme .shiki span {
+					color: var(--shiki-dark);
+					background-color: var(--shiki-dark-bg);
+				}
+			}
+
+			.readme .table {
+				overflow-x: auto;
+				margin: 1.25rem 0;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+			}
+			.readme table {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: 0.925rem;
+			}
+			.readme th,
+			.readme td {
+				padding: 0.55rem 0.9rem;
+				border-bottom: 1px solid var(--line);
+				text-align: left;
+				vertical-align: top;
+			}
+			.readme th {
+				background: var(--code-bg);
+				font-weight: 600;
+				white-space: nowrap;
+			}
+			.readme tbody tr:last-child td {
+				border-bottom: 0;
+			}
+			.readme p img {
+				max-width: 100%;
+				vertical-align: middle;
+			}
+			.readme .docs-render {
+				margin: 1.25rem 0;
+				overflow-x: auto;
+				text-align: center;
+			}
+			.readme .docs-render svg {
+				max-width: 100%;
+				height: auto;
+			}
+			.readme details {
+				margin: 1.25rem 0;
+				padding: 0.25rem 1.25rem;
+				border: 1px solid var(--line);
+				border-radius: 0.8rem;
+				background: var(--card);
+			}
+			.readme summary {
+				margin: 0.5rem 0;
+				font-weight: 600;
+				cursor: pointer;
+			}
+
+			footer {
+				margin-top: 4rem;
+				padding-top: 1.5rem;
+				border-top: 1px solid var(--line);
+				color: var(--muted);
+				font-size: 0.9rem;
+			}
+			footer a {
+				color: inherit;
+			}
+		</style>
+	</head>
+	<body>
+		<a
+			class="docs-skip"
+			href="#docs-main"
+			>Skip to content</a
+		>
+		<header class="site">
+			<div class="bar">
+				<button
+					type="button"
+					class="docs-menu"
+					popovertarget="docs-sidebar"
+				>
+					Menu
+				</button>
+				<a
+					class="brand"
+					href="index.html"
+				>
+					<img
+						src="anachron_128.png"
+						alt=""
+					/>
+					anachron
+				</a>
+				<details class="menu"><summary>Use</summary><div class="panel"><a href="getting-started.html">Getting Started</a><a href="delivery.html">Delivery Tools</a><a href="typescript.html">TypeScript Package</a></div></details>
+				<details class="menu" data-current><summary>Understand</summary><div class="panel"><a href="claims.html">Claims</a><a href="caveats.html">Caveats</a><a href="refusals.html" aria-current="page">Refusals</a><a href="port-rules.html">Port Rules</a><a href="technical-report.html">Technical Report</a></div></details>
+				<details class="menu"><summary>Reference</summary><div class="panel"><a href="api/index.html">API Reference</a><a href="php/index.html">PHP Reference</a></div></details>
+				<a href="https://github.com/drupflare/anachron">GitHub</a>
+			</div>
+		</header>
+		<div class="layout">
+			<div class="docs-sidebar" id="docs-sidebar" popover>
+<div class="docs-sidebar-head"><span>Documentation</span><button type="button" class="docs-close" popovertarget="docs-sidebar" popovertargetaction="hide">Close</button></div>
+<nav class="docs-nav" aria-label="Documentation"><details class="docs-group"><summary>Getting Started</summary><ul><li><a href="index.html">Overview</a></li><li><a href="getting-started.html">Getting Started</a></li><li><a href="delivery.html">Delivery Tools</a></li><li><a href="typescript.html">TypeScript Package</a></li></ul></details><details class="docs-group" open><summary>Behavior</summary><ul><li><a href="claims.html">Claims</a></li><li><a href="caveats.html">Caveats</a></li><li><a href="refusals.html" aria-current="page">Refusals</a><span class="docs-desc">Every function, hook and behavior where anachron differs from Drupal 7 or declines to act, with the reason.</span></li><li><a href="port-rules.html">Port Rules</a></li><li><a href="return-types.html">Return Types</a></li><li><a href="namespaced-functions.html">Namespaced Functions</a></li></ul></details><details class="docs-group"><summary>Evidence</summary><ul><li><a href="technical-report.html">Technical Report</a></li></ul></details><details class="docs-group"><summary>Reference</summary><ul><li><a href="api/index.html">API Reference</a><span class="docs-desc">The TypeScript package under ts/, generated by TypeDoc.</span></li><li><a href="php/index.html">PHP Reference</a><span class="docs-desc">The PHP classes and functions under src/, generated by phpDocumentor.</span></li></ul></details></nav>
+</div>
+			<main
+				id="docs-main"
+				tabindex="-1"
+			>
+				
+				<div class="readme">
+					<h1 id="refusals">Refusals</h1>
+<p>This page lists what anachron does differently from Drupal 7, or declines to do. A function that has no row here behaves as it did in Drupal 7, within what the Drupal 11 mechanism under it allows. Each row names the item, where it lives, what Drupal 7 did, what happens now, and why the difference exists.</p>
+<p>A path such as <code>includes/common.inc:1031</code> points into Drupal 7 core. A path that starts with <code>src/</code> points into this repository.</p>
+<p>An access check that cannot be translated is a deny, as it was in Drupal 7. That is a rule, not a row.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Item</th>
+<th>Where</th>
+<th>What Drupal 7 did</th>
+<th>What happens now</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>access</td>
+<td>local tab for a path that is not routed or not accessible</td>
+<td>src/Drupal/Menu/LegacyLocalTasksAlter.php:277-282</td>
+<td>showed the tab as a link</td>
+<td>tab dropped and recorded</td>
+<td>A tab cannot point at a route the visitor may not reach, and showing it would bypass the route&#39;s access check.</td>
+</tr>
+<tr>
+<td>access</td>
+<td>node_access() with an account that does not resolve</td>
+<td>src/Drupal/functions/ranked.php (node_access)</td>
+<td>checked the permissions of the user id it was given</td>
+<td>returns false</td>
+<td>An account that cannot be loaded cannot be checked, so the answer is a denial. An unknown operation and a missing node also return false, as they did in Drupal 7.</td>
+</tr>
+<tr>
+<td>actions</td>
+<td>actions_do</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Ran stored actions by numeric id with their saved parameters, and singleton actions by callback name, with the context and two extra arguments.</td>
+<td>Runs plugin ids through the Drupal 11 action plugins with the object only. Numeric ids return false. The context and the two extra arguments are not passed.</td>
+<td>Drupal 11 action plugins take the object only and stored action rows do not exist. A configured action would need its parameters rebuilt as plugin configuration before it could run.</td>
+</tr>
+<tr>
+<td>actions</td>
+<td>actions_function_lookup</td>
+<td>includes/actions.inc:241</td>
+<td>Matched a base64 hash against the action function names and then against configurable rows in the actions table.</td>
+<td>Matches the function names from actions_list(), then configurable action entities from the action storage.</td>
+<td>The Drupal 7 actions table is replaced by Drupal 11 action entities. Only configurable entities with a plugin configuration can match, as the table rows did.</td>
+</tr>
+<tr>
+<td>actions</td>
+<td>actions_list</td>
+<td>functions/d7-core.php</td>
+<td>Returned action records with a callback function name.</td>
+<td>Returns the plugin id as the callback. The configurable flag comes from the plugin class.</td>
+<td>Drupal 11 actions are plugins with no callback function, so the plugin id is the only stable key.</td>
+</tr>
+<tr>
+<td>actions</td>
+<td>actions_synchronize</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Stored an action id for each action the modules provide in the actions table.</td>
+<td>Does nothing.</td>
+<td>Drupal 11 discovers action plugins at run time and keeps no action id table, so there is nothing to store.</td>
+</tr>
+<tr>
+<td>ajax</td>
+<td>ajax_get_form commands</td>
+<td>d7-tail-core-a.php ajax_get_form</td>
+<td>Sent an update_build_id command when the form cache replaced the build ID.</td>
+<td>Returns an empty commands array.</td>
+<td>The Drupal 11 form cache does not replace the build ID when it reads a form, so the command is never needed.</td>
+</tr>
+<tr>
+<td>ajax</td>
+<td>ajax_render</td>
+<td>functions/d7-core.php</td>
+<td>Compared the CSS and JavaScript on the page with the files the client already had, and sent only the new ones.</td>
+<td>Sends the drupal_add_js settings as a settings command and runs drupal_alter(&#39;ajax_render&#39;). The file comparison is not made.</td>
+<td>The page state that the comparison read is not kept per request in Drupal 11, so clients receive files they already have.</td>
+</tr>
+<tr>
+<td>archive</td>
+<td>archiver_get_archiver</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Built an archiver from the archiver info hooks, and threw for a path that is not a local file.</td>
+<td>Builds the archiver through the Drupal 11 archiver plugin manager, and throws for a path that is not a local file.</td>
+<td>Same deprecation as archiver_get_extensions. The archiver classes Drupal 11 deprecates have no replacement, so this function will fail on Drupal 12 until it is reworked.</td>
+</tr>
+<tr>
+<td>archive</td>
+<td>archiver_get_extensions</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Joined the extensions of every archiver that archiver_info hooks and alters returned.</td>
+<td>Returns the extensions from the Drupal 11 archiver plugin manager.</td>
+<td>Drupal 11.3 deprecates the archiver plugin manager with no replacement, and Drupal 12 removes it. This function will fail on Drupal 12 until it has its own extension list.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>_block_rehash</td>
+<td>src/Drupal/functions/d7/ _block_rehash()</td>
+<td>Rewrote the block table from the hook_block_info() results.</td>
+<td>Returns the block definitions for the theme. The block table is not written.</td>
+<td>Drupal 11 places blocks as config entities, and placement is not written by a function call.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>_block_render_blocks</td>
+<td>src/Drupal/functions/d7/ (_block_render_blocks)</td>
+<td>Cached each block&#39;s render array in cache_block when caching was allowed.</td>
+<td>Renders each block without the D7 block cache.</td>
+<td>Drupal 11 caches block render arrays through its render and cache system. The D7 block cache bin is not used.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>block_admin_configure</td>
+<td>src/Drupal/functions/d7/ (block_admin_configure)</td>
+<td>Built the block configure form (title, module settings, theme and region placement) and saved it on submit.</td>
+<td>Builds the title and module settings fields only. There are no region placement fields and no submit handler, so submitting the form saves nothing.</td>
+<td>Drupal 11 places blocks as block config entities through the block layout, and the D7 module and delta pair has no block entity mapping in this port. Place blocks in the block layout instead.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>hook_block_view_alter() block argument</td>
+<td>src/Drupal/Extension/LegacyAlterModuleHandler.php getCombinedListeners()</td>
+<td>Passed the block row from the block table, and the block&#39;s subject and content as the first argument.</td>
+<td>An implementation in a Drupal 7 module gets an object with module, delta, title, status, weight and region. The first argument is Drupal 11&#39;s render array, and the region is empty. An implementation in a module written for Drupal 11 gets the plugin.</td>
+<td>Drupal 11 passes the block plugin and a render array. The object carries what a Drupal 7 module reads to tell its own blocks apart.</td>
+</tr>
+<tr>
+<td>book</td>
+<td>book_children</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Rendered the child pages of a book page from the flat book menu.</td>
+<td>Reads the child menu links from menu_links in menu order and renders them. Returns an empty string when there are no children, and records a refusal when menu_links is missing.</td>
+<td>Drupal 11 core has no book module, so the outline comes from the menu_links rows that Drupal 7 stored. The walk of the flat book menu is replaced by a query for the direct children.</td>
+</tr>
+<tr>
+<td>book</td>
+<td>book_link_load</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Loaded a book menu link joined to the book and menu_router tables.</td>
+<td>Loads the same row. Returns false when there is no such row, and records a refusal and returns false when the book, menu_links or menu_router table is missing.</td>
+<td>Drupal 11 core has no book module, so the book table depends on the menu tables being created first. Without them no book link exists.</td>
+</tr>
+<tr>
+<td>book</td>
+<td>book_node_delete</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Re-parented the children of a deleted top-level page, deleted its menu link and its book row.</td>
+<td>Gives the subtree of each child page to that child as its book, moves the child menu links to the root, deletes the menu link and the book row. Records a refusal and removes nothing when the book or menu_links table is missing.</td>
+<td>Drupal 11 core has no book module. The outline is read by node ID, because a wrapped node has no book property. Child menu links move to the root; Drupal 7 rebuilt their parent pointers through its outline update instead.</td>
+</tr>
+<tr>
+<td>bootstrap</td>
+<td>_system_update_bootstrap_status</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Set the bootstrap column of the system table for modules that implement bootstrap hooks.</td>
+<td>Does nothing.</td>
+<td>Drupal 11 has no bootstrap column and no bootstrap hook list, so there is nothing to flag.</td>
+</tr>
+<tr>
+<td>bootstrap</td>
+<td>drupal_bootstrap</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Ran the bootstrap phases up to the phase given.</td>
+<td>Does nothing.</td>
+<td>The Drupal 11 kernel completes its full bootstrap before any caller of this function runs, so no phase is left to run.</td>
+</tr>
+<tr>
+<td>breadcrumb</td>
+<td>drupal_get_breadcrumb</td>
+<td>functions/d7-core.php</td>
+<td>Built the trail from the active menu tree when no trail was set.</td>
+<td>Returns the stored trail. Without one, it converts the links from the breadcrumb service to strings with Link::toString().</td>
+<td>The Drupal 11 breadcrumb service does not use the D7 menu tree, and its link markup can differ from D7 output.</td>
+</tr>
+<tr>
+<td>build</td>
+<td>module_hook(), module_implements(), module_invoke() and module_invoke_all() called while the container compiles</td>
+<td>src/Drupal/functions/module.php</td>
+<td>answered from the module handler</td>
+<td>throws only when the build did not record the app root, because the module files cannot be read without it</td>
+<td>The compile reads each module&#39;s .module file when the app root is recorded. module_exists() and module_list() answer from the build list in BuildModules.</td>
+</tr>
+<tr>
+<td>cache</td>
+<td>drupal_render_cid_create</td>
+<td>includes/common.inc:6528</td>
+<td>Appended the granularity parts from drupal_render_cid_parts() to the cache keys.</td>
+<td>Builds the cache ID from the element&#39;s own keys only.</td>
+<td>Drupal 11 keys the render cache by cache contexts. Without the parts, two renders that differ by theme or language can share a key if the author did not include them.</td>
+</tr>
+<tr>
+<td>cache</td>
+<td>uncacheable page after a read of a core table</td>
+<td>src/Drupal/Cache/LegacyCacheCollector.php:107</td>
+<td>had no cache tags; pages were cached by D7 rules</td>
+<td>response is marked max-age 0</td>
+<td>A cache tag that cannot be known would serve stale output to other visitors. An uncached page is the safe answer, and the record names the table.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_element_validate_tags&#39; as a form element validator name</td>
+<td>views/plugins/views_plugin_query_default.inc:301</td>
+<td>The form API ran the module&#39;s own validator for the query tags field.</td>
+<td>The text is unchanged, so the form API calls the Drupal 11 core function of the same name, not the renamed D7 function. Not run.</td>
+<td>The rewriter leaves string literals alone, because a string is a callable name only when the caller uses it as one. This callback reaches core code instead of the D7 code, so the site needs a decision before the module is delivered.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_invalidate_cache&#39; as a Drush cache-clear callback name</td>
+<td>views/drush/views.drush.inc:526</td>
+<td>Drush cleared the views cache type by calling the module&#39;s views_invalidate_cache function.</td>
+<td>The text is unchanged, so Drush calls the Drupal 11 core function of the same name. Not run.</td>
+<td>A callback named by string is outside the rewriter&#39;s reach. The site needs a decision before the Drush command is used.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_invalidate_cache&#39; as a hook name in module_invoke_all()</td>
+<td>views/views.module:1090</td>
+<td>module_invoke_all() ran the views_invalidate_cache hook on every module that implements it.</td>
+<td>The text is unchanged, so dispatch uses the hook name as before. The renamed D7 function is a plain function, not a hook implementation, so this dispatch does not reach it. Not run.</td>
+<td>The module handler resolves hook names under module machine names, which the rewriter does not change. Whether the implementations of this hook still run depends on the module name chosen at ingest, see the design section of the lane 6 results.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_invalidate_cache&#39; as an admin_menu cache callback name</td>
+<td>views/views.module:2745</td>
+<td>The admin_menu cache entry for views called the module&#39;s views_invalidate_cache function.</td>
+<td>The text is unchanged, so the admin_menu cache entry calls the Drupal 11 core function of the same name. Not run.</td>
+<td>A cache callback named by string is outside the rewriter&#39;s reach. The core function clears a different cache, so the site needs a decision before delivery.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_ui_add_ajax_wrapper&#39; as a form after-build name</td>
+<td>views/includes/admin.inc:571</td>
+<td>The form API ran the module&#39;s own after-build function that wraps the AJAX region.</td>
+<td>The text is unchanged, so the form API calls the Drupal 11 core function of the same name. Not run.</td>
+<td>A form after-build callback named by string is outside the rewriter&#39;s reach. The site needs a decision before delivery.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_ui_add_limited_validation&#39; as a form process name</td>
+<td>views/includes/admin.inc:564</td>
+<td>The form API ran the module&#39;s own process function that limits validation errors on the button.</td>
+<td>The text is unchanged, so the form API calls the Drupal 11 core function of the same name. Not run.</td>
+<td>A form process callback named by string is outside the rewriter&#39;s reach. The site needs a decision before delivery.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_ui_ajax_update_form&#39; as an AJAX callback name</td>
+<td>views/includes/admin.inc:542</td>
+<td>The AJAX request ran the module&#39;s own form update function.</td>
+<td>The text is unchanged, so the AJAX callback resolves to the Drupal 11 core function of the same name. Not run.</td>
+<td>An AJAX callback named by string is outside the rewriter&#39;s reach. Running it against core code would return a different form update, so the site needs a decision before delivery.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_ui_form_button_was_clicked&#39; as a form process name</td>
+<td>views/includes/admin.inc:2566</td>
+<td>The form API ran the module&#39;s own check for which button was clicked.</td>
+<td>The text is unchanged, so the form API calls the Drupal 11 core function of the same name. Not run.</td>
+<td>Same as admin.inc:1330. The site needs a decision before delivery.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_ui_nojs_submit&#39; as a form submit name</td>
+<td>views/includes/admin.inc:558</td>
+<td>The form API ran the module&#39;s own no-JavaScript submit handler.</td>
+<td>The text is unchanged, so the form API calls the Drupal 11 core function of the same name. Not run.</td>
+<td>Same as the callable strings above: a form callback named by string is outside the rewriter&#39;s reach. The site needs a decision before delivery.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_view_is_disabled&#39; as a filter callable</td>
+<td>views/views.module:1619</td>
+<td>array_filter() kept the views the D7 function reported as disabled.</td>
+<td>The text is unchanged, so array_filter() calls the Drupal 11 core function of the same name. Not run.</td>
+<td>Same as views.module:1611. The site needs a decision before delivery.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>&#39;views_view_is_enabled&#39; as a filter callable</td>
+<td>views/views.module:1611</td>
+<td>array_filter() kept the views the D7 function reported as enabled.</td>
+<td>The text is unchanged, so array_filter() calls the Drupal 11 core function of the same name. Not run.</td>
+<td>A callable passed as a string is outside the rewriter&#39;s reach. The core function answers a different question about view status, so the site needs a decision before delivery.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>function name built at run time (variable function or concatenated name)</td>
+<td>not located, the rewriter reads literal tokens only</td>
+<td>Called whatever function the variable or string held.</td>
+<td>Not renamed. A name built at run time resolves as it did before the rewrite, which for a renamed function means the Drupal 11 core function, if core has one.</td>
+<td>A name that exists only at run time cannot be found by a token scan. Such a call needs a manual check in the module. The number of such calls in the three trees is not measured.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>hook name passed to module_invoke_all (views_invalidate_cache)</td>
+<td>views/views.module:1090</td>
+<td>module_invoke_all() ran the views_invalidate_cache hook on every module that implements it.</td>
+<td>The string is left as written, so the same hook runs. The renamed function is an ordinary function, not a hook implementation, so it is not called by this dispatch.</td>
+<td>The string names a hook, not a function. Renaming it would change which hook runs. Hook implementations are found by their module name, so the dispatch needs no rename.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>import of a renamed function (use function NAME;)</td>
+<td>none in the views, media or link trees</td>
+<td>Imported a global function into a namespace.</td>
+<td>The import is left as written and listed as a refusal with the reason import of a renamed function. None of the three trees has one.</td>
+<td>The rewriter does not rename an import, because the name it refers to is outside the module&#39;s call sites. D7 code in these trees uses no import, so no caller is affected.</td>
+</tr>
+<tr>
+<td>collision rename</td>
+<td>prefix plus function name already declared in the module</td>
+<td>every file of the module</td>
+<td>No such name existed in the D7 module.</td>
+<td>The rewriter does not check that the new name is free. A duplicate declaration fails at load with a fatal error.</td>
+<td>The check needs the full symbol list of the module, which the caller holds. The caller must check the prefix against the module&#39;s symbols before the rewrite runs.</td>
+</tr>
+<tr>
+<td>color</td>
+<td>_color_blend</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Blended two hex colors channel by channel and allocated the result on a GD image.</td>
+<td>Packs the same truecolor index from truncated channel values and ignores the image argument.</td>
+<td>Same reason as _color_gd. An alpha outside 0 to 1 can give a channel outside 0 to 255, and GD&#39;s handling of those values is not reproduced.</td>
+</tr>
+<tr>
+<td>color</td>
+<td>_color_gd</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Allocated a color index on a GD image with imagecolorallocate().</td>
+<td>Returns the packed truecolor index (red shifted 16, green shifted 8, blue) and ignores the image argument.</td>
+<td>Drupal 11 has no color table on its image toolkit, so the index is computed instead of allocated. The value matches GD for truecolor images. A palette image gets a different index from GD, and callers that depend on the palette index get the truecolor value instead.</td>
+</tr>
+<tr>
+<td>color</td>
+<td>_color_html_alter</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Swapped the recolored stylesheet paths into the page css array and rebuilt the styles string with drupal_get_css().</td>
+<td>Swaps the matching paths in the css array only. The styles string is not rebuilt.</td>
+<td>Drupal 11 themes carry no stylesheet list, so the match runs over the page css array. Drupal 11 renders stylesheets from attachments, not from a styles string.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_access</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Answered every operation, and returned no value for any operation other than edit.</td>
+<td>Grants only the edit operation and denies every other operation with false.</td>
+<td>A value of null from a D7 access hook has no Drupal 11 equivalent, so denial is the closest answer.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_build_content</td>
+<td>modules/comment/comment.module:987</td>
+<td>Built the comment render array and stored it on $comment-&gt;content.</td>
+<td>Returns the render array; the content property is not set on the comment.</td>
+<td>A wrapped comment cannot take the content property.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_get_thread</td>
+<td>modules/comment/comment.module:822</td>
+<td>Listed comment IDs in display order with a pager.</td>
+<td>Lists comment IDs in display order, limited to one page. The pager element is not built.</td>
+<td>The pager element is built by the render layer in Drupal 11.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_load_multiple</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Loaded comments by comment ID.</td>
+<td>Loads comments through the entity storage.</td>
+<td>Entity storage returns the same entities as D7 for ID and property conditions.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_new_page_count</td>
+<td>modules/comment/comment.module:537</td>
+<td>Returned the page query string that opens the first new reply.</td>
+<td>Returns an empty string and records a refusal.</td>
+<td>The threaded branch needs the thread of the first unread reply, which is not ported.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_node_page_additions</td>
+<td>modules/comment/comment.module:722</td>
+<td>Built the comment list and comment form for a node page.</td>
+<td>Returns an empty array and records a refusal.</td>
+<td>The comment section and comment form are not built.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_node_view</td>
+<td>modules/comment/comment.module:615</td>
+<td>Added comment links and the RSS comments element to the node view.</td>
+<td>Adds nothing and records a refusal.</td>
+<td>Node property writes are not reproduced on wrapped nodes, and the comment links are not built.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_prepare_thread</td>
+<td>modules/comment/comment.module:869</td>
+<td>Set depth, divs and first_new on each comment object.</td>
+<td>Sets the same properties on plain comment objects. A wrapped comment cannot keep them.</td>
+<td>A wrapped comment cannot take dynamic properties.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_reply</td>
+<td>modules/comment/comment.pages.inc:33</td>
+<td>Built the reply page with breadcrumb, form and redirects.</td>
+<td>Returns an empty array and records a refusal.</td>
+<td>The page callback is not ported; Drupal 11 has its own comment reply route.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_save</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Saved the comment on the node in the comment field with the comment type of the node.</td>
+<td>Saves the comment with the field comment and the comment type comment, whatever the node type.</td>
+<td>The comment field and type names are hardcoded. A site that uses other comment field or type names gets the defaults.</td>
+</tr>
+<tr>
+<td>comment</td>
+<td>comment_view</td>
+<td>modules/comment/comment.module:920</td>
+<td>Built the comment render array with threading anchors and wrapper theme.</td>
+<td>Returns an empty array and records a refusal.</td>
+<td>The threading markup and wrapper theme are not ported.</td>
+</tr>
+<tr>
+<td>comments</td>
+<td>comment_build_content</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Stored the render array on $comment-&gt;content.</td>
+<td>Returns the render array and records a refusal for the content property. A value that is not a comment entity returns an empty array and records a refusal.</td>
+<td>A wrapped comment cannot take the content property for the same reason as node_build_content. The caller gets the array as the return value.</td>
+</tr>
+<tr>
+<td>comments</td>
+<td>comment_delete_multiple</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Deleted comments and their replies, running the comment_delete and entity_delete hooks.</td>
+<td>Deletes the comments and their replies through the entity storage. The Drupal 7 comment_delete module hook is not run again.</td>
+<td>The entity API runs its own delete events. Drupal 7 modules that implement comment_delete are not called from this port.</td>
+</tr>
+<tr>
+<td>comments</td>
+<td>comment_get_thread</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Listed the comment IDs of a node through a PagerDefault query.</td>
+<td>Lists the same IDs through an entity query with pager(). The caller renders the pager element.</td>
+<td>Drupal 11 registers the pager through the query. The pager element is rendered by the caller in place of Drupal 7&#39;s theme call.</td>
+</tr>
+<tr>
+<td>comments</td>
+<td>comment_node_page_additions</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Built a comment list, the comment form and a wrapper theme under the keys comments and comment_form.</td>
+<td>Returns the comment field render arrays of the full view, keyed by field name. The wrapper theme is not added.</td>
+<td>Drupal 11 renders the comment list and the comment form inside each comment field. The keys follow the field names instead of the Drupal 7 keys.</td>
+</tr>
+<tr>
+<td>comments</td>
+<td>comment_node_view</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Added the comment links to $node-&gt;content[&#39;links&#39;][&#39;comment&#39;] for the teaser and other view modes, and did nothing for rss.</td>
+<td>Plain node objects get the links. A wrapped node gets none and a refusal is recorded. The rss view mode adds nothing.</td>
+<td>A wrapped node cannot take the content property. Drupal 11 renders the comment links through the comment field, so they appear on the page without this function.</td>
+</tr>
+<tr>
+<td>comments</td>
+<td>comment_reply</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Set a breadcrumb, showed the parent comment and returned the comment form, and redirected when the reply was not allowed.</td>
+<td>Returns the comment form only. Returns an empty array when the user may not post, when the node has no comment field, or when the parent is not a published comment on this node.</td>
+<td>Drupal 11 builds the reply form from a new comment entity. The breadcrumb and the parent display are not built. An empty array is the denial, and the caller shows no form.</td>
+</tr>
+<tr>
+<td>comments</td>
+<td>comment_view</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Built the comment render array with threading anchors, indentation divs and the comment theme wrapper.</td>
+<td>Returns the view builder&#39;s render array with the Drupal 7 anchor as the prefix. The indentation divs of threaded mode are not built.</td>
+<td>Drupal 11 renders the comment body and links through the comment view builder. Threading markup is not opened in PHP, so the divs are not reproduced.</td>
+</tr>
+<tr>
+<td>comments</td>
+<td>node_build_content</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Stored the render array on $node-&gt;content.</td>
+<td>Returns the render array and records a refusal for the content property. A value that is not a node entity returns an empty array and records a refusal.</td>
+<td>A wrapped node cannot take the content property. Its __set() writes a field, and Drupal 11 has no field named content. The caller gets the array as the return value.</td>
+</tr>
+<tr>
+<td>constants</td>
+<td>MAINTENANCE_MODE</td>
+<td>docs/claims.md:76</td>
+<td>defined by install.php and update.php, not by a normal page request</td>
+<td>undefined on page requests</td>
+<td>A normal page request never defined it under D7. src/Drupal/functions/d7-core.php:591 checks defined() before it reads the constant.</td>
+</tr>
+<tr>
+<td>constants</td>
+<td>NODE_NEW_LIMIT</td>
+<td>docs/claims.md:76</td>
+<td>not defined in the Drupal 7 tree; only the views module reads it</td>
+<td>undefined constant</td>
+<td>Drupal 7 did not define it either, so a caller already failed under D7. The only users are in a module that anachron does not deliver.</td>
+</tr>
+<tr>
+<td>contact</td>
+<td>contact_load</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned the contact row with an integer cid, the category, comma-separated recipients, reply, weight and selected flag.</td>
+<td>Returns the Drupal 11 contact form with its machine name as cid. The selected flag comes from the default_form setting in contact.settings.</td>
+<td>Drupal 11 keys contact forms by machine name and has no integer cid. Code that compares cid to an integer gets a string.</td>
+</tr>
+<tr>
+<td>core names</td>
+<td>views, media and link (Drupal 7 contrib with a Drupal 11 core name)</td>
+<td>docs/claims.md:123-129, docs/getting-started.md:47</td>
+<td>these were contrib modules in D7, with no core module of the same name</td>
+<td>not delivered by the delivery step, which lives outside this repository</td>
+<td>A D7 module with a core name redeclares the same procedural function names. Loading it next to the core module would change the core API, so it stays out until the module is renamed at ingest. The options are in results/lane5.md under Design questions.</td>
+</tr>
+<tr>
+<td>date</td>
+<td>system_get_date_formats</td>
+<td>functions/d7-core.php</td>
+<td>Returned every format stored for each date type, with its dfid.</td>
+<td>Returns one format per core date format entity. The dfid values are numbered in each call.</td>
+<td>Drupal 11 date formats are config entities with one pattern each, and the D7 dfid is not stored.</td>
+</tr>
+<tr>
+<td>date</td>
+<td>system_get_date_types</td>
+<td>functions/d7-core.php</td>
+<td>Read the date types from the database, including custom types.</td>
+<td>Returns the three core types with fixed titles and locked set to 1. Custom D7 date types are not returned.</td>
+<td>Custom date types have no Drupal 11 entity in this port.</td>
+</tr>
+<tr>
+<td>deprecation rewrite</td>
+<td><code>${expr}</code> in a string that names a variable by an expression, such as <code>${$a}</code> or <code>${f()}</code></td>
+<td>src/Php/DeprecationRewriter.php</td>
+<td>PHP read it as a variable name.</td>
+<td>Stays as written, and PHP 8.2 and later print a deprecation message for it. The refused list gives the line.</td>
+<td>Only <code>${name}</code> and <code>${name[expr]}</code> have a <code>{$name}</code> form with the same meaning that tokens alone can prove.</td>
+</tr>
+<tr>
+<td>deprecation rewrite</td>
+<td>an intersection type on a parameter whose default is null, such as <code>A&amp;B $x = null</code></td>
+<td>src/Php/DeprecationRewriter.php</td>
+<td>Not valid, because an intersection type cannot hold null.</td>
+<td>Stays as written and is listed as refused.</td>
+<td>The type has no nullable form, so the rewrite would have to change the type.</td>
+</tr>
+<tr>
+<td>deprecation rewrite</td>
+<td>a readonly class</td>
+<td>src/Php/DeprecationRewriter.php</td>
+<td>Rejected dynamic properties by definition.</td>
+<td>Does not get <code>#[\AllowDynamicProperties]</code> and is listed as refused.</td>
+<td>PHP raises an error when that attribute is on a readonly class.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>db_ignore_slave</td>
+<td>includes/database/database.inc:3153</td>
+<td>Set $_SESSION[&#39;ignore_slave_server&#39;] to the request time plus maximum_replication_lag when a replica is configured.</td>
+<td>Sets the same session key under the same condition.</td>
+<td>Drupal 11 core does not read this key. Replica selection happens in the database layer, so the key has no effect on core queries.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>db_next_id() sequence cleanup</td>
+<td>src/Drupal/functions/d7/</td>
+<td>pruned the sequences table on cron through nextIdDelete()</td>
+<td>not pruned; one row is added per call</td>
+<td>Partial port. The cleanup is not ported, so the sequences table grows by one row per call. The next step is a cron hook that keeps the highest value and drops the rest.</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>DrupalDefaultEntityController::load() for a type Drupal 11 defines</td>
+<td>src/Drupal/legacy-classes.php:160 and 283-290</td>
+<td>loaded the table the controller named</td>
+<td>LogicException naming the type</td>
+<td>A legacy controller must not read a table that core owns. The exception names the type so the caller can see the conflict.</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>entity_form_submit_build_entity</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Copied every submitted value onto the entity.</td>
+<td>Copies values that name a field. Values that name no field are not copied and a changed compatibility record is written.</td>
+<td>Drupal 11 entities take values only through fields, so a value with no field has no property to set.</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>entity_info_cache_clear</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Cleared the entity info cache.</td>
+<td>Clears the entity type and bundle definitions.</td>
+<td>Drupal 11 caches entity definitions and bundles separately, and both are cleared.</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>entity_load() for a type no module registers</td>
+<td>src/Drupal/functions/common.php:132-137</td>
+<td>read a missing controller class and failed with an error</td>
+<td>empty list or null, recorded</td>
+<td>D7 failed for this input. An empty answer keeps the page up, and the record names the type.</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>entity_prepare_view</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Ran the entity_prepare_view hooks once for each entity.</td>
+<td>Runs the module hooks once per entity with the current content language when none is given.</td>
+<td>Drupal 11 runs the view builder before rendering, so the hook timing is the same only for module hooks.</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>entity_uri() for a Drupal 11 type given a value that is not an entity</td>
+<td>src/Drupal/functions/common.php (entity_uri)</td>
+<td>returned the URI of the value through its own callback</td>
+<td>returns null</td>
+<td>Drupal 11 builds a URI from an entity object, and a plain object has none. Drupal 7 returned null for an entity with no URI callback, so the caller gets the same empty answer it would get for a missing callback.</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>entity_view_mode_prepare</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Prepared the view mode of each entity.</td>
+<td>Returns the view mode for the entities after the entity_view_mode_alter hooks run.</td>
+<td>Drupal 11 keeps no per-entity view mode state, so the result is returned rather than stored on the entities.</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>EntityAPIController for a declared type whose module does not ship it</td>
+<td>src/Drupal/legacy-classes.php (not defined here); the Entity module ships it in includes/entity.controller.inc, listed in its entity.info files[]</td>
+<td>provided the create, save and delete methods of the controller</td>
+<td>the fallback class loads when the Entity module is not enabled; create, save, delete and invoke run on the declared base table, and export, import, view, buildContent and deleteRevision are recorded as refused and return null</td>
+<td>The Entity module declares this class and its load and save methods. The fallback loads through an autoloader that yields whenever that module is enabled, so the contrib declaration always wins. The fallback does not write revisions and records each declared type that has them.</td>
+</tr>
+<tr>
+<td>entity</td>
+<td>fields of a declared entity type, on load, insert and delete</td>
+<td>src/Drupal/functions/d7/ (field_attach_load, field_attach_insert, field_attach_delete, anachron_d7_field_attach_refusal); src/Drupal/legacy-classes.php (attachLoad)</td>
+<td>read, wrote and deleted the field tables of the type</td>
+<td>the call completes and records that the fields of the type are not stored or loaded; the values are not read or written</td>
+<td>A declared type is not a Drupal 11 entity type, so Drupal 11 has no field storage for it and no instance can be stored there. The record names the type and the function, so the gap is visible in the compatibility report.</td>
+</tr>
+<tr>
+<td>extension</td>
+<td>core_version_requirement gate on enable</td>
+<td>src/Drupal/Extension/LegacyInfoParser.php:15 and src/Drupal/legacy-classes.php:315-323</td>
+<td>had no core version requirement</td>
+<td>core refuses to enable the module unless anachron_ignore_core_requirement is set</td>
+<td>This is a deploy gate. The switch is off by default, and with it on the declared requirement is kept in anachron_core_requirement.</td>
+</tr>
+<tr>
+<td>extension</td>
+<td>writes to {system} that change schema_version or status</td>
+<td>src/Drupal/Extension/SystemTable.php (sync)</td>
+<td>stored the new value in the {system} row, and the installer read it on the next run</td>
+<td>the module is installed or uninstalled at once, and the schema version is stored in the system.schema key value store</td>
+<td>A status change goes through the module installer, guarded against re-entry. The refusal is recorded only when the installer declines or throws, and the module keeps its previous state.</td>
+</tr>
+<tr>
+<td>feeds</td>
+<td>drupal_add_feed</td>
+<td>functions/d7-core.php</td>
+<td>Added the feed link and a feed icon image.</td>
+<td>Adds the feed link and an anchor with class feed-icon. The icon image is not added.</td>
+<td>The icon image file is not part of Drupal 11 core, so the port emits the anchor without it.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>_field_invoke</td>
+<td>modules/field/field.attach.inc:181</td>
+<td>Called each field&#39;s hook for one entity, language by language.</td>
+<td>Delegates to _field_invoke_multiple for one entity and returns that entity&#39;s results.</td>
+<td>The result shape follows _field_invoke_multiple; it is not checked against every Drupal 7 call site.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>_field_invoke_multiple</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Called each field type hook on every field of the entities.</td>
+<td>Calls module hooks named for the operation. Field type hooks do not exist on Drupal 11 field plugins.</td>
+<td>Drupal 11 field types are plugins with no hooks to call, so only module hooks that a module still defines are called.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>_field_sql_storage_columnname</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Named every column FIELD_COLUMN, the deleted column included (FIELD_deleted), a name no Drupal 7 table has.</td>
+<td>Returns FIELD_COLUMN for every column except deleted, which returns the bare deleted column.</td>
+<td>Drupal 11 keeps the deleted column bare in its field tables, so that name is the one that resolves. Drupal 7 code that asked for the deleted column got a name that matched no column. The entity type is not part of the name.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>_field_sql_storage_revision_tablename</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Named the field_revision_FIELD table.</td>
+<td>Returns the dedicated revision table for the first attached entity type, and the D7 name when no table exists.</td>
+<td>Same as _field_sql_storage_tablename. Revision tables exist only for revisionable entity types.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>_field_sql_storage_tablename</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Named the field_data_FIELD table.</td>
+<td>Returns the dedicated table Drupal 11 uses for the first attached entity type, and the D7 name when no table exists.</td>
+<td>Drupal 11 names dedicated tables per entity type. Code that queries the D7 name for a Drupal 11 field gets the D7 name only when the field has no dedicated table.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>_field_ui_bundle_admin_path</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned the field UI administration path of the bundle.</td>
+<td>Returns the path of the route named by the entity type, or null when none is named.</td>
+<td>Drupal 11 field UI paths are defined per entity type. An entity type with no field UI route has no path to return.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>_options_get_options</td>
+<td>modules/field/modules/options/options.module:244</td>
+<td>Built the option list of a list field, with sanitized labels and an empty option.</td>
+<td>Returns an empty array and records a refusal.</td>
+<td>Label sanitizing and the empty option label are not ported, and the option list depends on the options_list hook.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_access</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Asked the field access hooks with the field item list.</td>
+<td>Asks the field item list access check, and denies when no entity is given.</td>
+<td>Drupal 11 field access is checked on the item list. A D7 field access hook that takes no entity is not called.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_create_bundle</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Created a field table per bundle for storage engines that needed one, then ran the field_attach_create_bundle hook.</td>
+<td>Creates nothing and records a changed outcome. The hook is not invoked. Field caches are cleared.</td>
+<td>Drupal 11 keeps no per-bundle field table, so there is nothing to create. Module hooks for the event do not run.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_delete_bundle</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Deleted the field instances of the bundle and invoked the field_attach_delete_bundle hook with the instances.</td>
+<td>Deletes the instances through field_delete_instance and invokes the hook with them.</td>
+<td>A field used by no other bundle is deleted with its last instance, as D7 did.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_delete_revision</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Deleted the field data of one revision through the field storage.</td>
+<td>Deletes a past revision through the entity storage. The current revision is kept, and the call records a refusal.</td>
+<td>Drupal 11 keeps field data in the revision row, so deleting the revision removes its field data. The current revision is the entity itself and has no separate revision row to delete.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_form</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Built the widgets into a form array with an array form state.</td>
+<td>The form state is copied into a FormStateInterface for the build and the keys are copied back out. Nested objects in the state are shared by reference only where PHP arrays allow.</td>
+<td>Drupal 11 form displays need a form state object. The copy in and out keeps the D7 array shape for the caller but does not reproduce D7 form processing order.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_form_validate</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Extracted submitted values, then validated the entity and set errors by field name on the form state.</td>
+<td>Values are extracted and validated through the Drupal 11 entity constraints. Errors are set by field name on the copied form state.</td>
+<td>Drupal 11 validation comes from entity constraints, not D7 field widget callbacks, so a D7 validation hook that does not return a constraint violation is only run through the field_attach_validate hooks.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_load_revision</td>
+<td>modules/field/field.attach.inc:757</td>
+<td>Loaded a revision&#39;s field data onto the given entity objects.</td>
+<td>Returns null and records a refusal.</td>
+<td>Drupal 11 loads a revision as its own entity and does not fill existing objects.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_preprocess</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Added the field render arrays to the variables by field name.</td>
+<td>Adds the render arrays from the entity view display.</td>
+<td>Render arrays come from the Drupal 11 display, so the keys follow its component names.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_rename_bundle</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Renamed the bundle in the field tables.</td>
+<td>Renames the bundle on the field config entities and their displays.</td>
+<td>Drupal 11 entity IDs embed the bundle, so a rename creates new config entities. Stored entity rows keep the old bundle name until resaved.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_submit</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Ran the submit step of each field widget, then the field_attach_submit hooks.</td>
+<td>Values are extracted by the form display. Module hooks run, but field type submit callbacks have no Drupal 11 equivalent.</td>
+<td>Drupal 11 field types are plugins that have no submit step, so only the module hooks are run.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_update</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Wrote field values to the field tables without saving the entity.</td>
+<td>The entity is saved when this call is not already saving it, then the field_attach_update hooks run.</td>
+<td>Drupal 11 writes field values only inside the entity save. A D7 caller that calls this after changing values gets an entity save, which also runs entity save hooks.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_validate</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Ran field type validators and collected errors that name no field.</td>
+<td>Errors come from entity constraints. Violations whose property path names no field are dropped, and the field_attach_validate hooks may add errors.</td>
+<td>Drupal 11 constraints name properties. A violation that names no field has no D7 error key to carry it.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_attach_view</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Read the $options array for the view language and display options.</td>
+<td>Options are not read. The entity renders in the Drupal 11 display for the view mode.</td>
+<td>Drupal 11 renders through display plugins that take their language from the render context, so the D7 option keys have no direct mapping yet.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_cache_clear</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Cleared the field data cache bin and the field definition cache.</td>
+<td>Clears the field definition cache only.</td>
+<td>Drupal 11 has no field data cache bin with this name, so only the definition cache is cleared.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_extra_fields_get_display</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned the pseudo-field display settings for the custom or default view mode.</td>
+<td>Reads the components of the Drupal 11 view display. A pseudo-field with no component gets weight 0 and visible false.</td>
+<td>Drupal 11 keeps pseudo-field placement in the view display components. The view mode fallback is the one the display repository applies.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_has_translation_handler</td>
+<td>modules/field/field.multilingual.inc:195</td>
+<td>Checked whether a named translation handler is registered for an entity type.</td>
+<td>Checks whether content_translation is enabled and the entity type is translatable. The handler name is ignored.</td>
+<td>Drupal 11 has one translation system, so there is no handler name to compare.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_info_bundles</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Listed the bundles of each entity type.</td>
+<td>Lists bundles from the entity bundle info service.</td>
+<td>Bundle labels come from Drupal 11 and may differ from D7 labels.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_info_extra_fields</td>
+<td>modules/field/field.info.inc:688</td>
+<td>Returned the pseudo-field definitions of a bundle for a context.</td>
+<td>Returns an empty list and records a refusal.</td>
+<td>Drupal 11 keeps no pseudo-field registry in the Drupal 7 shape, so callers see no pseudo-fields.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_info_field_by_id</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Found a field by its numeric field ID.</td>
+<td>A numeric ID finds no field. A string ID such as node.field_tags finds the field.</td>
+<td>Drupal 11 keeps no numeric field IDs, so a D7 caller that passes an ID from a D7 database gets null.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_info_max_weight</td>
+<td>modules/field/field.info.inc:712</td>
+<td>Returned the largest weight among fields, pseudo-fields and module additions.</td>
+<td>Returns the largest weight among fields and module additions. Pseudo-field weights are left out, and a refusal is recorded.</td>
+<td>The pseudo-field registry is not available, so its weights cannot be compared.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_info_storage_types</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Listed every field storage type, with field_sql_storage as the default.</td>
+<td>Lists one storage type, field_sql_storage. Any other name returns null.</td>
+<td>Drupal 11 stores every field in the SQL database. Contrib storage modules are not listed, because Drupal 11 has no storage registry in the Drupal 7 shape.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_language</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Ran the translation handlers and the field_language alter to choose each field language.</td>
+<td>Chooses the requested language when the entity has values in it and LANGUAGE_NONE otherwise. Neither the translation handlers nor the alter run.</td>
+<td>Drupal 11 applies its own language fallback during rendering, so the D7 handler and alter have no equivalent call point.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_read_instances() with a condition on the data column</td>
+<td>src/Drupal/functions/field.php (field_read_instances)</td>
+<td>matched a condition on the serialized instance in the data column</td>
+<td>answers an empty list and records the condition</td>
+<td>Drupal 11 keeps no serialized Drupal 7 instance, so there is no text to match. A condition on it would need the Drupal 7 serialization of every instance.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_read_instances() with a key that is not an instance column</td>
+<td>src/Drupal/functions/field.php (field_read_instances)</td>
+<td>queried a column that does not exist, so the database failed</td>
+<td>answers an empty list and records the key</td>
+<td>No Drupal 7 instance has such a column, so no instance can match. The caller gets an empty answer, and the record names the key.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_read_instances() with deleted true</td>
+<td>src/Drupal/functions/field.php:218-225 and docs/claims.md:145</td>
+<td>returned deleted instances</td>
+<td>empty list, recorded</td>
+<td>Drupal 11 keeps no deleted field instances to read, so the answer is the live instances, which is none for a deleted-only query.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_update_instance</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Updated the instance and its displays through the D7 tables.</td>
+<td>Updates the Drupal 11 field config and displays. Numeric IDs are not accepted.</td>
+<td>The same numeric ID limit as field_info_field_by_id applies.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_view_value</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Rendered one item through field_view_field() with the Drupal 7 display settings.</td>
+<td>Renders the item through the view builder&#39;s viewField() on a copy of the entity, with the display settings as options. Display keys with no Drupal 11 option are ignored.</td>
+<td>Drupal 11 formatter plugins take their settings as options. The copy keeps the stored entity unchanged while the item is rendered.</td>
+</tr>
+<tr>
+<td>file</td>
+<td>file_delete</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Refused an invalid URI, returned the usage list while modules still used the file, invoked the file_delete and entity_delete hooks, then removed the disk file and the file_managed and file_usage rows.</td>
+<td>With a record, deletes the File entity, which removes the disk file and usage rows and runs hook_file_delete with the entity. Without a record, invokes hook_file_delete with the stdClass, removes the disk file and the usage rows. The entity_delete hook is not called separately.</td>
+<td>Drupal 11 fires hook_entity_delete from the entity delete, so calling it here too would run each implementation twice. Modules get the entity in place of the D7 object when a record exists, because Drupal 11 types the hook argument as FileInterface.</td>
+</tr>
+<tr>
+<td>file</td>
+<td>file_get_mimetype</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Asked the scheme&#39;s stream wrapper for getMimeType() when the wrapper had one, otherwise used the extension table.</td>
+<td>Calls getMimeType() on the wrapper when the wrapper class defines it, otherwise uses the extension table. The override branch has no unit test.</td>
+<td>No Drupal 11 core wrapper defines getMimeType(), so only a site wrapper that adds the method reaches this branch. The unit suite cannot mock StreamWrapperInterface with an extra method.</td>
+</tr>
+<tr>
+<td>file</td>
+<td>file_icon_path</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Searched the file module icons directory in a fixed order and returned the first PNG found.</td>
+<td>Runs the same search order, but returns false unless file_icon_directory points at an icon folder, because Drupal 11 ships no PNG icon set.</td>
+<td>Drupal 11 core has no icon image files, so the default directory is empty. A site that needs file icons must set file_icon_directory to a folder it supplies.</td>
+</tr>
+<tr>
+<td>file</td>
+<td>file_load_multiple</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned stdClass file objects with fid, uid, filename, uri, filemime, filesize, status and timestamp.</td>
+<td>Returns the same eight fields, read from the File entity. Other entity fields are not copied.</td>
+<td>Callers get the D7 object shape. Code that reads Drupal 11 only properties from these objects gets nothing.</td>
+</tr>
+<tr>
+<td>file</td>
+<td>file_move</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Passed the file_move hook the moved and source stdClass objects.</td>
+<td>Passes the File entities to hook_file_move when the records exist, and the stdClass objects otherwise.</td>
+<td>Drupal 11 types hook_file_move with FileInterface, so an object would fail in a module that declares that type. The copy and record steps follow the D7 algorithm.</td>
+</tr>
+<tr>
+<td>file</td>
+<td>file_save</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Set the timestamp and size, wrote the file_managed row, and ran the file_presave, file_insert and entity hooks.</td>
+<td>Saves through the File entity. The entity save runs hook_file_presave and hook_file_insert. The stdClass branch that creates a new entity has no unit test.</td>
+<td>The hook names match the Drupal 11 entity hooks, so each runs once from the entity save. Creating a record needs entity storage, which the unit suite does not provide.</td>
+</tr>
+<tr>
+<td>file</td>
+<td>file_unmanaged_copy</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Checked that the source exists, prepared the destination directory, applied the replace mode, refused to overwrite the source, copied, set permissions, and showed a drupal_set_message() error on each failure.</td>
+<td>Passes the copy to the Drupal 11 file_system copy() method and returns false when it throws. The failure is logged and the user sees one error, &quot;The specified file %file could not be copied.&quot;, where Drupal 7 worded each failure separately.</td>
+<td>The file_system service checks the source and destination and throws on failure. This port catches the exception, logs it and returns false, which is the D7 return value. The exception does not say which check failed, so the wording of each D7 case is not reproduced.</td>
+</tr>
+<tr>
+<td>filter</td>
+<td>filter_format_disable</td>
+<td>src/Drupal/functions/d7/ (filter_format_disable)</td>
+<td>Cleared the cache_filter bin for the format.</td>
+<td>Saves the disabled format. The D7 cache clear is not repeated.</td>
+<td>Not verified that saving the format clears the filter cache in Drupal 11.</td>
+</tr>
+<tr>
+<td>filter</td>
+<td>filter_format_save</td>
+<td>src/Drupal/functions/d7/ filter_format_save()</td>
+<td>Saved the format and the per-filter cache flag.</td>
+<td>Saves the filters. Core filters map to their plugins. Other filters are stored as the legacy_filter plugin with the D7 record. The cache flag is not stored.</td>
+<td>Drupal 11 filter plugins have no cache flag. Legacy filter callbacks receive an empty format id, because a plugin does not know the format it runs in.</td>
+</tr>
+<tr>
+<td>filter</td>
+<td>filter_get_filters</td>
+<td>src/Drupal/functions/d7/ filter_get_filters()</td>
+<td>Returned each filter definition with its cache setting.</td>
+<td>Returns each definition with title, description, module and weight. The cache key is not present.</td>
+<td>Drupal 11 filter plugins have no cache setting to report.</td>
+</tr>
+<tr>
+<td>forms</td>
+<td>confirm_form</td>
+<td>functions/d7-core.php</td>
+<td>Built the cancel link with #href and #options.</td>
+<td>Builds the same keys and also sets #url, which the Drupal 11 link element reads, so the cancel link renders with its target.</td>
+<td>The port keeps the D7 array shape that D7 callers expect and adds the Drupal 11 key beside it.</td>
+</tr>
+<tr>
+<td>forms</td>
+<td>drupal_process_form batches</td>
+<td>d7-tail-core-a.php drupal_process_form</td>
+<td>Ran batches that submit handlers set, through batch_process(), before the redirect.</td>
+<td>Batches set by a submit handler are not run. The form result returns to the caller.</td>
+<td>This port does not start a Drupal 11 batch from a programmatic call. A caller that needs the batch to finish has to run it itself.</td>
+</tr>
+<tr>
+<td>forms</td>
+<td>drupal_process_form redirect options</td>
+<td>d7-tail-core-a.php drupal_process_form</td>
+<td>Passed a redirect set by a submit handler to drupal_goto() with its options array.</td>
+<td>The redirect path comes back with its query and fragment. Other options are not carried over, and drupal_redirect_form() redirects to the path.</td>
+<td>Drupal 11 stores a redirect as a Url object, and the D7 options array has no field on that object. The path and the query string are kept.</td>
+</tr>
+<tr>
+<td>forms</td>
+<td>form_builder</td>
+<td>functions/d7-core.php</td>
+<td>Rebuilt a form from its form ID and updated the form state.</td>
+<td>Calls drupal_build_form() with the form state and writes the result back. An existing form array is not processed again.</td>
+<td>The Drupal 11 form builder works from the form ID. Reprocessing an array the caller already built has no equivalent in this port.</td>
+</tr>
+<tr>
+<td>headers</td>
+<td>drupal_add_http_header</td>
+<td>functions/d7-core.php; Http/LegacyResponseHeaders.php</td>
+<td>Sent the header at once with header() while headers were still unsent.</td>
+<td>Stores the header for the request. The kernel response applies it, and drupal_exit() sends the stored headers before it ends the request.</td>
+<td>No Drupal 11 response exists while module code runs, so the header is applied when the response is built. Code that prints output and never reaches the response loses the header unless drupal_exit() runs.</td>
+</tr>
+<tr>
+<td>headers</td>
+<td>drupal_send_headers</td>
+<td>functions/d7-core.php</td>
+<td>Sent each default header now, skipping headers already sent.</td>
+<td>Stores each default header that is not already stored, and applies it as drupal_add_http_header() does.</td>
+<td>Same delivery model as drupal_add_http_header. The second argument is unused because nothing is sent at call time.</td>
+</tr>
+<tr>
+<td>hook discovery for aliased modules</td>
+<td>kept Drupal 7 hook implementations of an aliased module (for example views_theme when the module is views)</td>
+<td>src/Drupal/Extension/LegacyAlterModuleHandler.php, getHookImplementationList()</td>
+<td>Drupal 7 called module_HOOK() for each module by its name, so the implementations of views were found by the name views.</td>
+<td>A function named module_HOOK is listed under the alias module only when it is declared inside that module&#39;s directory. A function of the same name declared by core is never listed.</td>
+<td>Drupal 11 finds hook implementations by the machine name of the module, and a kept Drupal 7 name is not that name. The handler adds those functions at run time, so the lookup works in a request and not at container build.</td>
+</tr>
+<tr>
+<td>hooks</td>
+<td>alter implementation that needs more arguments than the hook passes</td>
+<td>src/Drupal/Extension/LegacyAlterModuleHandler.php:372-389</td>
+<td>on PHP 5 passed null to the missing argument; on PHP 8 raises ArgumentCountError</td>
+<td>skipped and recorded</td>
+<td>A skip keeps the page up. On PHP 8, D7 raised the same error, so no caller depends on the call.</td>
+</tr>
+<tr>
+<td>hooks</td>
+<td>implementation typed for a Drupal 11 entity, called for a legacy entity object</td>
+<td>src/Drupal/Extension/LegacyAlterModuleHandler.php:287-317</td>
+<td>a generic entity hook (hook_entity_insert) reached only Drupal 7 implementations, and an Entity API object such as a Search API index was passed to them</td>
+<td>skipped and recorded; the entity type is passed as the second argument to an implementation that takes it</td>
+<td>A Drupal 11 core hook class types its argument as an entity, and the legacy object raises a TypeError that stops the module from enabling. Drupal 7 had no such implementation, so no caller depends on the call.</td>
+</tr>
+<tr>
+<td>hooks</td>
+<td>procedural MODULE_rebuild() of a Drupal 7 module, called as hook_rebuild</td>
+<td>src/Drupal/Extension/LegacyAlterModuleHandler.php (invokeAllWith, HOOKS_WITHOUT_DRUPAL_SEVEN)</td>
+<td>Drupal 7 had no hook_rebuild, so a function of that name was an ordinary helper (Features ships features_rebuild() with its own arguments)</td>
+<td>skipped and recorded for a module that ships a .info file; a module written for a later core keeps its hook</td>
+<td>Calling the helper as a hook ran Features code with no arguments and stopped the cache rebuild with a TypeError. A module with no .info file was written for Drupal 8 or later, which does define the hook.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>hook_menu item with a wildcard in its path (admin/structure/%type) as a menu link</td>
+<td>src/Drupal/Plugin/Derivative/MenuLinkDeriver.php (getDerivativeDefinitions)</td>
+<td>shown as a link only when a to_arg function filled the wildcard from the current path; otherwise no link</td>
+<td>no menu link is made; the route and its page stay</td>
+<td>A Drupal 11 link to a route with a required parameter throws MissingMandatoryParametersException while a menu renders, which took the page down. Drupal 7 showed no link for such an item either. A to_arg function has no Drupal 11 counterpart.</td>
+</tr>
+<tr>
+<td>hooks</td>
+<td>hook_menu_local_tasks_alter() adds to $data[&#39;actions&#39;]</td>
+<td>src/Drupal/Menu/LegacyLocalTasksAlter.php (callLegacy)</td>
+<td>added a local action link to the page</td>
+<td>an action with no route or no access is recorded as refused; a routed action is shown with the route cache context</td>
+<td>Only an action that names no route, or one the visitor may not open, is refused. A link to a route the visitor may not reach would bypass that route&#39;s access check.</td>
+</tr>
+<tr>
+<td>hooks</td>
+<td>hook_menu_local_tasks_alter() implemented by a theme</td>
+<td>includes/module.inc:782-783 (module_implements walks module_list())</td>
+<td>module_implements() listed modules only, so a theme&#39;s implementation was never called</td>
+<td>not called</td>
+<td>This matches D7. Themes were never given module hook implementations, so no D7 behavior is lost.</td>
+</tr>
+<tr>
+<td>hooks</td>
+<td>hook_TYPE_load() for a type D7 had no load hook for</td>
+<td>docs/claims.md:73</td>
+<td>D7 never called a load hook for that type</td>
+<td>skipped and recorded</td>
+<td>This matches D7. No D7 caller reaches the skipped hook.</td>
+</tr>
+<tr>
+<td>hooks</td>
+<td>procedural alter for a hook D7 did not define</td>
+<td>src/Drupal/Extension/LegacyAlterModuleHandler.php:233-246</td>
+<td>D7 never called an alter with that name</td>
+<td>skipped and recorded</td>
+<td>This matches D7. The function is left alone and recorded.</td>
+</tr>
+<tr>
+<td>http</td>
+<td>drupal_http_request</td>
+<td>functions/d7-core.php</td>
+<td>Opened a socket with the given options and returned the socket errno on connection failure.</td>
+<td>Sends the request with the Guzzle http_client service. The context option is not applied, and a connection failure returns code -1 with the Guzzle message.</td>
+<td>Guzzle does not expose the stream context that D7 passed to fopen. Callers keep the same result object; only the failure code differs.</td>
+</tr>
+<tr>
+<td>i18n</td>
+<td>st</td>
+<td>functions/d7-core.php</td>
+<td>Translated install-time strings from the install profile .po files.</td>
+<td>Calls t(). The install-profile .po lookup is not applied.</td>
+<td>Drupal 11 translates through its locale and string translation services. The install-time file lookup has no equivalent here.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image isid and ieid values</td>
+<td>src/Drupal/functions/d7/ (_image_d7_isid, _image_d7_ieid)</td>
+<td>Gave each style and effect an integer id from an auto-increment column, unique within its table.</td>
+<td>Derives the isid from crc32() of the style name and the ieid from crc32() of the effect uuid. Two names with the same crc32 value resolve to the first style found.</td>
+<td>Drupal 11 has no integer ids for styles or effects. crc32() is stable across requests but can collide, so a lookup by isid can return the wrong style.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image pixel operations (image_save, image_resize, image_scale, image_crop, image_rotate, image_desaturate, image_scale_and_crop)</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Ran each operation through the D7 gd toolkit functions.</td>
+<td>Runs each operation through the Drupal 11 image object. The toolkit is whichever one the site selects, so output bytes and JPEG compression can differ from D7 gd.</td>
+<td>The port calls no gd function. Pixel output depends on the image toolkit configured in Drupal 11, so the same operation can give different pixels or file sizes than D7 did.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_default_style_revert</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Flushed the style, then deleted its image_styles and image_effects rows so the module default applied on the next load.</td>
+<td>Flushes the derivatives, then writes the config/install file of the module that ships the style back to config. A style no module ships is deleted.</td>
+<td>Drupal 11 stores image styles as config and has no database rows to delete. Reading the shipped file restores the same default that Drupal 7 would load after the rows were removed.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_effect_save</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Wrote the image_effects row, flushed the style and returned the effect with its ieid. An isid with no style still wrote an orphan row.</td>
+<td>Adds or updates the effect on the style with that isid, flushes it and returns the effect with a derived ieid. Returns false when no style has the isid, and writes nothing.</td>
+<td>Drupal 11 effects live inside their style, so an effect with no style cannot be stored. The port returns false where D7 wrote an orphan row.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_field_instance_settings_form</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Built the image elements on top of file_field_instance_settings_form().</td>
+<td>Builds only the image elements: resolution, alt, title and default image. The file directory, extension, maximum size and description elements are not added.</td>
+<td>The Drupal 7 file-generic settings form is not part of this port. A caller that needs those elements must add them until file_field_instance_settings_form() is ported.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_get_info</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Asked the image toolkit&#39;s get_info method for width, height, extension and mime type, then added file_size.</td>
+<td>Reads the same values with getimagesize() and ignores the toolkit argument. Only GIF, JPEG and PNG get an extension.</td>
+<td>getimagesize() gives the values the D7 gd toolkit used. Because the toolkit argument has no effect, another toolkit&#39;s get_info method is never called.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_get_toolkit</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned the image_toolkit variable, or gd when it was unset.</td>
+<td>Returns the default toolkit id from the image.toolkit.manager service, or false when there is none.</td>
+<td>Drupal 11 keeps the toolkit choice in its image settings, not in a D7 variable. The port reads the setting Drupal 11 uses.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_load</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Built a stdClass with source, info and toolkit, then ran the toolkit load method.</td>
+<td>Builds the same stdClass with a resource property that holds the Drupal 11 image object from image.factory. Returns false when the file is not a valid image for the toolkit.</td>
+<td>The image factory replaces the toolkit load step. Callers that read source, info and toolkit still work. Code that reads toolkit-private properties does not.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_resize_form</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Set the element validator to the Drupal 7 callback image_effect_integer_validate.</td>
+<td>Sets the validator to _anachron_d7_image_effect_integer_validate, which applies the same checks.</td>
+<td>The Drupal 7 callback name is not defined by this port. Code that builds its own element with the name image_effect_integer_validate gets no callback.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_scale_form</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Set the element validator to the Drupal 7 callback image_effect_scale_validate.</td>
+<td>Sets the validator to _anachron_d7_image_effect_scale_validate, which applies the same check.</td>
+<td>Same reason as image_resize_form. The Drupal 7 callback name is not defined by this port.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_style_flush</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Deleted the style directory in each writable stream wrapper, cleared the image style and effect cache bins, reset static caches and invoked hook_image_style_flush.</td>
+<td>Deletes the style directory in each writable stream wrapper and invokes the image_style_flush hooks. The cache bin clears and static resets are not repeated.</td>
+<td>Drupal 11 caches image style config through the config system and invalidates it when a style is saved. The Drupal 7 bin names have no Drupal 11 equivalent to clear.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_style_load</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned the style array from the image_styles table, with its storage flag and module name, and applied the isid and storage filters.</td>
+<td>Returns the same array shape from ImageStyle config entities. Every style reports storage IMAGE_STORAGE_NORMAL and a null module. IMAGE_STORAGE_DEFAULT and IMAGE_STORAGE_OVERRIDE never match.</td>
+<td>Drupal 11 image styles are config entities with no storage or module column. Reporting one flag for every style keeps the storage filter correct for the flag that exists.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_style_save</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Wrote the image_styles row, invoked the image_style_save hook and flushed the style. A rename by isid updated the row in place.</td>
+<td>Creates the style under the new name, copies its effects, deletes the old style and flushes. A rename by isid gives the style a new isid. The image_style_save hook is not called, because Drupal 11 fires its own image style entity hooks on save.</td>
+<td>Drupal 11 keys styles by name in config, so a rename is a copy followed by a delete. The isid is derived from the name, so an isid from D7 does not survive a rename.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_style_url</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Built the derivative URL from the style name and path, with an itok token unless image_suppress_itok_output is set.</td>
+<td>Builds the URL with ImageStyle::buildUrl(), so the token and URL format come from Drupal 11. The D7 variables image_suppress_itok_output and image_allow_insecure_derivatives are not read.</td>
+<td>Drupal 11 sets the derivative URL format and token rules. The port does not read the two D7 variables, so sites that set them on D7 must set the Drupal 11 equivalents.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_styles</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned every style from the image_styles table keyed by name, with storage and module fields.</td>
+<td>Returns the same array shape from config. Storage is always IMAGE_STORAGE_NORMAL and module is always null.</td>
+<td>Drupal 11 image styles have no storage or module column, so these fields carry the fixed values described for image_style_load.</td>
+</tr>
+<tr>
+<td>image</td>
+<td>image_toolkit_invoke</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Called image_{toolkit}_{method} for any method name, and logged a watchdog error when the toolkit had no such function.</td>
+<td>Runs save, resize, crop, rotate and desaturate on the Drupal 11 image resource. Any other method is logged and returns false. The load and get_info methods are not invoked through the toolkit.</td>
+<td>D7 toolkits were per-toolkit PHP functions. The Drupal 11 toolkit is a plugin with its own operation set, so the port supports the operations the ported callers use.</td>
+</tr>
+<tr>
+<td>ingest</td>
+<td>calls to collision functions of a module that is not moved</td>
+<td>bin/convert-info.php, the names passed to CollisionIngest::apply()</td>
+<td>A call from media to a views function, such as template_preprocess_views_view_unformatted at media.views.inc:133, reached the views function.</td>
+<td>The names of a module that is not moved are not renamed in any module. That call stays as written and reaches core&#39;s function of the same name, which exists on Drupal 11.</td>
+<td>Renaming the call alone would point it at a function that was not renamed. Leaving it as written keeps the call at the state it had before this rename, but the function it reaches is core&#39;s and not the Drupal 7 one.</td>
+</tr>
+<tr>
+<td>ingest</td>
+<td>files of an aliased module that are not entry points</td>
+<td>bin/convert-info.php, the movedTo map</td>
+<td>Drupal 7 loaded each file by its own path or name.</td>
+<td>Only .info, .module, .install, .theme and .profile files at the top of the module take the alias as their name. Other files keep their names, so the files[] lists of the .info files still point at real files.</td>
+<td>Drupal finds a module&#39;s entry points by the machine name, so those files must take it. Other files are loaded by explicit path, and renaming them would break a files[] entry that was not rewritten.</td>
+</tr>
+<tr>
+<td>ingest</td>
+<td>views package is not moved</td>
+<td>bin/convert-info.php, views/views.info and views/views_ui.info</td>
+<td>One directory, views, held two Drupal 7 modules.</td>
+<td>Both modules stay in views under their own names, and no function of either is renamed. The rename skips the package and reports it in coreCollisionSkipped.</td>
+<td>The alias rule moves one directory per module. Two aliased modules in one directory need the package split into two directories, which is a design decision not made here.</td>
+</tr>
+<tr>
+<td>install profile</td>
+<td>profiles/NAME/NAME.info of the distribution</td>
+<td>src/Drupal/functions/common.php drupal_parse_info_file()</td>
+<td>Read the distribution profile&#39;s .info file.</td>
+<td>Reads the file when it exists. Otherwise reads the NAME.info.yml beside it, or the install profile of that name for a path under profiles/, and returns Drupal 7 keys: dependencies without the project prefix, install as dependencies, no type. Returns an empty array when neither exists.</td>
+<td>A Drupal 11 profile ships NAME.info.yml and sits under core/profiles. <code>distro_update_get_profile()</code> is one caller (Panopoly run on 2026-12-07). The keys Drupal 11 has no source for, such as project, are not set.</td>
+</tr>
+<tr>
+<td>language</td>
+<td>language_default</td>
+<td>src/Drupal/functions/d7/ language_default()</td>
+<td>Returned the default language object with the Drupal 7 properties.</td>
+<td>Returns the same stdClass shape as language_list(), with the defaults listed under language_list.</td>
+<td>The same missing values apply as for language_list.</td>
+</tr>
+<tr>
+<td>language</td>
+<td>language_list</td>
+<td>src/Drupal/functions/d7/ language_list()</td>
+<td>Returned language objects from the language table, with plurals, formula, domain, prefix and javascript.</td>
+<td>Returns stdClass objects. plurals is 0, and formula and javascript are empty strings. domain and prefix come from the language negotiation settings. native comes from core&#39;s standard language list, or the label when the language is not on it.</td>
+<td>Drupal 11 configurable languages do not store plurals, a formula or a JavaScript file, so stored plural data from Drupal 7 has no place to go.</td>
+</tr>
+<tr>
+<td>language</td>
+<td>language_negotiation_get_any</td>
+<td>src/Drupal/functions/d7/ (language_negotiation_get_any)</td>
+<td>Checked every configurable language type.</td>
+<td>Checks the interface type only, using the same ID table.</td>
+<td>D7 marks only the interface type as configurable by default, so the other types are not checked.</td>
+</tr>
+<tr>
+<td>language</td>
+<td>language_negotiation_set</td>
+<td>src/Drupal/functions/d7/ (language_negotiation_set)</td>
+<td>Stored only the providers that hook_language_negotiation_info() defines for the type.</td>
+<td>Stores every provider it is given, mapped to a Drupal 11 method ID by a fixed table for five D7 IDs. Unknown IDs are stored and ignored by Drupal 11.</td>
+<td>The D7 provider list is not ported, so the check against defined providers is not reproduced.</td>
+</tr>
+<tr>
+<td>language</td>
+<td>language_types</td>
+<td>src/Drupal/functions/d7/ (language_types)</td>
+<td>Returned the keys of the language_types variable.</td>
+<td>Returns the D7 type names read from the state system, with D7 defaults.</td>
+<td>The list uses D7 type names, which D7 callers pass back in. Drupal 11 type IDs such as language_interface are not returned.</td>
+</tr>
+<tr>
+<td>language</td>
+<td>locale_add_language</td>
+<td>src/Drupal/functions/d7/ (locale_add_language)</td>
+<td>Inserted a languages row with the native name, direction, domain, prefix and enabled flag. Set the default and the language_count variable.</td>
+<td>Creates a configurable language with the English name and direction, sets the URL prefix and domain in language.negotiation, and sets the default in system.site. A disabled language is not stored. The native name is not stored. The JavaScript translation cache is not invalidated, and language_count is not kept.</td>
+<td>Drupal 11 has no disabled language and no native name column. This port has no verified Drupal 11 call for the JavaScript translation invalidation of D7. Drupal 11 counts languages itself.</td>
+</tr>
+<tr>
+<td>language</td>
+<td>locale_language_list</td>
+<td>src/Drupal/functions/d7/ locale_language_list()</td>
+<td>Returned language names keyed by code, with the names translated.</td>
+<td>Returns the labels of the languages keyed by code. Names come from the language label, which is already translated.</td>
+<td>The same missing values apply as for language_list, and the label is translated at its source.</td>
+</tr>
+<tr>
+<td>listing</td>
+<td>drupal_system_listing</td>
+<td>functions/d7-core.php</td>
+<td>Scanned any directory and matched file names with the mask.</td>
+<td>For modules and themes the result comes from the extension list, and the mask is matched against NAME.info. Other directories use file_scan_directory().</td>
+<td>The extension list covers only the module and theme directories. A mask written for a full path does not match here.</td>
+</tr>
+<tr>
+<td>mail</td>
+<td>drupal_mail from address</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Set the from address on the message before hook_mail() ran.</td>
+<td>Sets the from address after hook_mail() and hook_mail_alter() ran, on the From, Sender and Return-Path headers.</td>
+<td>The Drupal 11 mail manager builds the message in one call and takes no from address. A hook_mail_alter() implementation that reads the from address sees the site address.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_build_tree</td>
+<td>src/Drupal/Menu/LegacyMenu.php buildTree()</td>
+<td>Checked node access and ran title callbacks for each link in the tree.</td>
+<td>Checks the link access flag only. Node access and title callbacks are not run.</td>
+<td>Node access and title callbacks need the node and entity access services for each link, which this port does not call.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_cache_clear</td>
+<td>src/Drupal/functions/d7/ (menu_cache_clear)</td>
+<td>Cleared the links cache of the named menu, and queued a second clear at shutdown.</td>
+<td>Clears every menu cache bin on each call. The menu name is ignored and no shutdown clear is queued.</td>
+<td>Drupal 11 keeps one cache bin for menus. Clearing every menu costs a rebuild but never leaves a stale menu.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_contextual_links</td>
+<td>src/Drupal/functions/d7/ menu_contextual_links()</td>
+<td>Returned contextual router rows with the path arguments substituted.</td>
+<td>Returns the router rows below the parent path that are marked MENU_CONTEXT_INLINE. Arguments are not substituted.</td>
+<td>Substitution needs the path argument mapping from menu_get_item(), which is not applied to these rows.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_execute_active_handler</td>
+<td>src/Drupal/functions/d7/ (menu_execute_active_handler)</td>
+<td>Checked site maintenance mode, ran the page callback and passed the result to drupal_deliver_page().</td>
+<td>Skips the maintenance check, which the kernel runs first. With $deliver true, a missing page throws NotFoundHttpException and a denied page throws AccessDeniedHttpException. With no delivery callback, the rendered page is echoed.</td>
+<td>Drupal 11 sends responses through the HTTP kernel, so a function cannot send the page itself. The exceptions give the 404 and 403 responses that the kernel renders. The echo is the nearest output for direct callers.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_get_active_trail</td>
+<td>src/Drupal/functions/d7/ menu_get_active_trail()</td>
+<td>Returned the stored trail of links for the current page, root first.</td>
+<td>Returns one row per ancestor path, taking the first menu_links row that matches the router path.</td>
+<td>Drupal 7 stored an explicit trail. When one router path appears in several menus, the row returned here may differ from the one Drupal 7 chose.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_get_item</td>
+<td>src/Drupal/functions/d7/ menu_get_item() and LegacyMenu::translate()</td>
+<td>Returned the router item, with title callbacks run and title arguments mapped through to_arg.</td>
+<td>Returns the router item from menu_router. Title callbacks and to_arg mapping are not run.</td>
+<td>Running a title callback needs the callback&#39;s module loaded in the same request, and that is not wired. Titles of items with a title callback can differ from Drupal 7.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_get_item() for a page no hook_menu() item defines</td>
+<td>src/Drupal/Menu/LegacyMenu.php currentRouteItem()</td>
+<td>Returned the router item of every page that loaded.</td>
+<td>Returns a minimal item for the current path when a Drupal 11 route matched: the path, access true, an empty page_callback and no title. Any other path with no row returns false.</td>
+<td>A Drupal 11 route has no menu_router row. The empty callback stops <code>$item[&#39;page_callback&#39;]</code> reads from warning, and matches no Drupal 7 callback name.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_get_names</td>
+<td>src/Drupal/functions/d7/ (menu_get_names)</td>
+<td>Cached the menu names in drupal_static for the request.</td>
+<td>Caches the names in a function static for the process. drupal_static_reset() does not clear it.</td>
+<td>This port adds no reset hook for the cache. Menu names change only when a menu is saved, so a stale list lasts until the process ends.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_get_router</td>
+<td>src/Drupal/functions/d7/ (menu_get_router)</td>
+<td>Returned the router built in memory by hook_menu(), keyed by path.</td>
+<td>Returns the menu_router table rows keyed by path, with the argument columns unserialized. The table is rebuilt first when menu_masks is missing.</td>
+<td>The table holds the rows that D7 stored. Values that D7 computed only in memory during a build are not reproduced. Not verified against D7 output.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_link_save</td>
+<td>src/Drupal/Menu/LegacyMenu.php linkSave()</td>
+<td>Saved the menu_links row only.</td>
+<td>Saves the row, then writes a menu_link_content entity on every save and stores its uuid in the link options under anachron_uuid.</td>
+<td>Drupal 11 shows links from menu_link_content, so the mirror is needed. It writes an entity on every save and adds a key to the options array.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_local_tabs and menu_local_actions</td>
+<td>src/Drupal/functions/d7/ (menu_local_tabs, menu_local_actions)</td>
+<td>Returned rendered HTML for the tabs and the action links.</td>
+<td>Returns Drupal 11 render arrays: the tabs from the local task manager and the actions as an item list. menu_local_actions returns an empty string when there are no actions.</td>
+<td>Drupal 11 renders local tasks and actions through its task and action managers. Callers that printed the D7 string need drupal_render() on the returned array.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_parent_options</td>
+<td>src/Drupal/functions/d7/ menu_parent_options()</td>
+<td>Returned the parent choices with the menu title as the root label and indentation per depth.</td>
+<td>Returns the same keys. The root label and the dash indentation follow the Drupal 7 form but are not an exact copy.</td>
+<td>The indentation is a presentation detail of the Drupal 7 select list, and Drupal 11 menu forms do not produce it.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_rebuild</td>
+<td>src/Drupal/Menu/LegacyMenu.php rebuild()</td>
+<td>Rebuilt the menu router from hook_menu() and refreshed the navigation links.</td>
+<td>Rebuilds the Drupal 11 router and the menu_router table. Navigation links are not rebuilt.</td>
+<td>The navigation link rebuild depends on a Drupal 11 mechanism this port does not map yet, so callers get the router rebuild only.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_save</td>
+<td>src/Drupal/functions/d7/ menu_save()</td>
+<td>Saved the menu and wrote the menu_default_active_menus variable.</td>
+<td>Saves a Menu config entity and clears the menu caches. The variable is not written.</td>
+<td>Drupal 11 has no menu_default_active_menus setting, so there is nothing to write.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_tree_all_data</td>
+<td>src/Drupal/functions/d7/ menu_tree_all_data()</td>
+<td>Returned the full tree and used the link argument to expand the link&#39;s children.</td>
+<td>Returns the full tree. The link argument only sets the active trail, so the link&#39;s children are not expanded.</td>
+<td>Drupal 11 has no equivalent expansion step in the tree builder that this port uses.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_tree_output</td>
+<td>src/Drupal/functions/d7/ menu_tree_output()</td>
+<td>Built render arrays with per-link class rules and theme hooks.</td>
+<td>Builds Drupal 7 shaped render elements with the default attributes and no per-link class rules.</td>
+<td>The per-link class rules are a theme concern with no shared Drupal 11 rule to port to.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>menu_tree_page_data</td>
+<td>src/Drupal/functions/d7/ menu_tree_page_data()</td>
+<td>Returned the page tree from the trail stored for the current page.</td>
+<td>Returns the tree using the active trail from menu_get_active_trail(). The trail is matched by router path.</td>
+<td>Drupal 7 stored an explicit trail. Drupal 11 keeps none, so the trail here is derived from the path.</td>
+</tr>
+<tr>
+<td>menu</td>
+<td>system_admin_menu_block</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned the child links of the menu item from the menu_links table for the admin block.</td>
+<td>Returns an empty list.</td>
+<td>This port does not map Drupal 7 router items to Drupal 11 menu links, so admin blocks that depend on these links render with no child links.</td>
+</tr>
+<tr>
+<td>module</td>
+<td>module_disable</td>
+<td>src/Drupal/functions/d7/ module_disable()</td>
+<td>Disabled the modules and kept their tables and data.</td>
+<td>Uninstalls the modules that are installed. Their config and data are removed.</td>
+<td>Drupal 11 has no state for an installed module that is turned off, so uninstall is the closest mechanism.</td>
+</tr>
+<tr>
+<td>module handler</td>
+<td>module name returned by module_implements() and module_invoke() for an aliased module</td>
+<td>src/Drupal/functions/module.php</td>
+<td>Returned the Drupal 7 module name, such as views.</td>
+<td>Returns the Drupal 11 alias, such as anachron_views. module_exists() maps the Drupal 7 name to the alias; the other two functions do not map the name back.</td>
+<td>The reverse mapping is not written in this change. A caller that compares the returned name with views does not match until the mapping is added.</td>
+</tr>
+<tr>
+<td>module handler at build time</td>
+<td>hook discovery when no container is built (BuildModules)</td>
+<td>src/Drupal/Extension/BuildModules.php and src/Drupal/functions/module.php, module_implements(), module_hook(), module_invoke()</td>
+<td>The build read each module file and found hooks by the Drupal 7 name.</td>
+<td>The build reads the alias module&#39;s file for renamed hooks only. A kept Drupal 7 implementation of an aliased module is not seen, so a call made during container build misses it.</td>
+<td>The build does not run the handler&#39;s alias lookup, which needs the module handler. Calls made at build time are a narrow path, and they miss the kept functions instead of calling core&#39;s function of the same name.</td>
+</tr>
+<tr>
+<td>modules</td>
+<td>drupal_load</td>
+<td>functions/d7-core.php</td>
+<td>Included the module, theme or theme engine file.</td>
+<td>Includes module and theme files. A theme_engine request returns false.</td>
+<td>Drupal 11 has no theme engine files, so there is nothing to include.</td>
+</tr>
+<tr>
+<td>modules</td>
+<td>drupal_uninstall_modules</td>
+<td>functions/d7-core.php</td>
+<td>Dropped unknown or already uninstalled modules from the list before it ran the uninstall.</td>
+<td>Passes the whole list to ModuleInstaller::uninstall().</td>
+<td>ModuleInstaller handles unknown modules itself, so the filter is not repeated in this port.</td>
+</tr>
+<tr>
+<td>modules</td>
+<td>.info file beside a Drupal 11 module (<code>dirname($module-&gt;uri) . &#39;/NAME.info&#39;</code>)</td>
+<td>src/Drupal/functions/system.php system_rebuild_module_data()</td>
+<td>Every module had a NAME.info file beside its NAME.module.</td>
+<td><code>uri</code> is the path of the NAME.module file. A delivered Drupal 7 module has its .info file. A Drupal 11 module has NAME.info.yml only, so a read of NAME.info for it fails with a PHP warning.</td>
+<td>The layer writes no .info file for Drupal 11 modules. <code>module_filter_new_modules()</code> reads the file time of each one.</td>
+</tr>
+<tr>
+<td>node</td>
+<td>book_get_books</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Joined the menu_links columns of each book root into its row.</td>
+<td>Returns the book table row with node type and title. The menu link columns are not added. An absent book table returns an empty list.</td>
+<td>The book module on Drupal 11 keeps its menu links in a different table, so the D7 join has no direct target yet.</td>
+</tr>
+<tr>
+<td>node</td>
+<td>node_build_content</td>
+<td>modules/node/node.module:1392</td>
+<td>Built the node render array and stored it on $node-&gt;content.</td>
+<td>Returns the render array; the content property is not set on the node.</td>
+<td>A wrapped node cannot take the content property.</td>
+</tr>
+<tr>
+<td>node</td>
+<td>node_form_submit</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Built the node from the form, saved it, set messages, set the redirect, cleared the page and block caches, and on a failed save set an error and rebuilt the form.</td>
+<td>Builds and saves the node, sets the message and the redirect, and returns without saving when the form state has no node. The cache clear is not repeated, and the failed-save branch is not ported.</td>
+<td>Saving the entity invalidates its cache tags in Drupal 11, so the explicit cache clear is not needed. A failed save throws from the entity layer and is not caught here.</td>
+</tr>
+<tr>
+<td>node</td>
+<td>node_object_prepare</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Set defaults from node_options_TYPE and the prepare hooks.</td>
+<td>Sets defaults from the same variable and runs the base module prepare hook and node_prepare hooks.</td>
+<td>Drupal 11 node base modules can differ from D7 node modules. The base module is read from a third-party setting, defaulting to node.</td>
+</tr>
+<tr>
+<td>node</td>
+<td>node_page_view</td>
+<td>modules/node/node.module:2751</td>
+<td>Set the title and head links, then returned the page from node_show.</td>
+<td>Sets the title and head links, then returns the full view from node_view. The node_show step is not ported.</td>
+<td>node_show&#39;s page logic is not ported in this lane.</td>
+</tr>
+<tr>
+<td>node</td>
+<td>node_tag_new</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Wrote the time the user last viewed the node to the history table.</td>
+<td>Writes the time when the history module is enabled. Otherwise it records a refusal and writes nothing.</td>
+<td>Drupal 11 does not provide the history table without the history module, so there is no table to write.</td>
+</tr>
+<tr>
+<td>options</td>
+<td>_options_get_options</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Collected the options from the field module&#39;s options_list hook, sanitised the labels and added the empty option through theme(&#39;options_none&#39;).</td>
+<td>Uses the options_list hook when a module has one. Otherwise uses the possible options of the Drupal 11 field item list. The empty option is the label the caller passes in the properties.</td>
+<td>Drupal 11 list fields provide their options through the field item list. The theme call is replaced by the label in the properties.</td>
+</tr>
+<tr>
+<td>page</td>
+<td>drupal_deliver_html_page 404 and 403</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Printed the site_404 or site_403 page with the requested path and then ran the page footer.</td>
+<td>Throws the Drupal 11 NotFoundHttpException or AccessDeniedHttpException, so the kernel renders the response and the page footer does not run.</td>
+<td>The site_404 and site_403 variables are Drupal 7 settings that Drupal 11 does not read. The kernel renders the standard Drupal 11 not-found and access-denied responses.</td>
+</tr>
+<tr>
+<td>page</td>
+<td>drupal_deliver_html_page site offline</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Printed the offline page for the maintenance message with a 503 status.</td>
+<td>Sends a 503 status and prints the maintenance message through drupal_render_page(), without the Drupal 7 offline page template.</td>
+<td>Drupal 11 renders the maintenance page from its own theme. The message and status match Drupal 7, but the page markup comes from the Drupal 11 render pipeline.</td>
+</tr>
+<tr>
+<td>page</td>
+<td>drupal_deliver_page</td>
+<td>includes/common.inc:2646</td>
+<td>Passed the page callback result to the delivery callback, which for HTML printed the page.</td>
+<td>Runs the delivery callback when it is defined. When it is not defined the call logs an error and prints nothing.</td>
+<td>The default delivery callback drupal_deliver_html_page is not ported in this lane. Drupal 11 delivers the page through the kernel, so a Drupal 7 page callback result cannot be printed after the fact.</td>
+</tr>
+<tr>
+<td>page</td>
+<td>drupal_get_css</td>
+<td>includes/common.inc:3185</td>
+<td>Built the style tags for the page from its attachments, with aggregation and preprocessing.</td>
+<td>With no item list it returns an empty string. With an item list it writes plain link and style tags, without aggregation or preprocessing.</td>
+<td>Same reason as drupal_get_js: Drupal 11 attaches the page&#39;s styles through the response subscriber.</td>
+</tr>
+<tr>
+<td>page</td>
+<td>drupal_get_js</td>
+<td>includes/common.inc:4449</td>
+<td>Built the script tags for a scope from the page&#39;s attachments, with aggregation and preprocessing.</td>
+<td>With no item list it returns an empty string. With an item list it writes plain script tags for the scope, without aggregation or preprocessing.</td>
+<td>Drupal 11 attaches the page&#39;s scripts through the response subscriber. Returning an empty string stops the same scripts from appearing twice in a themed page.</td>
+</tr>
+<tr>
+<td>page</td>
+<td>drupal_process_attached</td>
+<td>includes/common.inc:4704</td>
+<td>Added the libraries, scripts and styles of an element, and returned false when a library was missing and $dependency_check was set.</td>
+<td>Adds the same attachments. A missing library is not reported, so the return value is always true and $dependency_check has no effect.</td>
+<td>drupal_add_library() returns nothing on Drupal 11, so there is no failure value to read. Callers that test the return value for a missing library get true.</td>
+</tr>
+<tr>
+<td>paths</td>
+<td>$_GET[&#39;q&#39;]</td>
+<td>src/Drupal/EventSubscriber/HookInit.php</td>
+<td>Held the internal path without a leading slash, set before hook_init() ran.</td>
+<td>Holds the same value, set at the start of hook_init() after the language globals. Code that reads it earlier, in a bootstrap hook, finds it unset.</td>
+<td>Drupal 11 resolves the request path in the request event that also runs hook_init(), so no earlier point exists.</td>
+</tr>
+<tr>
+<td>paths</td>
+<td>url_alias table</td>
+<td>src/Drupal/Path/UrlAlias.php</td>
+<td>Held each alias in its own table, which modules read and wrote with db_query(), db_select() and db_delete().</td>
+<td>A read-only view over path_alias with the D7 columns. source and alias carry no leading slash. db_delete(&#39;url_alias&#39;) deletes the path_alias entities. db_insert(), db_update() and db_merge() on the table fail.</td>
+<td>Drupal 11 stores aliases as entities, so a direct write would skip the entity hooks and the cache tags. path_save() writes the entity.</td>
+</tr>
+<tr>
+<td>paths</td>
+<td>drupal_valid_path</td>
+<td>functions/d7-core.php</td>
+<td>Matched paths with % placeholders against the menu router rows.</td>
+<td>Matches each % as one segment against the route provider paths. Other paths go to the path validator.</td>
+<td>The D7 router rows have no Drupal 11 equivalent. Route parameter names and D7 wildcard rules can differ, so a placeholder can match a different set of paths.</td>
+</tr>
+<tr>
+<td>php</td>
+<td>recode_string(), the recode extension and magic_quotes_runtime</td>
+<td>docs/claims.md:45</td>
+<td>existed in PHP 5 and 7 and were removed by PHP</td>
+<td>undefined</td>
+<td>PHP removed them, so code that calls them fails on PHP 8 whatever anachron does. No polyfill is offered for an extension.</td>
+</tr>
+<tr>
+<td>php</td>
+<td>REQUEST_TIME in a declaration with no body, an arrow function, a compound default or a typed parameter</td>
+<td>src/Php/SyntaxRewriter.php (requestTimeSites, directDefault)</td>
+<td>evaluated the constant when the parameter was used</td>
+<td>left as written and refused by line</td>
+<td>PHP evaluates a default at compile time, before anachron can assign the request time in a body, so only an untyped parameter that defaults to the bare constant has a body to hold the assignment. An arrow function has no body, and a declaration with no body never runs its own assignment.</td>
+</tr>
+<tr>
+<td>policy</td>
+<td>compile service as the only path; CmsRuntime before the WordPress adapter exists</td>
+<td>drupflare/DRUPFLARE_ROADMAP.md:812</td>
+<td>not a Drupal 7 behavior</td>
+<td>not built; the WordPress adapter has started, and the shared interface is extracted from it</td>
+<td>A project decision in the Track 11 list. It is recorded here so the refusal list is complete.</td>
+</tr>
+<tr>
+<td>profile</td>
+<td>profile_category_access visibility</td>
+<td>d7-tail-core-a.php profile_category_access</td>
+<td>Hid a category when every field in it had the hidden visibility.</td>
+<td>A category is visible when its field group exists. The hidden visibility has no effect.</td>
+<td>Drupal 11 field groups have no per-field visibility setting, so the hidden check has nothing to read. The access check still denies unless the current user may edit the account.</td>
+</tr>
+<tr>
+<td>profile</td>
+<td>profile_user_categories categories</td>
+<td>d7-tail-core-a.php profile_user_categories</td>
+<td>Returned one menu tab per distinct profile category stored on the profile fields.</td>
+<td>Returns one tab per field group on the default user form display. A site without field groups returns an empty list.</td>
+<td>Drupal 11 has no profile categories. Field groups are the nearest grouping of user fields, and core keeps them only in the field group module&#39;s configuration.</td>
+</tr>
+<tr>
+<td>profile</td>
+<td>profile_user_load dynamic properties</td>
+<td>d7-tail-core-a.php profile_user_load</td>
+<td>Set the profile values as properties on the user object.</td>
+<td>On PHP 8.2 and later, writing a property that the User entity does not declare raises a deprecation notice.</td>
+<td>Drupal entity classes do not declare the AllowDynamicProperties attribute. The port writes the properties because D7 callers read them as properties. The notice goes away only if the entity class allows dynamic properties.</td>
+</tr>
+<tr>
+<td>profile</td>
+<td>profile_user_load fields</td>
+<td>d7-tail-core-a.php profile_user_load</td>
+<td>Read values from the profile_field and profile_value tables for the profile fields it knew.</td>
+<td>Every configurable field on the user entity is treated as a profile field. A single-value field sets its first value, and a multi-value field sets the list of values.</td>
+<td>Drupal 11 has no profile_field table, so the port cannot know which fields D7 would have listed. Treating all configurable user fields as profile fields is the widest reading of the D7 data.</td>
+</tr>
+<tr>
+<td>registry</td>
+<td>registry_rebuild</td>
+<td>functions/d7-core.php</td>
+<td>Rebuilt the class file registry.</td>
+<td>Resets the theme registry, the plugin definition caches and the router.</td>
+<td>Drupal 11 autoloads classes without a registry file. The reset makes the same definitions visible again.</td>
+</tr>
+<tr>
+<td>registry</td>
+<td>theme_get_registry</td>
+<td>functions/d7-core.php</td>
+<td>Returned the complete registry or the partial one, selected by $complete.</td>
+<td>Returns the whole registry. The $complete argument is ignored.</td>
+<td>Drupal 11 keeps one registry, so there is no partial form to return.</td>
+</tr>
+<tr>
+<td>render</td>
+<td>drupal_render_cache_set</td>
+<td>includes/common.inc:6353</td>
+<td>Stored the markup, the element&#39;s attached data and its children&#39;s attached data in a cache bin, keyed by the cache ID.</td>
+<td>Stores the same data under the cache ID that drupal_render_cid_create returns, so the key gap in drupal_render_cid_create applies.</td>
+<td>The cache key gap is the one from drupal_render_cid_create. The storage and attachment collection match Drupal 7.</td>
+</tr>
+<tr>
+<td>render</td>
+<td>options of styles and scripts items that Drupal 11 does not read</td>
+<td>src/Drupal/Extension/LegacyElementRenderer.php (preRenderStyles, preRenderScripts)</td>
+<td>grouped and aggregated the items into generated files, and read the browsers, every_page and preprocess keys</td>
+<td>each item is attached as its own link or script in weight order; the group, aggregate and browser keys are not read</td>
+<td>The Drupal 11 asset pipeline aggregates CSS and JavaScript itself, and it does not take the Drupal 7 grouping callbacks. A page keeps every file, but the file count and the per-browser filtering differ from Drupal 7.</td>
+</tr>
+<tr>
+<td>render</td>
+<td>scripts in footer scope</td>
+<td>src/Drupal/Extension/LegacyElementRenderer.php (preRenderScripts)</td>
+<td>placed the script at the end of the page body</td>
+<td>the script is attached to the head</td>
+<td>Drupal 11 html_head attachments have no footer position. The script still runs, but it runs before the body is parsed, so a script that reads page elements needs a change in the module.</td>
+</tr>
+<tr>
+<td>return types</td>
+<td>classes that extend a Drush or Search API class</td>
+<td>src/Php/ReturnTypeRewriter.php and docs/return-types.md (Limits); TECHNICAL_REPORT.md (strawberryfield run, 14 classes)</td>
+<td>not applicable; the classes are Drupal 10 modules</td>
+<td>the class fatals when it loads, because the parent is absent</td>
+<td>The parent classes belong to contrib modules and to Drush, which anachron does not ship. A stub parent would let the class load with none of the parent&#39;s behavior. The exact class names are not in this repository.</td>
+</tr>
+<tr>
+<td>return types</td>
+<td>generated proxy that returns a value from a method core declares void</td>
+<td>src/Php/ReturnTypeRewriter.php (Limits in docs/return-types.md)</td>
+<td>not applicable; generated code of a Drupal 10 module</td>
+<td>the class fatals when it loads</td>
+<td>The return has to be removed from the generated body, and a type cannot be added. The rewriter refuses the class by name and does not edit generated bodies.</td>
+</tr>
+<tr>
+<td>role table</td>
+<td>condition operators outside = &lt;&gt; != &lt; &lt;= &gt; &gt;= IN NOT IN LIKE IS NULL IS NOT NULL</td>
+<td>src/Drupal/Role/RoleTableConditions.php add()</td>
+<td>evaluated the operator in SQL</td>
+<td>throws BadFunctionCallException naming the operator</td>
+<td>The list covers the operators Drupal 7 callers use on these tables. Other operators cannot be evaluated against the entities.</td>
+</tr>
+<tr>
+<td>role table</td>
+<td>deleting the anonymous or authenticated role row</td>
+<td>src/Drupal/Role/RoleTables.php delete()</td>
+<td>deleted the row</td>
+<td>the row is kept, the delete reports zero rows removed, and a refusal is recorded</td>
+<td>Drupal 11 locks these two roles because the role system depends on them.</td>
+</tr>
+<tr>
+<td>role table</td>
+<td>insert without rid, where Drupal 7 assigned the next serial</td>
+<td>src/Drupal/Role/RoleTableWrite.php insertRows() and execute()</td>
+<td>assigned the next integer rid and returned it from the insert</td>
+<td>the rid is a machine name made from the role name, as user_role_save makes it, and execute() returns it as a string</td>
+<td>Drupal 11 role IDs are machine names, not serials. A caller that compares the returned value with an integer will see a string.</td>
+</tr>
+<tr>
+<td>role table</td>
+<td>joins, UNION, GROUP BY, HAVING and DISTINCT in a raw query</td>
+<td>src/Drupal/Role/RoleTableSql.php select()</td>
+<td>joined the role table to other tables or grouped rows in SQL</td>
+<td>throws BadFunctionCallException with the query text</td>
+<td>A join needs rows from another table, and each role table is answered from its own entities. Returning unjoined rows would give wrong results, so the call throws.</td>
+</tr>
+<tr>
+<td>role table</td>
+<td>query builder methods with no entity equivalent (join, addExpression, where snippet, groupBy, extend and similar)</td>
+<td>src/Drupal/Role/RoleTableSelect.php __call() and src/Drupal/Role/RoleTableWrite.php __call()</td>
+<td>ran SQL fragments, joins or pager logic against the table</td>
+<td>throws BadFunctionCallException naming the method</td>
+<td>A SQL fragment cannot be evaluated against entities. The exception names the method so the caller can see the gap.</td>
+</tr>
+<tr>
+<td>role table</td>
+<td>raw SQL that is not a single-table SELECT or DELETE</td>
+<td>src/Drupal/Role/RoleTableSql.php run()</td>
+<td>ran the statement against the role, role_permission or users_roles table</td>
+<td>throws BadFunctionCallException with the query text</td>
+<td>Drupal 11 has no role table to run UPDATE or INSERT text against, and entities cannot answer arbitrary SQL. The caller gets an exception that names the query, not a partial result.</td>
+</tr>
+<tr>
+<td>role table</td>
+<td>renaming a role (a different rid on an existing role row)</td>
+<td>src/Drupal/Role/RoleTables.php update()</td>
+<td>changed the primary key in place</td>
+<td>the rid is kept, the label and weight are saved, and a refusal is recorded in CompatibilityRecord</td>
+<td>A Drupal 11 role ID is a machine name that config and user records refer to. Changing it would move every reference, so the old ID stays and the other changes are saved.</td>
+</tr>
+<tr>
+<td>role table</td>
+<td>WHERE tests in raw queries other than comparisons, IN lists and NULL tests</td>
+<td>src/Drupal/Role/RoleTableSql.php where()</td>
+<td>evaluated the SQL test against the rows</td>
+<td>throws BadFunctionCallException naming the test</td>
+<td>Only the test shapes Drupal 7 core and contrib use on these tables are read. Any other test is named in the exception.</td>
+</tr>
+<tr>
+<td>role_permission</td>
+<td>granting a permission to a role that does not exist</td>
+<td>src/Drupal/Role/RoleTables.php insertPermission()</td>
+<td>stored the row for any role ID</td>
+<td>nothing is stored, a refusal is recorded, and the call does not throw</td>
+<td>Drupal 11 cannot hold a permission on a role that is not an entity. The refusal log shows the call.</td>
+</tr>
+<tr>
+<td>role_permission</td>
+<td>module column on insert or update</td>
+<td>src/Drupal/Role/RoleTables.php insertPermission()</td>
+<td>stored the module name that owns the permission</td>
+<td>the value is accepted and not stored; the module comes from the permission provider on every read</td>
+<td>In Drupal 11 the module that provides a permission is derived from the permission definitions, so a stored copy could disagree with them.</td>
+</tr>
+<tr>
+<td>routing</td>
+<td>hook_admin_paths() pattern that uses the <front> token</td>
+<td>src/Drupal/Routing/HookAdminPaths.php (markAdminRoutes)</td>
+<td>replaced <front> with the site front page path before matching</td>
+<td>matches only a literal <front>, so the pattern marks no route</td>
+<td>The front page path is not read for the match. Patterns with * and route placeholders match as they did in Drupal 7.</td>
+</tr>
+<tr>
+<td>search</td>
+<td>search_get_info</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Listed the search hooks of every enabled module.</td>
+<td>Lists the search hook modules and the search plugins. Plugin definitions take their titles from their labels.</td>
+<td>Drupal 11 search pages are plugins, so a D7 search module that is not a hook module is listed with its plugin ID.</td>
+</tr>
+<tr>
+<td>search</td>
+<td>search_help</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Built the search help page with url() links.</td>
+<td>Returns the same text with root-relative paths, such as /search, in place of url() links.</td>
+<td>url() is not called in this port. A site installed in a subdirectory gets links that miss the base path.</td>
+</tr>
+<tr>
+<td>search</td>
+<td>search_index</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Weighted the link text and counted the links between nodes in the search_node_links table.</td>
+<td>Indexes through the Drupal 11 search index, which keeps the tag weights, including the weight of link text. The count of links between nodes is not kept.</td>
+<td>Drupal 11 has no search_node_links table, so the link count has no storage. The weight of link text still applies.</td>
+</tr>
+<tr>
+<td>search</td>
+<td>search_reindex</td>
+<td>modules/search/search.module:310</td>
+<td>Cleared the index rows for a module or item; when reindex was set, kept the link rows.</td>
+<td>Clears the index rows. The reindex flag is ignored.</td>
+<td>Drupal 11 keeps no separate link rows to protect.</td>
+</tr>
+<tr>
+<td>security</td>
+<td>access callback that cannot be translated</td>
+<td>src/Drupal/Access/CustomControllerAccessCallback.php:19-43</td>
+<td>ran the callback and allowed when it granted access</td>
+<td>denied (forbidden) when the callback is missing or unresolvable</td>
+<td>An access rule that cannot be checked is treated as a denial, so a page never opens because a check was lost. D7 also gave no access when a callback was not granted.</td>
+</tr>
+<tr>
+<td>security</td>
+<td>create_function() with a run-time argument</td>
+<td>src/Php/SyntaxRewriter.php (createFunctionSites)</td>
+<td>built a function from a string through eval</td>
+<td>left as written; calling it is an undefined function error</td>
+<td>Literal arguments are rewritten to a static closure with the same code. A call whose argument is built at run time would need eval, which is a code-injection path that D7 code reached only by accident.</td>
+</tr>
+<tr>
+<td>security</td>
+<td>procedural render callbacks that are internal or core functions</td>
+<td>src/Drupal/Render/LegacyRenderer.php:12-16</td>
+<td>called any named function in #pre_render, #post_render, #access_callback and #lazy_builder</td>
+<td>functions in core and internal functions are refused; functions outside core and method callbacks are called</td>
+<td>A render array built from user input could otherwise reach system() or a core helper. Method callbacks keep core&#39;s trusted-callback check.</td>
+</tr>
+<tr>
+<td>session</td>
+<td>drupal_session_regenerate</td>
+<td>includes/session.inc:371</td>
+<td>Regenerated the session ID and, over HTTPS with the https variable, kept an insecure cookie copy.</td>
+<td>Regenerates the session through the Drupal 11 session manager. The insecure cookie copy is not made.</td>
+<td>The session manager replaces the ID with the Drupal 11 cookie settings. The Drupal 7 insecure copy depends on cookie handling that Drupal 11 does not use.</td>
+</tr>
+<tr>
+<td>session</td>
+<td>drupal_session_start</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Started the session, restored saved session data and set the static session-started flag.</td>
+<td>Starts the request session when it is not started, and does nothing for command line requests.</td>
+<td>Drupal 11 restores session data on start and keeps no session-started static flag, so the flag has no reader to set.</td>
+</tr>
+<tr>
+<td>sessions</td>
+<td>drupal_save_session</td>
+<td>functions/d7-core.php</td>
+<td>Set a flag that stopped drupal_session_commit() from writing the session.</td>
+<td>The flag is kept and drupal_session_commit() honours it. Drupal 11 still saves the session when the request ends, so setting the flag to false does not prevent that save.</td>
+<td>The save at request termination belongs to the Drupal 11 session manager. Removing it needs a subscriber that is not part of this port.</td>
+</tr>
+<tr>
+<td>shortcut</td>
+<td>shortcut_set_load and shortcut_current_displayed_set</td>
+<td>src/Drupal/functions/d7/ (shortcut_set_load, shortcut_current_displayed_set)</td>
+<td>Returned the set&#39;s links as menu_links rows.</td>
+<td>Returns the set&#39;s shortcut entities as link rows. Internal URIs become paths. Other URIs are kept as stored.</td>
+<td>Drupal 11 keeps shortcuts as entities, not menu links. Route and entity URIs are not converted to D7 paths.</td>
+</tr>
+<tr>
+<td>statistics</td>
+<td>statistics_get</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Read the totalcount, daycount and timestamp of a node from the node_counter table.</td>
+<td>Returns false when the node_counter table does not exist. When the table exists the counters are read as in Drupal 7.</td>
+<td>Drupal 11 core in this build does not ship the statistics module, so a site without the table has no counters. The caller gets the same no-row result that Drupal 7 gave for a node with no counter.</td>
+</tr>
+<tr>
+<td>system</td>
+<td>_system_rebuild_theme_data</td>
+<td>modules/system/system.module:2515</td>
+<td>Scanned the themes and theme engines directories, added themes from system_theme_info and returned their info.</td>
+<td>Returns the Drupal 11 theme extensions as objects with name, filename, uri and info. Theme engines and system_theme_info are not read.</td>
+<td>Theme engines do not exist as a separate listing on Drupal 11 and the system_theme_info hook has no port in this lane.</td>
+</tr>
+<tr>
+<td>system</td>
+<td>file_ensure_htaccess</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Wrote an .htaccess file into public, private and temporary directories, with private only when file_private_path is set.</td>
+<td>Calls the Drupal 11 htaccess writer, which protects the private and temporary directories and the config sync directory. It writes no file into public.</td>
+<td>Drupal 11 leaves public files open and does not need a public .htaccess. The writer also does nothing when auto_create_htaccess is off in settings.php.</td>
+</tr>
+<tr>
+<td>system</td>
+<td>system_date_format_locale</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Read the per-language date formats from the date_format_locale table.</td>
+<td>Reads the table when it exists. Without the table it returns false for every language.</td>
+<td>Drupal 11 keeps date formats as configuration, not per language. A site upgraded from Drupal 7 with the table keeps its formats, and any other site gets the false result that an empty table gave in Drupal 7.</td>
+</tr>
+<tr>
+<td>system</td>
+<td>system_list bootstrap</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned the names of enabled modules flagged bootstrap in the system table, in weight order.</td>
+<td>Returns an empty list.</td>
+<td>Drupal 11 has no bootstrap flag on modules, so there is no list to build. Callers that loop over bootstrap modules run zero times.</td>
+</tr>
+<tr>
+<td>system</td>
+<td>system_list module weight</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Stored a weight for each module and used it when ordering module records.</td>
+<td>Every module record has weight 0.</td>
+<td>Drupal 11 orders modules by dependency and name and keeps no per-module weight in the extension list. Callers that sort by weight get the Drupal 11 order.</td>
+</tr>
+<tr>
+<td>system</td>
+<td>system_list_reset</td>
+<td>includes/module.inc:224</td>
+<td>Reset the static module, theme and bootstrap file lists and cleared the cache_bootstrap entries for them.</td>
+<td>Resets the Drupal 11 module and theme extension lists and clears the bootstrap bin entries that Drupal 7 named.</td>
+<td>Drupal 7 static caches have no Drupal 11 counterpart. The extension list reset does the same work for the lists, and the named bins are cleared as Drupal 7 did.</td>
+</tr>
+<tr>
+<td>taxonomy</td>
+<td>taxonomy_get_children</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Listed child terms ordered by weight and name.</td>
+<td>Lists child terms in the order Drupal 11 returns them.</td>
+<td>Drupal 11 orders children with its own rules. The vid filter is kept.</td>
+</tr>
+<tr>
+<td>taxonomy</td>
+<td>taxonomy_get_parents_all</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Listed the term and its ancestors in D7 order.</td>
+<td>Lists the term first, then the ancestors breadth first.</td>
+<td>Drupal 11 walks parents breadth first, so the order differs when a term has more than one parent.</td>
+</tr>
+<tr>
+<td>taxonomy</td>
+<td>taxonomy_select_nodes</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Read the taxonomy index table and paged the result with PagerDefault.</td>
+<td>Queries every node entity reference field that targets a taxonomy term. The pager is registered through the entity query, and the caller renders the pager element.</td>
+<td>Drupal 11 keeps no taxonomy index table, so the query reads the reference fields directly. A reference field that is added later is included only after it exists in the field storage.</td>
+</tr>
+<tr>
+<td>taxonomy</td>
+<td>taxonomy_term_delete</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Deleted the term and its children that had no other parent, running the taxonomy and entity delete hooks.</td>
+<td>Deletes the same terms through the entity storage. The Drupal 7 taxonomy_term_delete module hook is not run again.</td>
+<td>The entity API runs its own delete events. Drupal 7 modules that implement taxonomy_term_delete are not called from this port.</td>
+</tr>
+<tr>
+<td>taxonomy</td>
+<td>taxonomy_term_show</td>
+<td>modules/taxonomy/taxonomy.module:760</td>
+<td>Returned a term page built by taxonomy_term_view_multiple, keyed by term ID.</td>
+<td>Returns the full view mode render array of the term, without the keyed wrapper.</td>
+<td>The view_multiple wrapper is not built; the term render is the same.</td>
+</tr>
+<tr>
+<td>taxonomy</td>
+<td>taxonomy_vocabulary_machine_name_load</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Loaded a vocabulary by its machine name.</td>
+<td>Returns the D7 object shape built from the Drupal 11 vocabulary. The vid comes from a third-party setting.</td>
+<td>Drupal 11 vocabularies have no vid. The vid is assigned on first use and stored as a third-party setting.</td>
+</tr>
+<tr>
+<td>taxonomy</td>
+<td>taxonomy_vocabulary_save</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Renamed a vocabulary in place when its machine name changed.</td>
+<td>A machine name change creates a new vocabulary and moves the terms, term fields and vid to it. Term IDs are kept. The old vocabulary is deleted.</td>
+<td>Drupal 11 vocabulary IDs are the machine names and cannot change in place. The move is not verified against a live D7 site.</td>
+</tr>
+<tr>
+<td>tests</td>
+<td>\Drupal::entityManager() static method</td>
+<td>tests/Legacy/D8/BasicTest.php:114-118</td>
+<td>static method on a core class</td>
+<td>gap() skip with the reason</td>
+<td>A static method on core&#39;s class cannot be added by a polyfill. It needs the ingest-time rewrite.</td>
+</tr>
+<tr>
+<td>tests</td>
+<td>PhpassHashedPassword class</td>
+<td>tests/Legacy/D10/ServicesTest.php:72-76</td>
+<td>not a Drupal 7 class; used by Drupal 10 code</td>
+<td>gap() skip with the class name</td>
+<td>Password hash handling is not changed in this lane. Any phpass support needs its own decision about hash handling.</td>
+</tr>
+<tr>
+<td>theme</td>
+<td>_theme_load_registry</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned the cached theme registry when the complete flag was true, and a runtime cache object when it was false.</td>
+<td>Returns the Drupal 11 theme registry array for either value of the complete flag.</td>
+<td>Drupal 11 keeps one theme registry for the active theme and has no runtime cache object. Callers that use the runtime cache object receive an array.</td>
+</tr>
+<tr>
+<td>theme</td>
+<td>theme_disable</td>
+<td>functions/d7-core.php</td>
+<td>Compared array_search() with FALSE inside the assignment, so the position was a boolean and key 1 was unset.</td>
+<td>Reproduces the same expression. When the default theme is in the list, key 1 is removed and the list passed to uninstall can still contain the default theme.</td>
+<td>This matches includes/theme.inc:1629-1636 of the D7 source. The Drupal 11 theme installer decides whether the default theme can be uninstalled.</td>
+</tr>
+<tr>
+<td>theme</td>
+<td>theme_update_report</td>
+<td>functions/d7-core.php</td>
+<td>Rendered the update report with status icons and project grouping.</td>
+<td>Renders a plain table of title, installed version, latest version and status.</td>
+<td>The status icons and grouping come from D7 update markup that Drupal 11 does not produce.</td>
+</tr>
+<tr>
+<td>toolbar</td>
+<td>_toolbar_is_collapsed</td>
+<td>src/Drupal/functions/d7/ (_toolbar_is_collapsed)</td>
+<td>Read the Drupal_toolbar_collapsed cookie.</td>
+<td>Reads the same cookie from the request. The Drupal 11 toolbar keeps its state in the browser, so the cookie is normally absent and the function returns 0.</td>
+<td>Returns the D7 value. Drupal 11 does not write this cookie.</td>
+</tr>
+<tr>
+<td>transfer</td>
+<td>file_transfer</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Sent the headers, streamed the file in 1024 byte chunks or ran drupal_not_found(), then ran drupal_exit().</td>
+<td>Sends each header with header() at once, streams the same way, then calls drupal_exit().</td>
+<td>The request ends inside this function, so no response object exists for a kernel.response subscriber to apply headers to. The unit suite cannot test it because the function exits.</td>
+</tr>
+<tr>
+<td>translation</td>
+<td>translation_node_get_translations</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Read the nodes whose tnid matched the given id, keyed by language, with the node_access tag applied.</td>
+<td>Reads the translations of the node with the given id and leaves out translations the current user cannot view.</td>
+<td>Drupal 11 stores translations as entity translations, not as rows that share a tnid. A node and its translations form the same set that Drupal 7 grouped by tnid.</td>
+</tr>
+<tr>
+<td>update</td>
+<td>_update_7000_field_read_fields</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Read rows of the Drupal 7 field_config table and unserialized their data.</td>
+<td>Builds the same keys from Drupal 11 field storage config. The id is a crc32 of the storage id, the storage module is always field_sql_storage, and active is always 1.</td>
+<td>Drupal 11 has no field_config table and no integer field ids. The derived values keep callers that key by id or filter by name working, but the ids do not match a real Drupal 7 site.</td>
+</tr>
+<tr>
+<td>update</td>
+<td>_update_7000_user_role_grant_permissions</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Wrote one role_permission row per permission, with the module name that owns it.</td>
+<td>Grants each permission on the loaded role and saves the role. The module name is dropped. A role that does not exist gets no action.</td>
+<td>Drupal 11 stores permissions on the role config, which has no module column. A role id with no role has no config to write to, so there is no row to create.</td>
+</tr>
+<tr>
+<td>update</td>
+<td>update_status</td>
+<td>src/Drupal/functions/d7/</td>
+<td>Returned the theme output of the update report page.</td>
+<td>Returns the render array from the Drupal 11 update module report controller.</td>
+<td>Drupal 11 page callbacks return render arrays, so the caller gets a renderable with the same report. The markup differs from the Drupal 7 theme output.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>user_delete_multiple</td>
+<td>src/Drupal/functions/d7/ (user_delete_multiple)</td>
+<td>Ran user_delete and entity_delete, deleted rows from users, users_roles and authmap, destroyed the sessions and reset the cache.</td>
+<td>Runs user_delete and entity_delete for D7 modules, deletes the accounts through the user storage, deletes the sessions and resets the cache. Rows in authmap are not removed.</td>
+<td>Drupal 11 keeps user data in several tables that the entity storage manages, so table-level deletes would miss some of them. This port does not check the authmap table.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>user_hash_password</td>
+<td>src/Drupal/functions/d7/ (user_hash_password)</td>
+<td>Returned a Drupal 7 phpass sha512 hash in the &quot;$S$&quot; format, using the count.</td>
+<td>Returns the hash from the Drupal 11 password service. The count is ignored.</td>
+<td>The password service sets its own cost. Not verified whether Drupal 11 checks a Drupal 7 &quot;$S$&quot; hash, so the output format is not promised to match D7.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>user_role_change_permissions</td>
+<td>src/Drupal/functions/d7/ user_role_change_permissions()</td>
+<td>Granted the permissions with a truthy value and revoked those with a falsy value, including for a missing role.</td>
+<td>Grants and revokes through the two functions above, so a missing role is ignored.</td>
+<td>Same as the grant and revoke rows.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>user_role_delete</td>
+<td>src/Drupal/functions/d7/ (user_role_delete)</td>
+<td>Deleted the role, its permissions and its user assignments, then ran the user_role_delete hooks.</td>
+<td>Deletes the role entity and runs the user_role_delete hooks. Removing the role from accounts is left to Drupal 11&#39;s role deletion. Not verified in this lane.</td>
+<td>Not verified that Drupal 11 removes the role from accounts when the role is deleted.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>user_role_grant_permissions</td>
+<td>src/Drupal/functions/d7/ user_role_grant_permissions()</td>
+<td>Wrote a role_permission row, including for a role that does not exist.</td>
+<td>Does nothing when the role does not exist. Otherwise grants each permission and saves the role.</td>
+<td>Drupal 11 keeps permissions on the role entity, so a permission cannot be stored for a missing role.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>user_role_revoke_permissions</td>
+<td>src/Drupal/functions/d7/ user_role_revoke_permissions()</td>
+<td>Deleted the role_permission rows for the role, including for a role that does not exist.</td>
+<td>Does nothing when the role does not exist. Otherwise revokes each permission and saves the role.</td>
+<td>Drupal 11 keeps permissions on the role entity, so there are no stored rows to delete for a missing role.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>user_save</td>
+<td>src/Drupal/functions/d7/ user_save()</td>
+<td>Stored any field on the account and kept the anonymous and authenticated roles on the account.</td>
+<td>Stores only the fields that exist on the entity. The anonymous and authenticated roles are dropped.</td>
+<td>Drupal 11 treats these two roles as implicit on every account, so an account cannot hold them as stored roles.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>user_view</td>
+<td>src/Drupal/functions/d7/ (user_view)</td>
+<td>Built $account-&gt;content, ran hook_user_view and hook_entity_view on it, then ran the alter hooks.</td>
+<td>Renders the account with the entity view builder and runs the user_view and entity_view alter hooks. The D7 hook_user_view and hook_entity_view implementations are not called.</td>
+<td>Those D7 hooks write into $account-&gt;content, which the Drupal 11 view builder does not expose.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>$GLOBALS[&#39;user&#39;] properties pass, signature, signature_format, picture, theme, sid, ssid, hostname, timestamp and cache</td>
+<td>src/Drupal/User/GlobalUser.php</td>
+<td>Held the user row and the session fields on the global user object.</td>
+<td>Reads null. The properties uid, name, mail, timezone, language, status, created, login, access, init, data and roles are read from the account. data is an empty array.</td>
+<td>A password hash is not handed to module code, and the others have no account property in Drupal 11. A property a module writes reads back from the object, and is not saved.</td>
+</tr>
+<tr>
+<td>users</td>
+<td>drupal_anonymous_user</td>
+<td>functions/d7-core.php</td>
+<td>Returned a stdClass with uid 0, hostname and cache properties.</td>
+<td>Returns the Drupal 11 anonymous user entity with uid 0. The hostname and cache properties are not set.</td>
+<td>The Drupal 11 user entity replaces the D7 object. Code that writes the hostname property writes to a property the entity does not define.</td>
+</tr>
+<tr>
+<td>users_roles</td>
+<td>adding a role to a user that does not exist, or adding a role that does not exist</td>
+<td>src/Drupal/Role/RoleTables.php insertUserRole()</td>
+<td>stored the membership row without checking either side</td>
+<td>nothing is stored, a refusal is recorded, and the call does not throw</td>
+<td>Drupal 11 users must hold roles that exist, and a user save with an unknown role fails validation. The membership is left out and the refusal log shows it.</td>
+</tr>
+</tbody></table></div>
+				</div>
+				<nav class="docs-pager" aria-label="Previous and next pages"><a rel="prev" class="docs-pager-prev" href="caveats.html"><span class="docs-pager-label">Previous</span><strong>Caveats</strong><span>Where a module that enables can still fail or behave differently, such as escaped output, placeholders and persistent interpreters.</span></a><a rel="next" class="docs-pager-next" href="port-rules.html"><span class="docs-pager-label">Next</span><strong>Port Rules</strong><span>The narrow cases where anachron chooses the safe behavior over the exact one, and why they apply to every CMS.</span></a></nav>
+			</main>
+		</div>
+		<footer>
+			<a href="https://github.com/drupflare/anachron">github.com/drupflare/anachron</a>
+		</footer>
+		<script
+			src="render.js"
+			defer
+		></script>
+	</body>
+</html>
