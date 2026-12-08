@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Drupal\Menu;
 
 use Drupal\menu_link_content\Entity\MenuLinkContent;
 use Drupflare\Anachron\Drupal\Routing\HookMenuRegistry;
+use Drupflare\Anachron\Php\PhaseTrace;
 
 /**
  * The Drupal 7 menu tables and their algorithms (includes/menu.inc), on Drupal 11.
@@ -645,18 +646,35 @@ final class LegacyMenu
 	 */
 	public static function rebuild(): void
 	{
-		self::ensureTables();
+		PhaseTrace::around('menu_rebuild tables', self::ensureTables(...), true);
 		$callbacks = [];
-		foreach (\Drupal::service(HookMenuRegistry::class)->get() as $module => $definitions) {
+		$registry = PhaseTrace::around(
+			'menu_rebuild registry',
+			static fn(): array => \Drupal::service(HookMenuRegistry::class)->get(),
+			true,
+		);
+		foreach ($registry as $module => $definitions) {
 			foreach ($definitions as $path => $definition) {
 				$definition['module'] = $module;
 				$callbacks[$path] = $definition;
 			}
 		}
-		[$menu, $masks] = self::routerBuild($callbacks);
-		self::routerSave($menu, $masks);
-		\Drupal::service('router.builder')->rebuild();
-		self::menuCacheClear();
+		[$menu, $masks] = PhaseTrace::around(
+			'menu_rebuild router build',
+			static fn(): array => self::routerBuild($callbacks),
+			true,
+		);
+		PhaseTrace::around(
+			'menu_rebuild router save',
+			static fn() => self::routerSave($menu, $masks),
+			true,
+		);
+		PhaseTrace::around(
+			'menu_rebuild router builder',
+			static fn() => \Drupal::service('router.builder')->rebuild(),
+			true,
+		);
+		PhaseTrace::around('menu_rebuild cache clear', self::menuCacheClear(...), true);
 	}
 
 	/**

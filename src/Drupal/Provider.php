@@ -47,6 +47,7 @@ use Drupflare\Anachron\Drupal\Theme\Registry;
 use Drupflare\Anachron\Drupal\Translation\LegacyTranslationManager;
 use Drupflare\Anachron\Drupal\User\GlobalUserSetter;
 use Drupflare\Anachron\Drupal\User\HookPermissions;
+use Drupflare\Anachron\Php\PhaseTrace;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\Reference;
 
@@ -64,6 +65,15 @@ class Provider extends ServiceProviderBase
 		$container->setParameter('container.modules', $modules);
 		BuildModules::record($modules, $container->getParameter('app.root'));
 		CompatibilityLog::listen();
+		if (Switches::on(Switches::TRACE_PHASES)) {
+			PhaseTrace::enable(static function (string $line): void {
+				// error_log survives a rolled back request, the dblog row does not
+				error_log("anachron-trace $line");
+				if (\Drupal::hasContainer()) {
+					\Drupal::logger('anachron')->notice($line);
+				}
+			});
+		}
 
 		$container
 			->register(HookMenuRegistry::class)

@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Drupal\Routing;
 
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupflare\Anachron\Php\PhaseTrace;
 
 final class HookMenuRegistry
 {
@@ -28,7 +29,7 @@ final class HookMenuRegistry
 		}
 		$this->definitions = [];
 		$this->moduleHandler->invokeAllWith('menu', function (callable $hook, string $module) {
-			$definitions = $hook();
+			$definitions = PhaseTrace::around("hook_menu $module", static fn() => $hook());
 			foreach ($definitions as $path => $definition) {
 				$definition['type'] = $definition['type'] ?? MENU_NORMAL_ITEM;
 				$definition['route_name'] = $module . '.' . substr(hash('sha256', $path), 0, 25);

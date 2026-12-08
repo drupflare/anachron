@@ -56,6 +56,7 @@ The switches are off by default, and a site that loads the package behaves like 
 | `anachron_legacy_field_access`     | lets field items take Drupal 7 array access such as `$item['value']`                                                                               |
 | `anachron_rename_core_collisions`  | maps the Drupal 7 names `views`, `views_ui`, `media` and `link` to their `anachron_` aliases; see the paragraph on shadowing                       |
 | `anachron_log_compatibility`       | `refused` (the default) logs each refused shim to the `anachron` channel at notice level, `all` adds the others at debug level, `off` logs nothing |
+| `anachron_trace_phases`            | logs the time and memory of each phase of a menu rebuild and of slow hooks to the `anachron` channel at notice level and to `error_log`            |
 
 `anachron_ignore_core_requirement` must be set before Composer's autoloader runs. Core's extension discovery builds its info parser before the container exists, so the package replaces that class when it loads, and `settings.php` runs after that. Set the key from a file that runs first, such as the front controller or a PHP `auto_prepend_file`.
 

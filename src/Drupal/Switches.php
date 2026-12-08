@@ -27,6 +27,11 @@ final class Switches
 	public const LOG_COMPATIBILITY = 'anachron_log_compatibility';
 
 	/**
+	 * Writes the time and memory of the phases of a cache flush and of slow hooks to the log.
+	 */
+	public const TRACE_PHASES = 'anachron_trace_phases';
+
+	/**
 	 * Reads a setting that holds a word, not an on or off.
 	 *
 	 * @param string $name

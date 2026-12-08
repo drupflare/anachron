@@ -10,6 +10,7 @@ use Drupflare\Anachron\Drupal\Access\CustomControllerAccessCallback;
 use Drupflare\Anachron\Drupal\Controller\DrupalGetFormController;
 use Drupflare\Anachron\Drupal\Controller\PageCallbackController;
 use Drupflare\Anachron\Drupal\ParamConverter\PageArgumentsConverter;
+use Drupflare\Anachron\Php\PhaseTrace;
 use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 
@@ -22,20 +23,26 @@ final class HookMenuRoutes extends RouteSubscriberBase
 
 	protected function alterRoutes(RouteCollection $collection)
 	{
-		// @todo needs to process menu_alter
-		foreach ($this->hookMenuRegistry->get() as $module => $routes) {
-			foreach ($routes as $path => $definition) {
-				// May be MENU_DEFAULT_LOCAL_TASK.
-				$pageCallback = $definition['page callback'] ?? '';
-				if ($pageCallback === '') {
-					continue;
+		PhaseTrace::around(
+			'hook_menu routes',
+			function () use ($collection): void {
+				// @todo needs to process menu_alter
+				foreach ($this->hookMenuRegistry->get() as $module => $routes) {
+					foreach ($routes as $path => $definition) {
+						// May be MENU_DEFAULT_LOCAL_TASK.
+						$pageCallback = $definition['page callback'] ?? '';
+						if ($pageCallback === '') {
+							continue;
+						}
+						$collection->add(
+							$definition['route_name'],
+							$this->convertToRoute($module, $path, $definition),
+						);
+					}
 				}
-				$collection->add(
-					$definition['route_name'],
-					$this->convertToRoute($module, $path, $definition),
-				);
-			}
-		}
+			},
+			true,
+		);
 	}
 
 	/**
