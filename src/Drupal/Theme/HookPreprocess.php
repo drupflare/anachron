@@ -136,6 +136,7 @@ final class HookPreprocess
 	 *   display_submitted?: bool,
 	 *   label?: mixed[]
 	 * } $variables
+	 * @param-out array<string, mixed> $variables
 	 */
 	public static function node(array &$variables): void
 	{

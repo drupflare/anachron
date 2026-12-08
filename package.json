@@ -91,7 +91,7 @@
 	"lint-staged": {
 		"*.{md,json,yml,php,ts}": "prettier --write",
 		"*.{php,module,install,inc}": [
-			"./vendor/bin/phpcs --",
+			"sh scripts/phpcs-staged.sh",
 			"php tests/lint.php"
 		]
 	}
