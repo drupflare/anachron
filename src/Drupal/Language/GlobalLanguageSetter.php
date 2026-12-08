@@ -7,6 +7,7 @@ namespace Drupflare\Anachron\Drupal\Language;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
+use Drupflare\Anachron\Drupal\LegacyGlobals;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -33,6 +34,7 @@ final class GlobalLanguageSetter implements EventSubscriberInterface
 
 	public function setGlobalLanguage(RequestEvent $event): void
 	{
+		LegacyGlobals::dropFallbackLanguage();
 		$types = array_map(
 			fn($type) => $type === 'language_interface' ? 'language' : $type,
 			array_combine(
