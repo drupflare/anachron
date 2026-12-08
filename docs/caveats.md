@@ -10,7 +10,7 @@ Drupal 7 had mechanisms for filtering user input by hand. Twig removed them beca
 
 ## Placeholders in `t()`
 
-The `!` placeholder is no longer valid. Change each one to `@` or `:` by hand.
+Drupal 11 drops the `!` placeholder. In `t()`, `format_string()` and `watchdog()` the layer inserts a `!` value as it is, without escaping, as Drupal 7 did, so the module's own sanitizing still decides what reaches the page. Changing a placeholder to `@` escapes the value, and to `%` also wraps it in `<em>`; do that for any value that can hold user input.
 
 ## Namespaced Functions
 
