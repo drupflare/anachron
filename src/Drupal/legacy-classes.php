@@ -322,6 +322,9 @@ namespace {
 			'DeleteQuery' => 'Drupal\Core\Database\Query\Delete',
 			'MergeQuery' => 'Drupal\Core\Database\Query\Merge',
 			'SelectQuery' => 'Drupal\Core\Database\Query\Select',
+			'SelectQueryExtender' => 'Drupal\Core\Database\Query\SelectExtender',
+			'PagerDefault' => 'Drupal\Core\Database\Query\PagerSelectExtender',
+			'TableSort' => 'Drupal\Core\Database\Query\TableSortExtender',
 		]
 		as $legacy => $current
 	) {

@@ -151,6 +151,27 @@ class DbTest extends KernelTestBase
 		self::assertEquals([(object) ['sample' => 'foo']], $three);
 	}
 
+	public function testTheDrupalSevenExtenderNamesPageAndSort(): void
+	{
+		$page = db_select(self::TABLE_NAME, 't')
+			->fields('t', ['sample'])
+			->extend('PagerDefault')
+			->limit(2)
+			->orderBy('id', 'DESC')
+			->execute()
+			->fetchCol();
+		self::assertSame(['baz', 'bar'], $page);
+
+		$header = [['data' => 'Sample', 'field' => 'sample', 'sort' => 'asc']];
+		$sorted = db_select(self::TABLE_NAME, 't')
+			->fields('t', ['sample'])
+			->extend('TableSort')
+			->orderByHeader($header)
+			->execute()
+			->fetchCol();
+		self::assertSame(['bar', 'baz', 'foo'], $sorted);
+	}
+
 	public function testDbSelectWithTarget(): void
 	{
 		$one = db_select(self::TABLE_NAME, 't', ['target' => 'replica'])

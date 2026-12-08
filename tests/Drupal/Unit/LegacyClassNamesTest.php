@@ -32,6 +32,9 @@ final class LegacyClassNamesTest extends TestCase
 				'DeleteQuery',
 				'MergeQuery',
 				'SelectQuery',
+				'SelectQueryExtender',
+				'PagerDefault',
+				'TableSort',
 			],
 			array_map(static fn(string $name): array => [$name], $names),
 		);
