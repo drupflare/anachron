@@ -319,6 +319,15 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}
 			return;
 		}
+		if ($hook === 'user_login') {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(self::withLoginArguments($listener), $module);
+			}
+			return;
+		}
 		if ($hook === 'help') {
 			foreach (
 				$this->getHookImplementationList($hook)->iterateByModule()
@@ -362,7 +371,7 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	 */
 	public function invokeAll($hook, array $args = [])
 	{
-		$results = parent::invokeAll($hook, $args);
+		$results = parent::invokeAll($hook, self::asReferences($args));
 		if (!str_ends_with($hook, '_access')) {
 			return $results;
 		}
@@ -376,6 +385,25 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				default => $this->noOpinion($hook, $result),
 			};
 		}, $results);
+	}
+
+	/**
+	 * Makes every argument a reference, so a Drupal 7 `hook_views_pre_view(&$view)` is not refused.
+	 *
+	 * Core copies the argument list and calls the implementation with values, and PHP 8 warns when a
+	 * by-reference parameter gets one. A reference slot survives the copy.
+	 *
+	 * @param array<int, mixed> $args
+	 *
+	 * @return array<int, mixed>
+	 */
+	private static function asReferences(array $args): array
+	{
+		$references = [];
+		foreach ($args as $key => &$value) {
+			$references[$key] = &$value;
+		}
+		return $references;
 	}
 
 	/**
@@ -431,6 +459,25 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				}
 			}
 			return $listener(...$args);
+		};
+	}
+
+	/**
+	 * Gives a procedural `hook_user_login(&$edit, $account)` the form values Drupal 7 passed first.
+	 *
+	 * Drupal 11 passes the account alone, so a two-parameter implementation is an ArgumentCountError.
+	 */
+	private static function withLoginArguments(callable $listener): callable
+	{
+		return static function (mixed ...$args) use ($listener) {
+			if (
+				!is_string($listener) ||
+				(new \ReflectionFunction($listener))->getNumberOfRequiredParameters() < 2
+			) {
+				return $listener(...$args);
+			}
+			$edit = [];
+			return $listener($edit, $args[0]);
 		};
 	}
 

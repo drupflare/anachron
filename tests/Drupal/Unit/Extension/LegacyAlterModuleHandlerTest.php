@@ -321,6 +321,52 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertArrayNotHasKey('anachron_rebuild_calls', $GLOBALS);
 	}
 
+	public function testADrupalSevenLoginHookGetsTheEditArrayBeforeTheAccount(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_user_login(&\$edit, \$account) {\n\t\$GLOBALS['anachron_login'] = [\$edit, \$account];\n}\n",
+		);
+		require_once $file;
+
+		$this->handler('user_login', ['anachron_views_user_login' => 'anachron_views'])->invokeAll(
+			'user_login',
+			['account'],
+		);
+
+		self::assertSame([[], 'account'], $GLOBALS['anachron_login']);
+		unset($GLOBALS['anachron_login']);
+	}
+
+	public function testAByReferenceParameterIsPassedAReferenceNotAWarning(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_by_ref(&\$view, &\$display_id) {\n\t\$display_id = 'changed';\n}\n",
+		);
+		require_once $file;
+		$warnings = [];
+		set_error_handler(static function (int $level, string $message) use (&$warnings): bool {
+			$warnings[] = $message;
+			return true;
+		});
+		$view = new \stdClass();
+		$displayId = 'page';
+
+		try {
+			$this->handler('by_ref', ['anachron_views_by_ref' => 'anachron_views'])->invokeAll(
+				'by_ref',
+				[$view, $displayId],
+			);
+		} finally {
+			restore_error_handler();
+		}
+
+		self::assertSame([], $warnings);
+	}
+
 	public function testARebuildFunctionThatThrowsDoesNotStopTheHook(): void
 	{
 		$file = $this->root . '/modules/anachron_views/anachron_views.module';
