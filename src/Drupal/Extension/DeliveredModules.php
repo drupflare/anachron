@@ -18,9 +18,12 @@ namespace Drupflare\Anachron\Drupal\Extension;
 final class DeliveredModules
 {
 	/**
-	 * The delivered module names per root.
+	 * The directories under modules/custom per root, and whether each holds an info file.
 	 *
-	 * @var array<string, array<string, true>>
+	 * An entry is null until a pack copy of the same name makes the answer matter, so a refresh
+	 * lists one directory and stats nothing.
+	 *
+	 * @var array<string, array<string, bool|null>>
 	 */
 	private static array $names = [];
 
@@ -34,8 +37,8 @@ final class DeliveredModules
 	{
 		$names = [];
 		foreach (@scandir("$root/modules/custom") ?: [] as $entry) {
-			if ($entry[0] !== '.' && is_file("$root/modules/custom/$entry/$entry.info.yml")) {
-				$names[$entry] = true;
+			if ($entry[0] !== '.') {
+				$names[$entry] = null;
 			}
 		}
 		self::$names[$root] = $names;
@@ -62,7 +65,12 @@ final class DeliveredModules
 		if (!isset(self::$names[$root])) {
 			self::refresh($root);
 		}
-		return isset(self::$names[$root][$name]) ? "modules/custom/$name/$name.info.yml" : null;
+		if (!array_key_exists($name, self::$names[$root])) {
+			return null;
+		}
+		$twin = "modules/custom/$name/$name.info.yml";
+		self::$names[$root][$name] ??= is_file("$root/$twin");
+		return self::$names[$root][$name] ? $twin : null;
 	}
 
 	/**
