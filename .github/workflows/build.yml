@@ -145,6 +145,12 @@ jobs:
         run: bun run test:scripts
       - name: Check the CMS Boundary
         run: bun run boundary
+      - name: Build the npm Package
+        run: bun run build
+      - name: Check the Generated Files
+        run: bun run gen:check
+      - name: Run TypeScript Tests
+        run: bun run test:ts
 
   classes:
     name: Class Loading Gate (Drupal ${{ matrix.drupal }})

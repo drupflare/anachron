@@ -1,0 +1,16 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noEmit": false,
+		"declaration": true,
+		"declarationMap": true,
+		"sourceMap": true,
+		"outDir": "dist",
+		"rootDir": "ts",
+		"allowImportingTsExtensions": false,
+		"types": [],
+		"noEmitOnError": true
+	},
+	"include": ["ts/**/*.ts"],
+	"exclude": ["node_modules", "vendor", "dist"]
+}

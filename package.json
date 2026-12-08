@@ -1,37 +1,89 @@
 {
-	"private": true,
 	"name": "@drupflare/anachron",
 	"version": "0.2.0",
 	"type": "module",
-	"description": "Tooling only. The published artifact is the composer package drupflare/anachron.",
+	"description": "The TypeScript half of anachron: delivery-time rewrites that make legacy Drupal PHP load on a current core",
+	"license": "MIT",
+	"author": "Gregory Mitchell <me@gmitch215.xyz>",
+	"homepage": "https://github.com/drupflare/anachron",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"sideEffects": false,
+	"files": [
+		"dist",
+		"LICENSE",
+		"NOTICE",
+		"README.md"
+	],
 	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"clean": "rm -rf dist typedoc api",
+		"docs": "bun run docs:php && bun run docs:build",
+		"docs:php": "./vendor/bin/phpdoc -d src -t typedoc/php --cache-folder=.phpdoc/cache --title=\"drupflare/anachron\" --template=\"clean\" && bash phpdoc-favicon.sh",
+		"docs:build": "typedoc && bun scripts/docs/site.ts",
+		"docs:check": "bun scripts/docs/check.ts",
 		"prettier": "prettier --write .",
 		"prettier:check": "prettier --check .",
-		"docs": "./vendor/bin/phpdoc -d src -t api --title=\"drupflare/anachron\" --template=\"clean\" && cp .phpdoc/template/favicon.png api/favicon.png && cp .phpdoc/template/favicon.ico api/favicon.ico && bash phpdoc-favicon.sh",
 		"prepare": "husky",
+		"prepublishOnly": "bun run build",
 		"typecheck": "tsc -p tsconfig.json --noEmit",
 		"lint": "php tests/lint.php",
 		"lint:php": "./vendor/bin/phpcs",
 		"lint:php:fix": "./vendor/bin/phpcbf",
 		"analyze": "./vendor/bin/phpstan analyse --memory-limit=1G",
-		"test": "bun run test:php && bun run test:scripts",
+		"test": "bun run test:php && bun run test:scripts && bun run test:ts",
 		"test:php": "./vendor/bin/phpunit",
 		"test:scripts": "bun test scripts",
+		"test:ts": "bun test tests/ts",
 		"test:classes": "php tests/load-classes.php",
 		"test:coverage": "php -d opcache.enable_cli=0 ./vendor/bin/phpunit --coverage-clover coverage/anachron.clover.xml --coverage-text",
+		"gen:return-types": "bun scripts/gen/return-types/table.ts && bun scripts/gen/return-types/goldens.ts",
+		"gen:collisions": "bun scripts/gen/collisions/goldens.ts",
+		"gen:check": "bun scripts/gen/return-types/table.ts --check && bun scripts/gen/return-types/goldens.ts --check && bun scripts/gen/collisions/goldens.ts --check",
 		"boundary": "bun scripts/boundary-check.ts",
 		"inventory": "bun scripts/inventory/inventory.ts",
 		"import:retrofit": "bun scripts/import-retrofit.ts",
 		"release:check": "bun scripts/release-check.ts"
 	},
+	"keywords": [
+		"drupal",
+		"legacy",
+		"php",
+		"rewrite",
+		"migration",
+		"cloudflare",
+		"workers"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/drupflare/anachron.git"
+	},
+	"bugs": {
+		"url": "https://github.com/drupflare/anachron/issues"
+	},
 	"devDependencies": {
 		"@prettier/plugin-php": "^0.26.0",
 		"@prettier/plugin-xml": "^3.4.2",
 		"@types/bun": "^1.3.0",
+		"github-slugger": "^2.0.0",
 		"husky": "^9.1.7",
 		"lint-staged": "^17.3.0",
+		"marked": "^18.0.14",
+		"marked-gfm-heading-id": "^4.1.4",
 		"prettier": "^3.9.6",
 		"prettier-plugin-sh": "^0.20.0",
+		"shiki": "^4.4.3",
+		"typedoc": "^0.28.20",
 		"typescript": "^5.9.0"
 	},
 	"lint-staged": {

@@ -16,9 +16,13 @@ drupal-root/
 coverage/
 .phpunit.cache/
 
-# phpDocumentor
+# tsc output of the npm package
+dist/
+
+# phpDocumentor, TypeDoc and the rendered docs site
 .phpdoc/cache
 api/
+typedoc/
 
 # editor and OS
 .idea/

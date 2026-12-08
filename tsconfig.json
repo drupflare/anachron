@@ -21,6 +21,6 @@
 		"esModuleInterop": true,
 		"forceConsistentCasingInFileNames": true
 	},
-	"include": ["scripts/**/*.ts"],
-	"exclude": ["node_modules", "vendor", "coverage"]
+	"include": ["ts/**/*.ts", "scripts/**/*.ts", "tests/ts/**/*.ts", "tests/helpers/**/*.ts"],
+	"exclude": ["node_modules", "vendor", "coverage", "dist"]
 }

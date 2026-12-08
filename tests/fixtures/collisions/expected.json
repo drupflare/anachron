@@ -1,0 +1,1272 @@
+[
+	{
+		"name": "declaration and plain call",
+		"files": {
+			"m.module": "<?php\nfunction anachron_views_theme() {}\nanachron_views_theme();\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "case of the written name is kept",
+		"files": {
+			"m.module": "<?php\nfunction anachron_VIEWS_THEME() {}\nanachron_Views_Theme();\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "VIEWS_THEME",
+				"to": "anachron_VIEWS_THEME",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "Views_Theme",
+				"to": "anachron_Views_Theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "names in any case and repeated",
+		"files": {
+			"m.module": "<?php\nfunction anachron_views_theme() {}\nanachron_VIEWS_THEME();\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "VIEWS_THEME",
+				"to": "anachron_VIEWS_THEME",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "reference returning declaration",
+		"files": {
+			"m.module": "<?php\nfunction &anachron_views_theme() {}\nfunction & anachron_views_theme() {}\nfunction /* c */ & /* d */ anachron_views_theme() {}\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "space, newline and comment before the parenthesis",
+		"files": {
+			"m.module": "<?php\nanachron_views_theme\n(\n);\nanachron_views_theme /* c */ ();\nanachron_views_theme // c\n();\nfunction anachron_views_theme ()\n{}\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 5,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 6,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 8,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "global qualified call",
+		"files": {
+			"m.module": "<?php\n\\anachron_views_theme();\n\\anachron_VIEWS_THEME();\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "\\views_theme",
+				"to": "\\anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "\\VIEWS_THEME",
+				"to": "\\anachron_VIEWS_THEME",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "global qualified name that is not a call",
+		"files": {
+			"m.module": "<?php\n$a = \\views_theme;\n$b = \\views_theme::X;\n"
+		},
+		"renamed": [],
+		"refused": []
+	},
+	{
+		"name": "other functions are left alone",
+		"files": {
+			"m.module": "<?php\nfunction views_get_view() {}\nviews_get_view();\n"
+		},
+		"renamed": [],
+		"refused": []
+	},
+	{
+		"name": "methods, properties and class constants are left alone",
+		"files": {
+			"m.module": "<?php\nclass A {\n\tconst views_theme = 1;\n\tpublic $views_theme;\n\tpublic function views_theme() {}\n\tpublic function run() {\n\t\t$this->views_theme();\n\t\t$a?->views_theme();\n\t\tA::views_theme();\n\t\tself::views_theme();\n\t\tparent::views_theme();\n\t\tstatic::views_theme();\n\t\tnew views_theme();\n\t\treturn $this->views_theme;\n\t}\n}\n"
+		},
+		"renamed": [],
+		"refused": []
+	},
+	{
+		"name": "a function after a class body is renamed",
+		"files": {
+			"m.module": "<?php\nclass A { public function views_theme() {} }\nfunction anachron_views_theme() {}\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "a declaration inside a class body is kept and a call inside it is renamed",
+		"files": {
+			"m.module": "<?php\nclass A {\n\tfunction m() {\n\t\tif (!function_exists('x')) {\n\t\t\tfunction views_theme() {}\n\t\t}\n\t\tanachron_views_theme();\n\t}\n}\nanachron_views_theme();\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 7,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 10,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "interface, trait and enum bodies",
+		"files": {
+			"m.module": "<?php\ninterface I { function views_theme(); }\ntrait T { function views_theme() {} }\nenum E { case A; function views_theme() {} }\nfunction anachron_views_theme() {}\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 5,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "class constant fetch does not open a class",
+		"files": {
+			"m.module": "<?php\n$a = A::class;\n$b = static::class;\nfunction anachron_views_theme() {}\n$c = $obj::class;\nfunction anachron_views_theme() {}\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 6,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "anonymous class bodies",
+		"files": {
+			"m.module": "<?php\n$o = new class { function views_theme() {} };\nfunction anachron_views_theme() {}\n$p = new class extends B { function views_theme() { anachron_views_theme(); } };\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "anonymous class with a closure argument",
+		"files": {
+			"m.module": "<?php\n$o = new class(function () { return 1; }) { function m() {} };\nfunction anachron_views_theme() {}\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "namespaced names are left alone",
+		"files": {
+			"m.module": "<?php\nFoo\\views_theme();\n\\Foo\\views_theme();\nnamespace\\views_theme();\nnamespace views_theme;\n"
+		},
+		"renamed": [],
+		"refused": []
+	},
+	{
+		"name": "constants, class names and attributes",
+		"files": {
+			"m.module": "<?php\nconst views_theme = 1;\nclass views_theme {}\n#[anachron_views_theme(1)]\nfunction a() {}\n#[views_theme]\nfunction b() {}\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "comments and variables are left alone",
+		"files": {
+			"m.module": "<?php\n// views_theme() is old\n# views_theme()\n/** views_theme() */\n/* views_theme() */\n$views_theme = 1;\n"
+		},
+		"renamed": [],
+		"refused": []
+	},
+	{
+		"name": "first class callable syntax and arrow functions",
+		"files": {
+			"m.module": "<?php\n$f = anachron_views_theme(...);\n$g = fn() => anachron_views_theme();\n$h = function () use ($x) { return anachron_views_theme(); };\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "string literals that name the function",
+		"files": {
+			"m.module": "<?php\nif (function_exists('anachron_views_theme')) {\n\tcall_user_func(\"anachron_views_theme\");\n\t$f = 'anachron_VIEWS_THEME';\n\t'anachron_views_theme'();\n}\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "\"views_theme\"",
+				"to": "\"anachron_views_theme\"",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "'VIEWS_THEME'",
+				"to": "'anachron_VIEWS_THEME'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 5,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "strings that only contain the name are left alone",
+		"files": {
+			"m.module": "<?php\necho 'views_theme_extra', 'x views_theme', 'views_theme ', \"views_theme\\n\", 'views\\_theme';\n"
+		},
+		"renamed": [],
+		"refused": []
+	},
+	{
+		"name": "interpolated strings are left alone",
+		"files": {
+			"m.module": "<?php\n$a = \"views_theme $x\";\n$b = \"{$o->views_theme()}\";\n$c = \"anachron_views_theme\";\n$d = `views_theme`;\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "\"views_theme\"",
+				"to": "\"anachron_views_theme\"",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "binary prefixed strings",
+		"files": {
+			"m.module": "<?php\n$a = b'views_theme';\n$b = B\"views_theme\";\n$c = b\"views_theme $x\";\n"
+		},
+		"renamed": [],
+		"refused": []
+	},
+	{
+		"name": "a string in each default dispatcher call is left alone",
+		"files": {
+			"m.module": "<?php\nmodule_invoke_all('views_theme');\nmodule_invoke('views', 'views_theme');\nmodule_implements('views_theme');\nmodule_hook('views', 'views_theme');\ndrupal_alter('views_theme', $data);\nMODULE_INVOKE_ALL('views_theme');\nmodule_invoke_all(foo(), 'views_theme');\n"
+		},
+		"renamed": [],
+		"refused": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 5,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 6,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 7,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 8,
+				"reason": "hook name passed to a hook dispatcher"
+			}
+		]
+	},
+	{
+		"name": "a string in a dispatcher call with the dispatchers given",
+		"files": {
+			"m.module": "<?php\nmodule_invoke_all('anachron_views_theme');\nmy_dispatch('views_theme');\nMY_DISPATCH('views_theme');\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"reason": "hook name passed to a hook dispatcher"
+			}
+		]
+	},
+	{
+		"name": "no dispatchers means every string is renamed",
+		"files": {
+			"m.module": "<?php\nmodule_invoke_all('anachron_views_theme');\ndrupal_alter('anachron_views_theme', $data);\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "a string in a call nested in a dispatcher call is renamed",
+		"files": {
+			"m.module": "<?php\nmodule_invoke_all(foo('anachron_views_theme'));\nmodule_invoke_all(foo(bar('anachron_views_theme')));\nmodule_invoke_all(foo(array('anachron_views_theme')));\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "a string in an array argument of a dispatcher call is left alone",
+		"files": {
+			"m.module": "<?php\nmodule_invoke_all(array('views_theme'));\nmodule_invoke_all(['views_theme']);\ndrupal_alter(array('a', array('views_theme')), $d);\ndrupal_alter(array('x' => 'views_theme'), $d);\ndrupal_alter(['a', ['views_theme']], $d);\n"
+		},
+		"renamed": [],
+		"refused": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 5,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 6,
+				"reason": "hook name passed to a hook dispatcher"
+			}
+		]
+	},
+	{
+		"name": "a string in an array outside a dispatcher call is renamed",
+		"files": {
+			"m.module": "<?php\n$a = array('anachron_views_theme');\n$b = ['anachron_views_theme'];\n$c = array('#theme' => 'anachron_views_theme', 'x' => array('anachron_views_theme'));\nfoo(array('anachron_views_theme'));\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 5,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "dispatcher lookup ends at a statement, a block or a parenthesis group",
+		"files": {
+			"m.module": "<?php\nmodule_invoke_all(function () { return 'anachron_views_theme'; });\nmodule_invoke_all(('anachron_views_theme'));\nmodule_invoke_all(function () {\n\t$a = 1;\n}, 'anachron_views_theme');\nmodule_invoke_all($a ? 'views_theme' : 'x');\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 6,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": [
+			{
+				"file": "m.module",
+				"line": 7,
+				"reason": "hook name passed to a hook dispatcher"
+			}
+		]
+	},
+	{
+		"name": "dispatcher named through a method or a global qualified name",
+		"files": {
+			"m.module": "<?php\n$this->module_invoke_all('views_theme');\n\\module_invoke_all('anachron_views_theme');\n$a::module_invoke_all('views_theme');\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"reason": "hook name passed to a hook dispatcher"
+			}
+		]
+	},
+	{
+		"name": "a dispatcher call across lines and comments",
+		"files": {
+			"m.module": "<?php\nmodule_invoke_all /* c */ (\n\t// c\n\t'views_theme'\n);\nmodule_invoke_all\n(\n\t'views_theme'\n);\n"
+		},
+		"renamed": [],
+		"refused": [
+			{
+				"file": "m.module",
+				"line": 4,
+				"reason": "hook name passed to a hook dispatcher"
+			},
+			{
+				"file": "m.module",
+				"line": 8,
+				"reason": "hook name passed to a hook dispatcher"
+			}
+		]
+	},
+	{
+		"name": "the string callables of a module",
+		"files": {
+			"views.module": "<?php\n'#element_validate' => array('anachron_views_element_validate_tags'),\n'#submit' => array('anachron_views_ui_nojs_submit'),\n'#process' => array_merge(array('anachron_views_ui_add_limited_validation'), element_info_property('submit', '#process', array())),\n'#after_build' => array_merge(element_info_property('submit', '#after_build', array()), array('anachron_views_ui_add_ajax_wrapper')),\n$triggering_element['#ajax']['callback'] = 'anachron_views_ui_ajax_update_form';\n'#process' => array_merge(array('anachron_views_ui_form_button_was_clicked'), element_info_property('submit', '#process', array())),\n$form['buttons']['submit']['#process'] = array_merge(array('anachron_views_ui_form_button_was_clicked'), element_info_property('submit', '#process', array()));\narray_filter($views, 'anachron_views_view_is_enabled');\narray_filter($views, 'anachron_views_view_is_disabled');\nmodule_invoke_all('views_invalidate_cache', $cid);\n'callback' => 'anachron_views_invalidate_cache',\n$types['views'] = 'anachron_views_invalidate_cache';\n\n"
+		},
+		"renamed": [
+			{
+				"file": "views.module",
+				"line": 2,
+				"from": "'views_element_validate_tags'",
+				"to": "'anachron_views_element_validate_tags'",
+				"kind": "string"
+			},
+			{
+				"file": "views.module",
+				"line": 3,
+				"from": "'views_ui_nojs_submit'",
+				"to": "'anachron_views_ui_nojs_submit'",
+				"kind": "string"
+			},
+			{
+				"file": "views.module",
+				"line": 4,
+				"from": "'views_ui_add_limited_validation'",
+				"to": "'anachron_views_ui_add_limited_validation'",
+				"kind": "string"
+			},
+			{
+				"file": "views.module",
+				"line": 5,
+				"from": "'views_ui_add_ajax_wrapper'",
+				"to": "'anachron_views_ui_add_ajax_wrapper'",
+				"kind": "string"
+			},
+			{
+				"file": "views.module",
+				"line": 6,
+				"from": "'views_ui_ajax_update_form'",
+				"to": "'anachron_views_ui_ajax_update_form'",
+				"kind": "string"
+			},
+			{
+				"file": "views.module",
+				"line": 7,
+				"from": "'views_ui_form_button_was_clicked'",
+				"to": "'anachron_views_ui_form_button_was_clicked'",
+				"kind": "string"
+			},
+			{
+				"file": "views.module",
+				"line": 8,
+				"from": "'views_ui_form_button_was_clicked'",
+				"to": "'anachron_views_ui_form_button_was_clicked'",
+				"kind": "string"
+			},
+			{
+				"file": "views.module",
+				"line": 9,
+				"from": "'views_view_is_enabled'",
+				"to": "'anachron_views_view_is_enabled'",
+				"kind": "string"
+			},
+			{
+				"file": "views.module",
+				"line": 10,
+				"from": "'views_view_is_disabled'",
+				"to": "'anachron_views_view_is_disabled'",
+				"kind": "string"
+			},
+			{
+				"file": "views.module",
+				"line": 12,
+				"from": "'views_invalidate_cache'",
+				"to": "'anachron_views_invalidate_cache'",
+				"kind": "string"
+			},
+			{
+				"file": "views.module",
+				"line": 13,
+				"from": "'views_invalidate_cache'",
+				"to": "'anachron_views_invalidate_cache'",
+				"kind": "string"
+			}
+		],
+		"refused": [
+			{
+				"file": "views.module",
+				"line": 11,
+				"reason": "hook name passed to a hook dispatcher"
+			}
+		]
+	},
+	{
+		"name": "an import of the function is refused",
+		"files": {
+			"m.module": "<?php\nnamespace App;\nuse function views_theme;\n"
+		},
+		"renamed": [],
+		"refused": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"reason": "import of a renamed function"
+			}
+		]
+	},
+	{
+		"name": "imports with an alias, a list and a group",
+		"files": {
+			"m.module": "<?php\nnamespace App;\nuse function views_theme as vt, views_get_view;\nuse function Foo\\views_theme;\nuse function Foo\\{views_theme, other};\nuse views_theme;\n"
+		},
+		"renamed": [],
+		"refused": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"reason": "import of a renamed function"
+			}
+		]
+	},
+	{
+		"name": "a function is renamed in every file of a module",
+		"files": {
+			"views.module": "<?php\nfunction x_views_theme() {}\n",
+			"includes/view.inc": "<?php\nfunction view_run() { x_views_theme(); }\n",
+			"includes/other.inc": "<?php\n$f = 'x_views_theme';\n"
+		},
+		"renamed": [
+			{
+				"file": "views.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "x_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "includes/view.inc",
+				"line": 2,
+				"from": "views_theme",
+				"to": "x_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "includes/other.inc",
+				"line": 2,
+				"from": "'views_theme'",
+				"to": "'x_views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "files are answered in the order given",
+		"files": {
+			"z.module": "<?php\nanachron_views_theme();\n",
+			"a.module": "<?php\nanachron_views_theme();\n",
+			"m/b.inc": "<?php\nanachron_views_theme();\n"
+		},
+		"renamed": [
+			{
+				"file": "z.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "a.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m/b.inc",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "an empty prefix",
+		"files": {
+			"m.module": "<?php\nfunction views_theme() {}\nviews_theme();\n'views_theme';\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "'views_theme'",
+				"to": "'views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "a longer prefix",
+		"files": {
+			"m.module": "<?php\nfunction anachron_views_ui_views_theme() {}\n\\anachron_views_ui_views_theme();\n'anachron_views_ui_views_theme';\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_ui_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "\\views_theme",
+				"to": "\\anachron_views_ui_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "'views_theme'",
+				"to": "'anachron_views_ui_views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "the line count and the reported lines",
+		"files": {
+			"m.module": "<?php\n\nfunction anachron_views_theme() {\n\treturn anachron_views_theme(\n\t);\n}\n/*\n multi\n line */\n$s = 'a\nb';\nanachron_views_theme();\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 12,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "lines after a heredoc and a nowdoc",
+		"files": {
+			"m.module": "<?php\n$a = <<<EOT\nviews_theme() $x\n{$o->views_theme()}\nEOT;\nanachron_views_theme();\n$b = <<<'EOT'\nviews_theme()\n'views_theme'\nEOT;\nanachron_views_theme();\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 6,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 11,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "a heredoc with a quoted label, an indented end and a call in braces",
+		"files": {
+			"m.module": "<?php\n$a = <<<\"EOT\"\n\tviews_theme() {$x[anachron_views_theme()]}\n\t${y}\n\tEOT;\nanachron_views_theme();\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 6,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "inline html and the close tag",
+		"files": {
+			"m.module": "<html>views_theme() 'views_theme'</html>\n<?php anachron_views_theme(); ?>\nviews_theme()\n<?= anachron_views_theme() ?>\n<?php\n// views_theme() ?> views_theme()\n<?php anachron_views_theme();"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 7,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "windows line endings",
+		"files": {
+			"m.module": "<?php\r\nfunction anachron_views_theme() {}\r\n\r\nanachron_views_theme();\r\n$a = <<<EOT\r\nviews_theme()\r\nEOT;\r\nanachron_views_theme();\r\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 8,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "bytes above ascii",
+		"files": {
+			"m.module": "<?php\n$s = 'é ü';\nfunction anachron_éviews() {}\nanachron_éviews();\nÉVIEWS();\n'anachron_éviews';\n'ÉVIEWS';\nanachron_views_theme();\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "éviews",
+				"to": "anachron_éviews",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 4,
+				"from": "éviews",
+				"to": "anachron_éviews",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 8,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 6,
+				"from": "'éviews'",
+				"to": "'anachron_éviews'",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "an empty name and a numeric name",
+		"files": {
+			"m.module": "<?php\necho 'anachron_', \"anachron_\", 'anachron_123', \"anachron_123\", 'x';\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "''",
+				"to": "'anachron_'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "\"\"",
+				"to": "\"anachron_\"",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "'123'",
+				"to": "'anachron_123'",
+				"kind": "string"
+			},
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "\"123\"",
+				"to": "\"anachron_123\"",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "no names",
+		"files": {
+			"m.module": "<?php\nfunction views_theme() {}\nviews_theme();\n"
+		},
+		"renamed": [],
+		"refused": []
+	},
+	{
+		"name": "nothing to rename",
+		"files": {
+			"m.module": "<?php\necho 'hello';\n"
+		},
+		"renamed": [],
+		"refused": []
+	},
+	{
+		"name": "an empty file and a file with no php",
+		"files": {
+			"a.inc": "",
+			"b.inc": "views_theme() just text\n"
+		},
+		"renamed": [],
+		"refused": []
+	},
+	{
+		"name": "a file with an unterminated string and an unclosed brace",
+		"files": {
+			"m.module": "<?php\nfunction anachron_views_theme() {\n\tanachron_views_theme();\n\t$a = 'views_theme"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "reserved words that are never function names",
+		"files": {
+			"m.module": "<?php\nlist($a) = [1];\nisset($a);\nprint 'x';\nfunction anachron_self() {}\nanachron_self();\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 5,
+				"from": "self",
+				"to": "anachron_self",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 6,
+				"from": "self",
+				"to": "anachron_self",
+				"kind": "call"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "a declaration in a conditional block",
+		"files": {
+			"m.module": "<?php\nif (!function_exists('anachron_views_theme')) {\n\tfunction anachron_views_theme() {}\n}\nswitch ($a) {\n\tcase 1:\n\t\tanachron_views_theme();\n}\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 3,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.module",
+				"line": 7,
+				"from": "views_theme",
+				"to": "anachron_views_theme",
+				"kind": "call"
+			},
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "'views_theme'",
+				"to": "'anachron_views_theme'",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	}
+]

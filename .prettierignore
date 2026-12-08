@@ -10,3 +10,6 @@ NOTICE
 .phpdoc/
 api/
 tests/fixtures/
+ts/generated/
+dist/
+typedoc/

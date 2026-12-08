@@ -1,0 +1,286 @@
+[
+	{
+		"name": "declaration and plain call",
+		"files": { "m.module": "<?php\nfunction views_theme() {}\nviews_theme();\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "case of the written name is kept",
+		"files": { "m.module": "<?php\nfunction VIEWS_THEME() {}\nViews_Theme();\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "names in any case and repeated",
+		"files": { "m.module": "<?php\nfunction views_theme() {}\nVIEWS_THEME();\n" },
+		"names": ["Views_Theme", "VIEWS_THEME", "views_theme"]
+	},
+	{
+		"name": "reference returning declaration",
+		"files": { "m.module": "<?php\nfunction &views_theme() {}\nfunction & views_theme() {}\nfunction /* c */ & /* d */ views_theme() {}\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "space, newline and comment before the parenthesis",
+		"files": { "m.module": "<?php\nviews_theme\n(\n);\nviews_theme /* c */ ();\nviews_theme // c\n();\nfunction views_theme ()\n{}\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "global qualified call",
+		"files": { "m.module": "<?php\n\\views_theme();\n\\VIEWS_THEME();\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "global qualified name that is not a call",
+		"files": { "m.module": "<?php\n$a = \\views_theme;\n$b = \\views_theme::X;\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "other functions are left alone",
+		"files": { "m.module": "<?php\nfunction views_get_view() {}\nviews_get_view();\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "methods, properties and class constants are left alone",
+		"files": { "m.module": "<?php\nclass A {\n\tconst views_theme = 1;\n\tpublic $views_theme;\n\tpublic function views_theme() {}\n\tpublic function run() {\n\t\t$this->views_theme();\n\t\t$a?->views_theme();\n\t\tA::views_theme();\n\t\tself::views_theme();\n\t\tparent::views_theme();\n\t\tstatic::views_theme();\n\t\tnew views_theme();\n\t\treturn $this->views_theme;\n\t}\n}\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "a function after a class body is renamed",
+		"files": { "m.module": "<?php\nclass A { public function views_theme() {} }\nfunction views_theme() {}\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "a declaration inside a class body is kept and a call inside it is renamed",
+		"files": { "m.module": "<?php\nclass A {\n\tfunction m() {\n\t\tif (!function_exists('x')) {\n\t\t\tfunction views_theme() {}\n\t\t}\n\t\tviews_theme();\n\t}\n}\nviews_theme();\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "interface, trait and enum bodies",
+		"files": { "m.module": "<?php\ninterface I { function views_theme(); }\ntrait T { function views_theme() {} }\nenum E { case A; function views_theme() {} }\nfunction views_theme() {}\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "class constant fetch does not open a class",
+		"files": { "m.module": "<?php\n$a = A::class;\n$b = static::class;\nfunction views_theme() {}\n$c = $obj::class;\nfunction views_theme() {}\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "anonymous class bodies",
+		"files": { "m.module": "<?php\n$o = new class { function views_theme() {} };\nfunction views_theme() {}\n$p = new class extends B { function views_theme() { views_theme(); } };\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "anonymous class with a closure argument",
+		"files": { "m.module": "<?php\n$o = new class(function () { return 1; }) { function m() {} };\nfunction views_theme() {}\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "namespaced names are left alone",
+		"files": { "m.module": "<?php\nFoo\\views_theme();\n\\Foo\\views_theme();\nnamespace\\views_theme();\nnamespace views_theme;\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "constants, class names and attributes",
+		"files": { "m.module": "<?php\nconst views_theme = 1;\nclass views_theme {}\n#[views_theme(1)]\nfunction a() {}\n#[views_theme]\nfunction b() {}\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "comments and variables are left alone",
+		"files": { "m.module": "<?php\n// views_theme() is old\n# views_theme()\n/** views_theme() */\n/* views_theme() */\n$views_theme = 1;\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "first class callable syntax and arrow functions",
+		"files": { "m.module": "<?php\n$f = views_theme(...);\n$g = fn() => views_theme();\n$h = function () use ($x) { return views_theme(); };\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "string literals that name the function",
+		"files": { "m.module": "<?php\nif (function_exists('views_theme')) {\n\tcall_user_func(\"views_theme\");\n\t$f = 'VIEWS_THEME';\n\t'views_theme'();\n}\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "strings that only contain the name are left alone",
+		"files": { "m.module": "<?php\necho 'views_theme_extra', 'x views_theme', 'views_theme ', \"views_theme\\n\", 'views\\_theme';\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "interpolated strings are left alone",
+		"files": { "m.module": "<?php\n$a = \"views_theme $x\";\n$b = \"{$o->views_theme()}\";\n$c = \"views_theme\";\n$d = `views_theme`;\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "binary prefixed strings",
+		"files": { "m.module": "<?php\n$a = b'views_theme';\n$b = B\"views_theme\";\n$c = b\"views_theme $x\";\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "a string in each default dispatcher call is left alone",
+		"files": { "m.module": "<?php\nmodule_invoke_all('views_theme');\nmodule_invoke('views', 'views_theme');\nmodule_implements('views_theme');\nmodule_hook('views', 'views_theme');\ndrupal_alter('views_theme', $data);\nMODULE_INVOKE_ALL('views_theme');\nmodule_invoke_all(foo(), 'views_theme');\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "a string in a dispatcher call with the dispatchers given",
+		"files": { "m.module": "<?php\nmodule_invoke_all('views_theme');\nmy_dispatch('views_theme');\nMY_DISPATCH('views_theme');\n" },
+		"names": ["views_theme"],
+		"dispatchers": ["MY_DISPATCH"]
+	},
+	{
+		"name": "no dispatchers means every string is renamed",
+		"files": { "m.module": "<?php\nmodule_invoke_all('views_theme');\ndrupal_alter('views_theme', $data);\n" },
+		"names": ["views_theme"],
+		"dispatchers": []
+	},
+	{
+		"name": "a string in a call nested in a dispatcher call is renamed",
+		"files": { "m.module": "<?php\nmodule_invoke_all(foo('views_theme'));\nmodule_invoke_all(foo(bar('views_theme')));\nmodule_invoke_all(foo(array('views_theme')));\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "a string in an array argument of a dispatcher call is left alone",
+		"files": { "m.module": "<?php\nmodule_invoke_all(array('views_theme'));\nmodule_invoke_all(['views_theme']);\ndrupal_alter(array('a', array('views_theme')), $d);\ndrupal_alter(array('x' => 'views_theme'), $d);\ndrupal_alter(['a', ['views_theme']], $d);\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "a string in an array outside a dispatcher call is renamed",
+		"files": { "m.module": "<?php\n$a = array('views_theme');\n$b = ['views_theme'];\n$c = array('#theme' => 'views_theme', 'x' => array('views_theme'));\nfoo(array('views_theme'));\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "dispatcher lookup ends at a statement, a block or a parenthesis group",
+		"files": { "m.module": "<?php\nmodule_invoke_all(function () { return 'views_theme'; });\nmodule_invoke_all(('views_theme'));\nmodule_invoke_all(function () {\n\t$a = 1;\n}, 'views_theme');\nmodule_invoke_all($a ? 'views_theme' : 'x');\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "dispatcher named through a method or a global qualified name",
+		"files": { "m.module": "<?php\n$this->module_invoke_all('views_theme');\n\\module_invoke_all('views_theme');\n$a::module_invoke_all('views_theme');\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "a dispatcher call across lines and comments",
+		"files": { "m.module": "<?php\nmodule_invoke_all /* c */ (\n\t// c\n\t'views_theme'\n);\nmodule_invoke_all\n(\n\t'views_theme'\n);\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "the string callables of a module",
+		"files": { "views.module": "<?php\n'#element_validate' => array('views_element_validate_tags'),\n'#submit' => array('views_ui_nojs_submit'),\n'#process' => array_merge(array('views_ui_add_limited_validation'), element_info_property('submit', '#process', array())),\n'#after_build' => array_merge(element_info_property('submit', '#after_build', array()), array('views_ui_add_ajax_wrapper')),\n$triggering_element['#ajax']['callback'] = 'views_ui_ajax_update_form';\n'#process' => array_merge(array('views_ui_form_button_was_clicked'), element_info_property('submit', '#process', array())),\n$form['buttons']['submit']['#process'] = array_merge(array('views_ui_form_button_was_clicked'), element_info_property('submit', '#process', array()));\narray_filter($views, 'views_view_is_enabled');\narray_filter($views, 'views_view_is_disabled');\nmodule_invoke_all('views_invalidate_cache', $cid);\n'callback' => 'views_invalidate_cache',\n$types['views'] = 'views_invalidate_cache';\n\n" },
+		"names": [
+			"views_element_validate_tags",
+			"views_ui_nojs_submit",
+			"views_ui_add_limited_validation",
+			"views_ui_add_ajax_wrapper",
+			"views_ui_ajax_update_form",
+			"views_ui_form_button_was_clicked",
+			"views_view_is_enabled",
+			"views_view_is_disabled",
+			"views_invalidate_cache"
+		],
+		"dispatchers": ["module_invoke_all"]
+	},
+	{
+		"name": "an import of the function is refused",
+		"files": { "m.module": "<?php\nnamespace App;\nuse function views_theme;\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "imports with an alias, a list and a group",
+		"files": { "m.module": "<?php\nnamespace App;\nuse function views_theme as vt, views_get_view;\nuse function Foo\\views_theme;\nuse function Foo\\{views_theme, other};\nuse views_theme;\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "a function is renamed in every file of a module",
+		"files": {
+			"views.module": "<?php\nfunction views_theme() {}\n",
+			"includes/view.inc": "<?php\nfunction view_run() { views_theme(); }\n",
+			"includes/other.inc": "<?php\n$f = 'views_theme';\n"
+		},
+		"names": ["views_theme"],
+		"prefix": "x_"
+	},
+	{
+		"name": "files are answered in the order given",
+		"files": {
+			"z.module": "<?php\nviews_theme();\n",
+			"a.module": "<?php\nviews_theme();\n",
+			"m/b.inc": "<?php\nviews_theme();\n"
+		},
+		"names": ["views_theme"]
+	},
+	{
+		"name": "an empty prefix",
+		"files": { "m.module": "<?php\nfunction views_theme() {}\nviews_theme();\n'views_theme';\n" },
+		"names": ["views_theme"],
+		"prefix": ""
+	},
+	{
+		"name": "a longer prefix",
+		"files": { "m.module": "<?php\nfunction views_theme() {}\n\\views_theme();\n'views_theme';\n" },
+		"names": ["views_theme"],
+		"prefix": "anachron_views_ui_"
+	},
+	{
+		"name": "the line count and the reported lines",
+		"files": { "m.module": "<?php\n\nfunction views_theme() {\n\treturn views_theme(\n\t);\n}\n/*\n multi\n line */\n$s = 'a\nb';\nviews_theme();\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "lines after a heredoc and a nowdoc",
+		"files": { "m.module": "<?php\n$a = <<<EOT\nviews_theme() $x\n{$o->views_theme()}\nEOT;\nviews_theme();\n$b = <<<'EOT'\nviews_theme()\n'views_theme'\nEOT;\nviews_theme();\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "a heredoc with a quoted label, an indented end and a call in braces",
+		"files": { "m.module": "<?php\n$a = <<<\"EOT\"\n\tviews_theme() {$x[views_theme()]}\n\t${y}\n\tEOT;\nviews_theme();\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "inline html and the close tag",
+		"files": { "m.module": "<html>views_theme() 'views_theme'</html>\n<?php views_theme(); ?>\nviews_theme()\n<?= views_theme() ?>\n<?php\n// views_theme() ?> views_theme()\n<?php views_theme();" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "windows line endings",
+		"files": { "m.module": "<?php\r\nfunction views_theme() {}\r\n\r\nviews_theme();\r\n$a = <<<EOT\r\nviews_theme()\r\nEOT;\r\nviews_theme();\r\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "bytes above ascii",
+		"files": { "m.module": "<?php\n$s = 'é ü';\nfunction éviews() {}\néviews();\nÉVIEWS();\n'éviews';\n'ÉVIEWS';\nviews_theme();\n" },
+		"names": ["éviews", "views_theme"]
+	},
+	{
+		"name": "an empty name and a numeric name",
+		"files": { "m.module": "<?php\necho '', \"\", '123', \"123\", 'x';\n" },
+		"names": ["", "123"]
+	},
+	{
+		"name": "no names",
+		"files": { "m.module": "<?php\nfunction views_theme() {}\nviews_theme();\n" },
+		"names": []
+	},
+	{
+		"name": "nothing to rename",
+		"files": { "m.module": "<?php\necho 'hello';\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "an empty file and a file with no php",
+		"files": { "a.inc": "", "b.inc": "views_theme() just text\n" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "a file with an unterminated string and an unclosed brace",
+		"files": { "m.module": "<?php\nfunction views_theme() {\n\tviews_theme();\n\t$a = 'views_theme" },
+		"names": ["views_theme"]
+	},
+	{
+		"name": "reserved words that are never function names",
+		"files": { "m.module": "<?php\nlist($a) = [1];\nisset($a);\nprint 'x';\nfunction self() {}\nself();\n" },
+		"names": ["list", "isset", "print", "self"]
+	},
+	{
+		"name": "a declaration in a conditional block",
+		"files": { "m.module": "<?php\nif (!function_exists('views_theme')) {\n\tfunction views_theme() {}\n}\nswitch ($a) {\n\tcase 1:\n\t\tviews_theme();\n}\n" },
+		"names": ["views_theme"]
+	}
+]
