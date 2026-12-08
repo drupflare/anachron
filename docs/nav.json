@@ -50,6 +50,12 @@
 					"description": "Every function, hook and behavior where anachron differs from Drupal 7 or declines to act, with the reason."
 				},
 				{
+					"title": "Port Rules",
+					"path": "docs/port-rules.md",
+					"menu": "Understand",
+					"description": "The narrow cases where anachron chooses the safe behavior over the exact one, and why they apply to every CMS."
+				},
+				{
 					"title": "Return Types",
 					"path": "docs/return-types.md",
 					"description": "Why a module can fail to load against Drupal 11 core signatures, and what the return type rewrite changes, narrows and refuses."
