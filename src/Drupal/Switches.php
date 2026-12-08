@@ -22,6 +22,35 @@ final class Switches
 	public const RENAME_CORE_COLLISIONS = 'anachron_rename_core_collisions';
 
 	/**
+	 * Which shim outcomes reach the log: `off`, `refused` (the default) or `all`.
+	 */
+	public const LOG_COMPATIBILITY = 'anachron_log_compatibility';
+
+	/**
+	 * Reads a setting that holds a word, not an on or off.
+	 *
+	 * @param string $name
+	 *   The setting key.
+	 * @param string $default
+	 *   The value when the key is not set.
+	 *
+	 * @return string
+	 *   The setting, in lower case.
+	 */
+	public static function value(string $name, string $default): string
+	{
+		$value = $GLOBALS['conf'][$name] ?? null;
+		if ($value === null) {
+			try {
+				$value = Settings::get($name);
+			} catch (BadMethodCallException) {
+				$value = null;
+			}
+		}
+		return is_string($value) && $value !== '' ? strtolower($value) : $default;
+	}
+
+	/**
 	 * Tells whether a switch is on.
 	 *
 	 * @param string $name

@@ -21,6 +21,26 @@ final class CompatibilityRecord
 	private static array $entries = [];
 
 	/**
+	 * The listener told of each entry, or null.
+	 *
+	 * @var (\Closure(array{shim: string, outcome: string, detail: string}): void)|null
+	 */
+	private static ?\Closure $listener = null;
+
+	/**
+	 * Whether the listener is running now.
+	 */
+	private static bool $notifying = false;
+
+	/**
+	 * Hands every later entry to a listener as it is recorded, or stops doing so with null.
+	 */
+	public static function listen(?\Closure $listener): void
+	{
+		self::$listener = $listener;
+	}
+
+	/**
 	 * Records that a shim fired.
 	 *
 	 * @param string $shim
@@ -32,10 +52,20 @@ final class CompatibilityRecord
 	 */
 	public static function note(string $shim, string $outcome, string $detail = ''): void
 	{
-		self::$entries[] = ['shim' => $shim, 'outcome' => $outcome, 'detail' => $detail];
+		$entry = ['shim' => $shim, 'outcome' => $outcome, 'detail' => $detail];
+		self::$entries[] = $entry;
 		// a persistent process keeps the newest entries only
 		if (count(self::$entries) > 500) {
 			array_shift(self::$entries);
+		}
+		// a listener that records a shim of its own must not call itself
+		if (self::$listener !== null && !self::$notifying) {
+			self::$notifying = true;
+			try {
+				(self::$listener)($entry);
+			} finally {
+				self::$notifying = false;
+			}
 		}
 	}
 
