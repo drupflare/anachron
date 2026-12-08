@@ -62,6 +62,36 @@ final class CommonTest extends IntegrationTestCase
 		self::assertSame([], drupal_parse_info_file($file));
 	}
 
+	public function testAMissingInfoFileIsReadFromTheInfoYmlBesideIt(): void
+	{
+		$file = tempnam(sys_get_temp_dir(), 'info') . '.info';
+		file_put_contents(
+			"$file.yml",
+			"name: Example\ntype: module\ndependencies:\n  - drupal:node\n  - views\n",
+		);
+
+		self::assertSame(
+			['name' => 'Example', 'dependencies' => ['node', 'views']],
+			drupal_parse_info_file($file),
+		);
+		unlink("$file.yml");
+		self::assertSame([], drupal_parse_info_file($file));
+	}
+
+	public function testTheInfoOfTheDrupalElevenStandardProfileAnswersTheDrupalSevenProfilePath(): void
+	{
+		$info = drupal_parse_info_file('profiles/standard/standard.info');
+
+		self::assertSame('Standard', $info['name']);
+		self::assertContains('node', $info['dependencies']);
+		self::assertArrayNotHasKey('install', $info);
+		self::assertArrayNotHasKey('type', $info);
+		self::assertSame(
+			[],
+			drupal_parse_info_file('profiles/no_such_profile/no_such_profile.info'),
+		);
+	}
+
 	public function testUserPermissionGetModulesMapsEachPermissionToItsModule(): void
 	{
 		$this->container->get('module_installer')->install(['user']);

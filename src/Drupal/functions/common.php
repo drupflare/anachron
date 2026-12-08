@@ -24,6 +24,7 @@ use Drupflare\Anachron\Drupal\DB;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntityInfo;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes;
 use Drupflare\Anachron\Drupal\Extension\IncludeTimePath;
+use Drupflare\Anachron\Drupal\Extension\InfoFileFallback;
 use Drupflare\Anachron\Drupal\Render\AttachmentResponseSubscriber;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
@@ -357,7 +358,7 @@ function drupal_get_schema_unprocessed(string $module, ?string $table = null): a
 function drupal_render_children(array &$element, ?array $children_keys = null): string
 {
 	if ($children_keys === null) {
-		$children_keys = element_children($element);
+		$children_keys = Element::children($element);
 	}
 	$output = '';
 	foreach ($children_keys as $key) {
@@ -777,7 +778,7 @@ function drupal_parse_info_file(string $filename): array
 {
 	return is_file($filename)
 		? drupal_parse_info_format((string) file_get_contents($filename))
-		: [];
+		: InfoFileFallback::read($filename) ?? [];
 }
 
 function drupal_parse_info_format($data): array
