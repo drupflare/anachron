@@ -994,11 +994,11 @@ final class LegacyMenu
 				$routerItem['map'] = $map;
 				$routerItem['page_arguments'] = array_merge(
 					self::unserializeArguments($routerItem['page_arguments'], $map),
-					array_slice($map, $routerItem['number_parts']),
+					array_slice($map, (int) $routerItem['number_parts']),
 				);
 				$routerItem['theme_arguments'] = array_merge(
 					self::unserializeArguments($routerItem['theme_arguments'], $map),
-					array_slice($map, $routerItem['number_parts']),
+					array_slice($map, (int) $routerItem['number_parts']),
 				);
 			}
 		}

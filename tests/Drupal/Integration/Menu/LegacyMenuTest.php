@@ -7,12 +7,18 @@ namespace Drupflare\Anachron\Tests\Drupal\Integration\Menu;
 use Drupal\Core\Routing\RouteObjectInterface;
 use Drupflare\Anachron\Drupal\Menu\LegacyMenu;
 use Drupflare\Anachron\Tests\Drupal\Integration\IntegrationTestCase;
+use PDO;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Route;
 
 final class LegacyMenuTest extends IntegrationTestCase
 {
 	protected static $modules = ['system'];
+
+	protected static function getTestModules(): array
+	{
+		return ['retrofit_fixtures'];
+	}
 
 	protected function setUp(): void
 	{
@@ -31,6 +37,19 @@ final class LegacyMenuTest extends IntegrationTestCase
 		self::assertSame('system/anachron-page', $item['path']);
 		self::assertTrue($item['access']);
 		self::assertSame(['system', 'anachron-page'], $item['map']);
+	}
+
+	public function testARouterRowFromADriverThatReturnsStringsStillGivesAnItem(): void
+	{
+		menu_rebuild();
+		LegacyMenu::resetItems();
+		$client = $this->container->get('database')->getClientConnection();
+		$client->setAttribute(PDO::ATTR_STRINGIFY_FETCHES, true);
+
+		$item = menu_get_item('retrofit/drupal_set_title/extra');
+
+		self::assertIsArray($item);
+		self::assertSame(['extra'], $item['page_arguments']);
 	}
 
 	public function testAPathThatIsNotTheCurrentPageStillGivesFalse(): void

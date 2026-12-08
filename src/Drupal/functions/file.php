@@ -21,7 +21,12 @@ function file_get_stream_wrappers(int $filter = StreamWrapperInterface::ALL): ar
 {
 	$service = \Drupal::service('stream_wrapper_manager');
 	assert($service instanceof StreamWrapperManagerInterface);
-	return $service->getWrappers($filter);
+	$wrappers = $service->getWrappers($filter);
+	foreach ($wrappers as &$info) {
+		$instance = new ($info['class'])();
+		$info += ['name' => $instance->getName(), 'description' => $instance->getDescription()];
+	}
+	return $wrappers;
 }
 
 function file_prepare_directory(

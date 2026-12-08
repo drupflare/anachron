@@ -88,6 +88,30 @@ final class SearchModuleTest extends TestCase
 		$this->assertSame(['node_search'], array_keys(search_get_info()));
 	}
 
+	public function testSearchGetInfoNamesAPluginThatDeclaresNoLabelOrProvider(): void
+	{
+		$plugins = $this->createMock(PluginManagerInterface::class);
+		$plugins->method('getDefinitions')->willReturn(['bare_search' => []]);
+		$this->wire(
+			[],
+			[
+				'plugin.manager.search' => $plugins,
+				'module_handler' => $this->createMock(ModuleHandlerInterface::class),
+			],
+		);
+
+		$this->assertSame(
+			[
+				'bare_search' => [
+					'title' => 'bare_search',
+					'path' => 'bare_search',
+					'module' => 'bare_search',
+				],
+			],
+			search_get_info(true),
+		);
+	}
+
 	public function testSearchHelpAnswersTheSettingsPage(): void
 	{
 		$this->useServices([]);

@@ -32,9 +32,9 @@ if (!function_exists('search_get_info')) {
 			$definitions = \Drupal::service('plugin.manager.search')->getDefinitions();
 			foreach ($definitions as $id => $definition) {
 				$hooks[$id] = [
-					'title' => (string) $definition['label'],
+					'title' => (string) ($definition['label'] ?? $id),
 					'path' => $id,
-					'module' => $definition['provider'],
+					'module' => $definition['provider'] ?? $id,
 				];
 			}
 		}

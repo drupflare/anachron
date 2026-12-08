@@ -37,6 +37,7 @@ use Drupal\Core\Render\HtmlResponse;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\State\StateInterface;
+use Drupal\Core\Template\Attribute;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\Core\Theme\ThemeManagerInterface;
 use Drupal\field\Entity\FieldConfig;
@@ -194,6 +195,25 @@ final class CommonTest extends TestCase
 		);
 	}
 
+	public function testDrupalAttributesReadsAnAttributeObject(): void
+	{
+		$attribute = new Attribute(['class' => ['a', 'b'], 'id' => 'x', 'hidden' => true]);
+
+		$this->assertSame(' class="a b" id="x" hidden', drupal_attributes($attribute));
+	}
+
+	public function testDrupalAttributesTakesAnObjectThatPrintsAsAString(): void
+	{
+		$title = new class {
+			public function __toString(): string
+			{
+				return 'a "title"';
+			}
+		};
+
+		$this->assertSame(' title="a &quot;title&quot;"', drupal_attributes(['title' => $title]));
+	}
+
 	public function testCheckUrlStripsProtocolsAndEscapes(): void
 	{
 		$this->assertSame('alert(&quot;x&quot;)', check_url('javascript:alert("x")'));
@@ -328,6 +348,26 @@ final class CommonTest extends TestCase
 		$page = (new PageCallbackController())->getPage($routeMatch, new Request());
 
 		$this->assertSame(['main' => ['#markup' => 'set']], $page);
+	}
+
+	public function testATitleCallbackThatReturnsNothingGivesAnEmptyTitle(): void
+	{
+		$route = new Route('/x', ['_custom_title_callback' => static fn() => null]);
+		$routeMatch = $this->createMock(RouteMatchInterface::class);
+		$routeMatch->method('getRouteObject')->willReturn($route);
+
+		$this->assertSame('', (new PageCallbackController())->getTitle($routeMatch));
+	}
+
+	public function testAPageCallbackThatReturnsNothingGivesAnEmptyRenderArray(): void
+	{
+		$route = new Route('/x', ['_menu_callback' => static fn() => null]);
+		$routeMatch = $this->createMock(RouteMatchInterface::class);
+		$routeMatch->method('getRouteObject')->willReturn($route);
+
+		$page = (new PageCallbackController())->getPage($routeMatch, new Request());
+
+		$this->assertSame([], $page);
 	}
 
 	public function testDrupalJsonOutputSetsContentTypeAndPrintsJson(): void

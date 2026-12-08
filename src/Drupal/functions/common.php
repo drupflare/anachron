@@ -18,6 +18,8 @@ use Drupal\Core\GeneratedUrl;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Render\Element;
 use Drupal\Core\Render\RendererInterface;
+use Drupal\Core\Template\Attribute;
+use Drupal\Core\Template\AttributeValueBase;
 use Drupal\Core\DrupalKernel;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\DB;
@@ -74,13 +76,26 @@ function l(string $text, string $path, array $options = []): string
 }
 
 /**
- * @param array<string, string|string[]> $attributes
+ * @param array<string, string|string[]>|Attribute $attributes
  */
-function drupal_attributes(array $attributes = []): string
+function drupal_attributes(array|Attribute $attributes = []): string
 {
+	if ($attributes instanceof Attribute) {
+		$attributes = $attributes->toArray();
+	}
 	foreach ($attributes as $attribute => &$data) {
-		$data = implode(' ', (array) $data);
-		$data = $attribute . '="' . check_plain($data) . '"';
+		$data = $data instanceof AttributeValueBase ? $data->value() : $data;
+		if ($data === false) {
+			unset($attributes[$attribute]);
+			continue;
+		}
+		$data =
+			$data === true
+				? (string) $attribute
+				: $attribute .
+					'="' .
+					check_plain(implode(' ', is_array($data) ? $data : [$data])) .
+					'"';
 	}
 	// @note: PHPStan doesn't recognize the shape of $attributes is re-written
 	// by reference.

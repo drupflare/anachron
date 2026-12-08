@@ -479,4 +479,12 @@ final class EntityInfoTest extends IntegrationTestCase
 			array_diff_key(file_get_stream_wrappers(STREAM_WRAPPERS_VISIBLE), $all),
 		);
 	}
+
+	public function testStreamWrappersCarryTheNameAndDescriptionDrupalSevenGave(): void
+	{
+		$public = file_get_stream_wrappers()['public'];
+
+		self::assertNotSame('', (string) $public['name']);
+		self::assertArrayHasKey('description', $public);
+	}
 }

@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Drupal\Controller;
 
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Render\Markup;
+use Drupal\Component\Render\MarkupInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupflare\Anachron\Drupal\Render\LegacyPageState;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -38,7 +39,8 @@ final class PageCallbackController implements ContainerInjectionInterface
 				$argument = $routeMatch->getParameter($placeholder);
 			}
 		}
-		return call_user_func_array($callback, $arguments);
+		$title = call_user_func_array($callback, $arguments);
+		return is_scalar($title) || $title instanceof \Stringable ? (string) $title : '';
 	}
 
 	public function getPage(RouteMatchInterface $routeMatch, Request $request): array
@@ -76,10 +78,12 @@ final class PageCallbackController implements ContainerInjectionInterface
 		if (LegacyPageState::pageContent() !== null) {
 			return LegacyPageState::pageContent();
 		}
-		return is_string($result)
-			? [
-				'#markup' => Markup::create($result),
-			]
-			: $result;
+		return match (true) {
+			is_array($result) => $result,
+			is_string($result) || $result instanceof MarkupInterface => [
+				'#markup' => Markup::create((string) $result),
+			],
+			default => [],
+		};
 	}
 }

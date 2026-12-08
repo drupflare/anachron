@@ -39,7 +39,7 @@ final class LegacyFieldTypes
 		foreach ($this->types->getDefinitions() as $id => $definition) {
 			$info = $definition['field_info'] ?? [];
 			$all[self::strip($id)] = [
-				'label' => self::text($definition['label']),
+				'label' => self::text($definition['label'] ?? $id),
 				'description' => self::text($definition['description'] ?? ''),
 				'settings' => $info['settings'] ?? $this->types->getDefaultStorageSettings($id),
 				'instance_settings' =>
@@ -48,7 +48,7 @@ final class LegacyFieldTypes
 				'default_formatter' => self::strip(
 					(string) ($definition['default_formatter'] ?? ''),
 				),
-				'module' => $definition['provider'],
+				'module' => $definition['provider'] ?? '',
 			];
 		}
 		return self::pick($all, $type);
