@@ -38,6 +38,7 @@ use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\State\StateInterface;
 use Drupal\Core\Template\Attribute;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\Core\Theme\ThemeManagerInterface;
 use Drupal\field\Entity\FieldConfig;
@@ -1065,6 +1066,11 @@ final class CommonTest extends TestCase
 					$string,
 					$args,
 				),
+			);
+		$translation
+			->method('translateString')
+			->willReturnCallback(
+				static fn(TranslatableMarkup $markup): string => $markup->getUntranslatedString(),
 			);
 		return $translation;
 	}
