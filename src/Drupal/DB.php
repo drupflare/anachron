@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Drupal;
 
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Database as CoreDb;
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\Core\Database\SupportsTemporaryTablesInterface;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\Cache\LegacyTables;
@@ -108,6 +109,39 @@ final class DB
 	 *
 	 * @param array<string, mixed> $options
 	 */
+	/**
+	 * Runs a query and returns its statement, with row counts allowed on a write as Drupal 7 did.
+	 *
+	 * @param array<string, mixed> $args
+	 * @param array<string, mixed> $options
+	 */
+	public static function execute(
+		Connection $connection,
+		string $query,
+		array $args,
+		array $options,
+	): mixed {
+		if (!QueryTables::isWrite($query)) {
+			return $connection->query($query, $args, $options);
+		}
+		$options += [
+			'fetch' => FetchAs::Object,
+			'allow_delimiter_in_query' => false,
+			'allow_square_brackets' => false,
+			'pdo' => [],
+		];
+		$statement = $connection->prepareStatement($query, $options, true);
+		try {
+			$result = $statement->execute($args, $options);
+		} catch (\Exception $e) {
+			$connection
+				->exceptionHandler()
+				->handleExecutionException($e, $statement, $args, $options);
+			$result = false;
+		}
+		return $result ? $statement : null;
+	}
+
 	public static function raw(string $query, array $options, callable $run): mixed
 	{
 		$connection = self::get($options);

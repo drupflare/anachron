@@ -65,6 +65,21 @@ class DbTest extends KernelTestBase
 		self::assertEquals(['bar'], db_query('SELECT sample FROM {test_table}')->fetchCol());
 	}
 
+	public function testDbQueryCountsRowsOfAWrite(): void
+	{
+		self::assertSame(
+			2,
+			db_query('UPDATE {test_table} SET sample = :s WHERE sample <> :k', [
+				':s' => 'x',
+				':k' => 'foo',
+			])->rowCount(),
+		);
+		self::assertSame(
+			1,
+			db_query('DELETE FROM {test_table} WHERE sample = :s', [':s' => 'foo'])->rowCount(),
+		);
+	}
+
 	public function testDbQuery(): void
 	{
 		$result = db_query('SELECT sample FROM {test_table}')->fetchAll();

@@ -29,7 +29,7 @@ function db_query(string $query, array $args = [], array $options = [])
 	return DB::raw(
 		$query,
 		$options,
-		static fn($connection, $options) => $connection->query($query, $args, $options),
+		static fn($connection, $options) => DB::execute($connection, $query, $args, $options),
 	);
 }
 
