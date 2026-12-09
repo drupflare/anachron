@@ -23,6 +23,7 @@ WordPress and Joomla code ships as separate GPL-2.0-or-later packages under `pac
 - Evidence labels on every figure in `TECHNICAL_REPORT.md`: `full text`, `local source`, `sample` (with n), `arithmetic`. A figure with no sentence behind it is not quoted. Load the `avoid-ai-writing` skill before writing or editing any documentation.
 - A name that is still defined is not behavior that is preserved. Never call a module compatible because it passes a version check or a function name resolves.
 - An access callback that cannot be translated is a deny, never an allow. Drupal 7 and Drupal 11 both fail closed on a missing access rule; keep it that way.
+- Native control installs (D7 database, tree, `extensions.json`) live in `~/gmitch215/drupflare/corpus-native/<repo>` and lanes read them through `CORPUS_NATIVE_DIR`. Reuse them; never rebuild one through Docker.
 - Absolute timings come from a deployed Worker with n and spread. Local wall clock is a ratio, labelled.
 - Style follows `~/.claude/CLAUDE.md`: tabs, 100 columns, lowercase `true`, `false`, `null`, `use` then the short name, no comments in configuration files. Drupal code matches mantle2.
 - The counts are regular-expression and tokenizer counts over the pinned tags in `TECHNICAL_REPORT.md`. Re-run `bun run inventory` when a tree changes. `composer.lock` is not committed because this is a library; `bun.lock` is.
