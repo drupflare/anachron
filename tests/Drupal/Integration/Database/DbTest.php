@@ -80,6 +80,24 @@ class DbTest extends KernelTestBase
 		);
 	}
 
+	public function testSelectReportsItsRowCountAndStillReads(): void
+	{
+		$statement = db_select(self::TABLE_NAME, 't')
+			->fields('t', ['sample'])
+			->orderBy('id')
+			->execute();
+		self::assertSame(3, $statement->rowCount());
+		self::assertSame(['foo', 'bar', 'baz'], $statement->fetchCol());
+		self::assertSame(
+			0,
+			db_select(self::TABLE_NAME, 't')
+				->fields('t', ['sample'])
+				->condition('sample', 'none')
+				->execute()
+				->rowCount(),
+		);
+	}
+
 	public function testDbQuery(): void
 	{
 		$result = db_query('SELECT sample FROM {test_table}')->fetchAll();

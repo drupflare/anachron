@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Drupal\Cache;
 
 use Drupal\Core\Database\Query\SelectInterface;
+use Drupflare\Anachron\Drupal\Database\CountedStatement;
 use Drupflare\Anachron\Drupal\Path\UrlAlias;
 
 /**
@@ -67,6 +68,10 @@ final class TrackedQuery
 				return $result;
 			}
 			$this->tagReads($this->inner);
+			$statement = $this->inner->execute(...$arguments);
+			return $statement !== null && $this->inner instanceof SelectInterface
+				? new CountedStatement($statement, $this->inner)
+				: $statement;
 		}
 		$result = $this->inner->$method(...$arguments);
 		if ($result === $this->inner) {
