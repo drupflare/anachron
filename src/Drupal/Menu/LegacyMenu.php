@@ -661,7 +661,9 @@ final class LegacyMenu
 		}
 		[$menu, $masks] = PhaseTrace::around(
 			'menu_rebuild router build',
-			static fn(): array => self::routerBuild($callbacks),
+			static function () use (&$callbacks): array {
+				return self::routerBuild($callbacks);
+			},
 			true,
 		);
 		PhaseTrace::around(
@@ -680,15 +682,19 @@ final class LegacyMenu
 	/**
 	 * Builds the router table from hook_menu() items, as Drupal 7's _menu_router_build() did.
 	 *
+	 * Each item moves out of $callbacks as it is built, so the caller's copy does not stay alive.
+	 *
 	 * @return array{0: array, 1: int[]}
 	 *   The router items keyed by path, and the masks in descending fit order.
 	 */
-	public static function routerBuild(array $callbacks): array
+	public static function routerBuild(array &$callbacks): array
 	{
 		$menu = [];
 		$masks = [];
 		$sort = [];
-		foreach ($callbacks as $path => $item) {
+		foreach (array_keys($callbacks) as $path) {
+			$item = $callbacks[$path];
+			unset($callbacks[$path]);
 			$loadFunctions = [];
 			$toArgFunctions = [];
 			$fit = 0;

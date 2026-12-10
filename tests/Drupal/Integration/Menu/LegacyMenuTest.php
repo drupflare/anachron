@@ -67,6 +67,19 @@ final class LegacyMenuTest extends IntegrationTestCase
 		self::assertFalse(menu_get_item());
 	}
 
+	public function testRouterBuildMovesEachItemOutOfTheCallerArray(): void
+	{
+		$callbacks = [
+			'node' => ['title' => 'Content', 'menu_name' => 'main-menu'],
+			'node/add' => ['title' => 'Add', 'menu_name' => 'main-menu'],
+		];
+
+		[$menu] = LegacyMenu::routerBuild($callbacks);
+
+		self::assertSame([], $callbacks);
+		self::assertSame(['node', 'node/add'], array_keys($menu));
+	}
+
 	private function request(): Request
 	{
 		$request = $this->container->get('request_stack')->getCurrentRequest();
