@@ -32,8 +32,11 @@ final class DeliveredModules
 	 *
 	 * @param string $root
 	 *   The Drupal root.
+	 *
+	 * @return bool
+	 *   True when the names differ from the last read, or when there was none.
 	 */
-	public static function refresh(string $root): void
+	public static function refresh(string $root): bool
 	{
 		$names = [];
 		foreach (@scandir("$root/modules/custom") ?: [] as $entry) {
@@ -41,7 +44,11 @@ final class DeliveredModules
 				$names[$entry] = null;
 			}
 		}
+		$changed =
+			array_keys(self::$names[$root] ?? []) !== array_keys($names) ||
+			!isset(self::$names[$root]);
 		self::$names[$root] = $names;
+		return $changed;
 	}
 
 	/**

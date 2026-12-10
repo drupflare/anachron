@@ -20,7 +20,9 @@ class LegacyModuleExtensionList extends ModuleExtensionList
 	 */
 	protected function doScanExtensions()
 	{
-		DeliveredModules::refresh($this->root);
+		if (DeliveredModules::refresh($this->root)) {
+			LegacyExtensionDiscovery::forget($this->root);
+		}
 		$extensions = parent::doScanExtensions();
 		foreach ($extensions as $name => $extension) {
 			$twin = DeliveredModules::twin($this->root, (string) $name, $extension->getPathname());

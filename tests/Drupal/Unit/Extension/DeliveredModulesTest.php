@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Tests\Drupal\Unit\Extension;
 
+use Drupal\Component\FileCache\FileCacheFactory;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Extension\Extension;
@@ -13,6 +14,7 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Extension\ProfileExtensionList;
 use Drupal\Core\State\StateInterface;
 use Drupflare\Anachron\Drupal\Extension\DeliveredModules;
+use Drupflare\Anachron\Drupal\Extension\LegacyExtensionDiscovery;
 use Drupflare\Anachron\Drupal\Extension\LegacyModuleExtensionList;
 use PHPUnit\Framework\TestCase;
 
@@ -46,6 +48,26 @@ final class DeliveredModulesTest extends TestCase
 		}
 		rmdir("$this->root/modules");
 		rmdir($this->root);
+	}
+
+	public function testAModuleDeliveredAfterAScanShowsUpOnceTheListingIsForgotten(): void
+	{
+		FileCacheFactory::setPrefix($this->root);
+		self::assertTrue(DeliveredModules::refresh($this->root));
+		self::assertFalse(DeliveredModules::refresh($this->root));
+		(new ExtensionDiscovery($this->root, false))->scan('module');
+
+		mkdir("$this->root/modules/custom/late", 0777, true);
+		file_put_contents(
+			"$this->root/modules/custom/late/late.info.yml",
+			"name: late\ntype: module\n",
+		);
+
+		$scan = fn() => (new ExtensionDiscovery($this->root, false))->scan('module');
+		self::assertArrayNotHasKey('late', $scan());
+		self::assertTrue(DeliveredModules::refresh($this->root));
+		LegacyExtensionDiscovery::forget($this->root);
+		self::assertArrayHasKey('late', $scan());
 	}
 
 	public function testADeliveredCopyBeatsThePackCopy(): void
