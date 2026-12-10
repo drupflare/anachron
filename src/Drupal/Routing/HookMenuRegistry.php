@@ -29,7 +29,7 @@ final class HookMenuRegistry
 		}
 		$this->definitions = [];
 		$this->moduleHandler->invokeAllWith('menu', function (callable $hook, string $module) {
-			$definitions = PhaseTrace::around("hook_menu $module", static fn() => $hook());
+			$definitions = PhaseTrace::around("hook_menu $module", static fn() => $hook(), true);
 			foreach ($definitions as $path => $definition) {
 				$definition['type'] = $definition['type'] ?? MENU_NORMAL_ITEM;
 				$definition['route_name'] = $module . '.' . substr(hash('sha256', $path), 0, 25);

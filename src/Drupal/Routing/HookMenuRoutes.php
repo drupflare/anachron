@@ -130,7 +130,13 @@ final class HookMenuRoutes extends RouteSubscriberBase
 				$definition['file path'] ?: $this->moduleHandler->getModule($module)->getPath();
 			$definition['include file'] = $filePath . '/' . $definition['file'];
 			if (file_exists($definition['include file'])) {
-				require_once $definition['include file'];
+				PhaseTrace::around(
+					'hook_menu include ' . $definition['include file'],
+					static function () use ($definition): void {
+						require_once $definition['include file'];
+					},
+					true,
+				);
 			}
 		}
 		if (is_callable($pageCallback)) {
