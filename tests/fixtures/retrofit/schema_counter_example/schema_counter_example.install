@@ -1,0 +1,17 @@
+<?php
+
+/**
+ * Implements hook_schema().
+ */
+function schema_counter_example_schema()
+{
+	$GLOBALS['schema_counter_example_calls'] = ($GLOBALS['schema_counter_example_calls'] ?? 0) + 1;
+	return [
+		'schema_counter_rows' => [
+			'fields' => [
+				'id' => ['type' => 'serial', 'not null' => true],
+			],
+			'primary key' => ['id'],
+		],
+	];
+}

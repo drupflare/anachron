@@ -1,0 +1,5 @@
+name: Schema counter example
+description: Counts how often its hook_schema() runs, so a test can tell a recompute from a reused schema.
+package: Example modules
+type: module
+core_version_requirement: ^10

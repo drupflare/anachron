@@ -8,6 +8,7 @@ use Drupal\Component\Utility\Crypt;
 use Drupal\Core\Controller\TitleResolverInterface;
 use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupflare\Anachron\Drupal\Controller\RetrofitTitleResolver;
+use Drupflare\Anachron\Drupal\Database\PersistedSchema;
 use Drupflare\Anachron\Drupal\Translation\LegacyPlaceholders;
 
 function check_plain(MarkupInterface|\Stringable|string|int|float|bool|null $text): string
@@ -52,24 +53,32 @@ function drupal_get_schema(?string $table = null, ?bool $rebuild = false): array
 		if (!$rebuild && ($cached = \Drupal::cache()->get(__FUNCTION__))) {
 			$schema = $cached->data;
 		} else {
-			$schema = [];
 			$module_handler = \Drupal::moduleHandler();
-			foreach ($module_handler->getModuleList() as $name => $module) {
-				if ($module_handler->loadInclude($name, 'install')) {
-					foreach (
-						(array) $module_handler->invoke($name, 'schema')
-						as $table_name => $table_schema
-					) {
-						if (is_array($table_schema)) {
-							if (empty($table_schema['module'])) {
-								$table_schema['module'] = $name;
+			$modules = $module_handler->getModuleList();
+			$signature = PersistedSchema::signature($modules, \Drupal::root());
+			$schema = !$rebuild && $signature !== null ? PersistedSchema::load($signature) : null;
+			if ($schema === null) {
+				$schema = [];
+				foreach ($modules as $name => $module) {
+					if ($module_handler->loadInclude($name, 'install')) {
+						foreach (
+							(array) $module_handler->invoke($name, 'schema')
+							as $table_name => $table_schema
+						) {
+							if (is_array($table_schema)) {
+								if (empty($table_schema['module'])) {
+									$table_schema['module'] = $name;
+								}
+								if (empty($table_schema['name'])) {
+									$table_schema['name'] = $table_name;
+								}
+								$schema[$table_name] = $table_schema;
 							}
-							if (empty($table_schema['name'])) {
-								$table_schema['name'] = $table_name;
-							}
-							$schema[$table_name] = $table_schema;
 						}
 					}
+				}
+				if ($signature !== null) {
+					PersistedSchema::save($signature, $schema);
 				}
 			}
 			\Drupal::cache()->set(__FUNCTION__, $schema);
