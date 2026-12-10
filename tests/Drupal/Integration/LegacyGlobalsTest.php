@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Tests\Drupal\Integration;
 
+use Drupflare\Anachron\Drupal\Extension\LegacySystemInfoAlter;
 use Drupflare\Anachron\Drupal\Language\GlobalLanguage;
 use Drupflare\Anachron\Drupal\LegacyGlobals;
 
@@ -40,6 +41,30 @@ final class LegacyGlobalsTest extends IntegrationTestCase
 		self::assertInstanceOf(GlobalLanguage::class, $GLOBALS['language']);
 		self::assertInstanceOf(GlobalLanguage::class, $GLOBALS['language_content']);
 		self::assertSame('en', $GLOBALS['language']->language);
+	}
+
+	public function testTheBasePathIsSetAloneWhenNoRequestSetIt(): void
+	{
+		LegacyGlobals::ensureBasePath();
+		self::assertSame('/', $GLOBALS['base_path']);
+		self::assertFalse(array_key_exists('install_state', $GLOBALS));
+
+		$GLOBALS['base_path'] = '/site/';
+		LegacyGlobals::ensureBasePath();
+		self::assertSame('/site/', $GLOBALS['base_path']);
+	}
+
+	public function testBuildingSystemInfoSetsTheBasePathForAFileUrl(): void
+	{
+		$info = [];
+		LegacySystemInfoAlter::run(
+			\Drupal::moduleHandler(),
+			$info,
+			\Drupal::service('extension.list.module')->get('system'),
+			'module',
+		);
+
+		self::assertSame('/', $GLOBALS['base_path']);
 	}
 
 	public function testAGlobalThatIsAlreadySetIsKept(): void

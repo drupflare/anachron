@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Drupal\Extension;
 
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupflare\Anachron\Drupal\LegacyGlobals;
 
 /**
  * Calls `hook_system_info_alter()` with the file argument each implementation was written for.
@@ -36,6 +37,7 @@ final class LegacySystemInfoAlter
 		Extension $extension,
 		string $type,
 	): void {
+		LegacyGlobals::ensure();
 		$handler->invokeAllWith('system_info_alter', function (callable $hook) use (
 			&$info,
 			$extension,

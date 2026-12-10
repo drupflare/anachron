@@ -24,7 +24,7 @@ final class LegacyGlobals
 	 */
 	public static function ensure(): void
 	{
-		$GLOBALS['base_path'] ??= '/';
+		self::ensureBasePath();
 		if (!array_key_exists('install_state', $GLOBALS)) {
 			$GLOBALS['install_state'] = null;
 		}
@@ -41,6 +41,14 @@ final class LegacyGlobals
 		} catch (\Throwable) {
 			// the container is still being built, so the next hook tries again
 		}
+	}
+
+	/**
+	 * Sets the base path when no request has, so a file URL built outside a request does not warn.
+	 */
+	public static function ensureBasePath(): void
+	{
+		$GLOBALS['base_path'] ??= '/';
 	}
 
 	/**

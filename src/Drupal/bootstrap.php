@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Drupflare\Anachron\Drupal\LegacyGlobals;
 use Drupflare\Anachron\Drupal\Provider;
 
 $GLOBALS['conf']['container_service_providers']['retrofit'] = Provider::class;
+LegacyGlobals::ensureBasePath();
 
 spl_autoload_register(function (string $item) {
 	if (!\Drupal::hasContainer()) {
