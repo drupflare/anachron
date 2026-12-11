@@ -188,6 +188,21 @@ final class LegacyCacheTagsTest extends IntegrationTestCase
 		self::assertSame(0, $this->collector()->metadata()->getCacheMaxAge());
 	}
 
+	public function testTheCoreTableListIsStoredAndReadBackAfterAForget(): void
+	{
+		db_query('SELECT * FROM {sequences}')->fetchAll();
+		$stored = \Drupal::keyValue('anachron.schema')->get('core_tables');
+
+		self::assertGreaterThan(0, $stored['chunks']);
+
+		LegacyTables::forget();
+		$this->collector()->reset();
+		db_query('SELECT * FROM {sequences}')->fetchAll();
+
+		self::assertSame($stored, \Drupal::keyValue('anachron.schema')->get('core_tables'));
+		self::assertSame(0, $this->collector()->metadata()->getCacheMaxAge());
+	}
+
 	public function testADrupalSevenBinNameReachesTheDrupalElevenService(): void
 	{
 		cache_set('k', 'v', 'cache_bootstrap');

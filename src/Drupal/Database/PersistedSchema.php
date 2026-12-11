@@ -5,18 +5,27 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Drupal\Database;
 
 use Drupal\Core\Extension\Extension;
+use Drupflare\Anachron\Php\PhaseTrace;
 
 /**
  * Keeps the full drupal_get_schema() result in key_value, which a cache clear does not empty.
  *
  * A stored copy is used only while the signature of its inputs matches: the module list, and each
- * .install file's path, size and mtime.
+ * .install file's path and size. The mtime is left out because a file mounted again on each boot
+ * gets a new one.
  */
 final class PersistedSchema
 {
 	private const COLLECTION = 'anachron.schema';
 
 	private const KEY = 'drupal_get_schema';
+
+	public const CORE_TABLES_KEY = 'core_tables';
+
+	/**
+	 * A Durable Object row holds at most 2,199,995 bytes, so a stored copy is split well under that.
+	 */
+	private const CHUNK_BYTES = 800000;
 
 	/**
 	 * Fingerprints the module list and its .install files, using stat only.
@@ -42,7 +51,7 @@ final class PersistedSchema
 			if ($stat === false) {
 				return null;
 			}
-			$parts[] = [$name, $install, $stat['size'], $stat['mtime']];
+			$parts[] = [$name, $install, $stat['size']];
 		}
 		return hash('sha256', serialize($parts));
 	}
@@ -52,17 +61,49 @@ final class PersistedSchema
 	 *
 	 * @param string $signature
 	 *   The signature of the current inputs.
+	 * @param string $key
+	 *   Which stored copy to read.
 	 *
 	 * @return array<string, array<string, mixed>>|null
 	 *   The stored schema, or null when none matches.
 	 */
-	public static function load(string $signature): ?array
+	public static function load(string $signature, string $key = self::KEY): ?array
 	{
-		$stored = \Drupal::keyValue(self::COLLECTION)->get(self::KEY);
-		if (!is_array($stored) || ($stored['signature'] ?? null) !== $signature) {
+		$store = \Drupal::keyValue(self::COLLECTION);
+		$stored = $store->get($key);
+		if (!is_array($stored) || !isset($stored['chunks'])) {
+			PhaseTrace::note("persisted $key: none stored");
 			return null;
 		}
-		return $stored['schema'];
+		if (($stored['signature'] ?? null) !== $signature) {
+			PhaseTrace::note("persisted $key: signature differs");
+			return null;
+		}
+		$names = [];
+		for ($i = 0; $i < (int) $stored['chunks']; $i++) {
+			$names[] = "$key.$i";
+		}
+		$parts = $store->getMultiple($names);
+		if (count($parts) !== count($names)) {
+			PhaseTrace::note("persisted $key: a chunk is missing");
+			return null;
+		}
+		$blob = '';
+		foreach ($names as $name) {
+			$blob .= $parts[$name];
+		}
+		$blob = base64_decode($blob, true);
+		$data =
+			$blob !== false && function_exists('gzuncompress') && $stored['packed']
+				? @gzuncompress($blob)
+				: $blob;
+		$schema = is_string($data) ? @unserialize($data, ['allowed_classes' => false]) : false;
+		if (!is_array($schema)) {
+			PhaseTrace::note("persisted $key: unreadable");
+			return null;
+		}
+		PhaseTrace::note("persisted $key: hit");
+		return $schema;
 	}
 
 	/**
@@ -72,12 +113,36 @@ final class PersistedSchema
 	 *   The signature of the inputs the schema was computed from.
 	 * @param array<string, array<string, mixed>> $schema
 	 *   The full schema.
+	 * @param string $key
+	 *   Which stored copy to replace.
 	 */
-	public static function save(string $signature, array $schema): void
+	public static function save(string $signature, array $schema, string $key = self::KEY): void
 	{
-		\Drupal::keyValue(self::COLLECTION)->set(self::KEY, [
+		$packed = function_exists('gzcompress');
+		$blob = serialize($schema);
+		if ($packed) {
+			$blob = gzcompress($blob, 6);
+		}
+		$blob = base64_encode((string) $blob);
+		$chunks = str_split($blob, self::CHUNK_BYTES);
+		PhaseTrace::note(
+			"persisted $key: saving " .
+				count($schema) .
+				' entries, ' .
+				strlen((string) $blob) .
+				' bytes in ' .
+				count($chunks) .
+				' rows',
+		);
+		$store = \Drupal::keyValue(self::COLLECTION);
+		foreach ($chunks as $i => $chunk) {
+			$store->set("$key.$i", $chunk);
+		}
+		$store->set($key, [
 			'signature' => $signature,
-			'schema' => $schema,
+			'chunks' => count($chunks),
+			'packed' => $packed,
 		]);
+		PhaseTrace::note("persisted $key: saved");
 	}
 }

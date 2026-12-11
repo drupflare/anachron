@@ -86,7 +86,7 @@ final class PersistedSchemaTest extends TestCase
 		self::assertNotSame($before, $this->signature($modules));
 	}
 
-	public function testAChangedInstallFileMtimeChangesTheSignature(): void
+	public function testATouchedInstallFileOfTheSameSizeKeepsTheSignature(): void
 	{
 		$modules = $this->modules('mod_a', 'mod_b');
 		$before = $this->signature($modules);
@@ -95,7 +95,7 @@ final class PersistedSchemaTest extends TestCase
 		touch($install, filemtime($install) + 100);
 		clearstatcache();
 
-		self::assertNotSame($before, $this->signature($modules));
+		self::assertSame($before, $this->signature($modules));
 	}
 
 	public function testAModuleWithoutAnInstallFileIsStillPartOfTheSignature(): void

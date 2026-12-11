@@ -9,7 +9,9 @@ use Drupal\Core\Controller\TitleResolverInterface;
 use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupflare\Anachron\Drupal\Controller\RetrofitTitleResolver;
 use Drupflare\Anachron\Drupal\Database\PersistedSchema;
+use Drupflare\Anachron\Drupal\Extension\LegacyProfile;
 use Drupflare\Anachron\Drupal\Translation\LegacyPlaceholders;
+use Drupflare\Anachron\Php\PhaseTrace;
 
 function check_plain(MarkupInterface|\Stringable|string|int|float|bool|null $text): string
 {
@@ -28,8 +30,10 @@ function conf_path(bool $require_settings = true, bool $reset = false): string
  */
 function drupal_get_profile(): string
 {
-	$profile = \Drupal::installProfile();
-	return is_string($profile) && $profile !== '' ? $profile : 'standard';
+	$installed = \Drupal::installProfile();
+	return LegacyProfile::current(
+		is_string($installed) && $installed !== '' ? $installed : 'standard',
+	);
 }
 
 function drupal_get_filename(
@@ -56,27 +60,42 @@ function drupal_get_schema(?string $table = null, ?bool $rebuild = false): array
 			$module_handler = \Drupal::moduleHandler();
 			$modules = $module_handler->getModuleList();
 			$signature = PersistedSchema::signature($modules, \Drupal::root());
-			$schema = !$rebuild && $signature !== null ? PersistedSchema::load($signature) : null;
+			$schema =
+				!$rebuild && $signature !== null
+					? PhaseTrace::around(
+						'drupal_get_schema load persisted',
+						static fn() => PersistedSchema::load($signature),
+						true,
+					)
+					: null;
 			if ($schema === null) {
-				$schema = [];
-				foreach ($modules as $name => $module) {
-					if ($module_handler->loadInclude($name, 'install')) {
-						foreach (
-							(array) $module_handler->invoke($name, 'schema')
-							as $table_name => $table_schema
-						) {
-							if (is_array($table_schema)) {
-								if (empty($table_schema['module'])) {
-									$table_schema['module'] = $name;
+				$why = $rebuild ? 'rebuild' : ($signature === null ? 'unsigned' : 'no match');
+				$schema = PhaseTrace::around(
+					"drupal_get_schema compute ($why)",
+					static function () use ($modules, $module_handler): array {
+						$schema = [];
+						foreach ($modules as $name => $module) {
+							if ($module_handler->loadInclude($name, 'install')) {
+								foreach (
+									(array) $module_handler->invoke($name, 'schema')
+									as $table_name => $table_schema
+								) {
+									if (is_array($table_schema)) {
+										if (empty($table_schema['module'])) {
+											$table_schema['module'] = $name;
+										}
+										if (empty($table_schema['name'])) {
+											$table_schema['name'] = $table_name;
+										}
+										$schema[$table_name] = $table_schema;
+									}
 								}
-								if (empty($table_schema['name'])) {
-									$table_schema['name'] = $table_name;
-								}
-								$schema[$table_name] = $table_schema;
 							}
 						}
-					}
-				}
+						return $schema;
+					},
+					true,
+				);
 				if ($signature !== null) {
 					PersistedSchema::save($signature, $schema);
 				}

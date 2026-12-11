@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Tests\Drupal\Integration\Database;
 
+use Drupflare\Anachron\Drupal\Database\PersistedSchema;
 use Drupflare\Anachron\Tests\Drupal\Integration\IntegrationTestCase;
 
 final class SchemaPersistenceTest extends IntegrationTestCase
@@ -69,10 +70,10 @@ final class SchemaPersistenceTest extends IntegrationTestCase
 		drupal_get_schema();
 		$calls = $this->hookCalls();
 		$file = $this->installFile();
-		$mtime = filemtime($file);
+		$original = file_get_contents($file);
 
 		try {
-			touch($file, $mtime + 100);
+			file_put_contents($file, $original . "\n");
 			clearstatcache();
 			$this->clearCacheBin();
 
@@ -80,9 +81,44 @@ final class SchemaPersistenceTest extends IntegrationTestCase
 
 			self::assertSame($calls + 1, $this->hookCalls());
 		} finally {
-			touch($file, $mtime);
+			file_put_contents($file, $original);
 			clearstatcache();
 		}
+	}
+
+	public function testALargeSchemaIsStoredInRowsUnderTheRowLimitAndReadBack(): void
+	{
+		$schema = [];
+		for ($i = 0; $i < 4000; $i++) {
+			$schema["table_$i"] = ['description' => bin2hex(random_bytes(400)), 'module' => 'm'];
+		}
+
+		PersistedSchema::save('sig', $schema, 'big');
+
+		$rows = \Drupal::keyValue('anachron.schema')->getAll();
+		$chunks = array_filter(
+			$rows,
+			static fn($value, $name) => str_starts_with($name, 'big.'),
+			ARRAY_FILTER_USE_BOTH,
+		);
+		self::assertGreaterThan(1, count($chunks));
+		foreach ($chunks as $chunk) {
+			self::assertLessThan(900000, strlen($chunk));
+			self::assertNotFalse(
+				json_encode($chunk),
+				'the host request is JSON, so a row must be text',
+			);
+		}
+		self::assertSame($schema, PersistedSchema::load('sig', 'big'));
+		self::assertNull(PersistedSchema::load('other', 'big'));
+	}
+
+	public function testALostChunkIsAMissNotAnError(): void
+	{
+		PersistedSchema::save('sig', ['t' => ['module' => 'm']], 'lost');
+		\Drupal::keyValue('anachron.schema')->delete('lost.0');
+
+		self::assertNull(PersistedSchema::load('sig', 'lost'));
 	}
 
 	public function testAnExplicitRebuildComputesAgain(): void

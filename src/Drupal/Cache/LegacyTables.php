@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Drupal\Cache;
 
+use Drupflare\Anachron\Drupal\Database\PersistedSchema;
 use Drupflare\Anachron\Drupal\Path\UrlAlias;
+use Drupflare\Anachron\Php\PhaseTrace;
 
 /**
  * Turns the tables a legacy query touches into cache tags.
@@ -148,15 +150,39 @@ final class LegacyTables
 		if (self::$coreTables === null) {
 			self::$coreTables = [];
 			$handler = \Drupal::moduleHandler();
-			foreach ($handler->getModuleList() as $name => $extension) {
-				if (!str_starts_with($extension->getPath(), 'core/')) {
-					continue;
-				}
-				$handler->loadInclude($name, 'install');
-				foreach (array_keys($handler->invoke($name, 'schema') ?? []) as $table) {
-					self::$coreTables[(string) $table] = true;
+			$core = array_filter(
+				$handler->getModuleList(),
+				static fn($extension) => str_starts_with($extension->getPath(), 'core/'),
+			);
+			$root = \Drupal::root();
+			$signature = is_string($root) ? PersistedSchema::signature($core, $root) : null;
+			$stored =
+				$signature === null
+					? null
+					: PersistedSchema::load($signature, PersistedSchema::CORE_TABLES_KEY);
+			if ($stored === null) {
+				$stored = PhaseTrace::around(
+					'core tables compute',
+					static function () use ($core, $handler) {
+						$tables = [];
+						foreach (array_keys($core) as $name) {
+							$handler->loadInclude($name, 'install');
+							foreach (
+								array_keys($handler->invoke($name, 'schema') ?? [])
+								as $table
+							) {
+								$tables[(string) $table] = true;
+							}
+						}
+						return $tables;
+					},
+					true,
+				);
+				if ($signature !== null) {
+					PersistedSchema::save($signature, $stored, PersistedSchema::CORE_TABLES_KEY);
 				}
 			}
+			self::$coreTables = $stored;
 		}
 		return self::$coreTables;
 	}
