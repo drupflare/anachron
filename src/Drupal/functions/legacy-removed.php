@@ -19,6 +19,7 @@ use Drupal\file\IconMimeTypes;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use Drupflare\Anachron\Drupal\Extension\IncludeTimePath;
+use Drupflare\Anachron\Php\PhaseTrace;
 
 if (!function_exists('watchdog_exception')) {
 	// Drupal 9.5.11 core/includes/bootstrap.inc:317, Drupal 10.6.21 bootstrap.inc:135
@@ -86,6 +87,7 @@ if (!function_exists('module_load_include')) {
 	 */
 	function module_load_include($type, $module, $name = null)
 	{
+		PhaseTrace::call("module_load_include $type $module " . ($name ?? ''));
 		if (!isset($name)) {
 			$name = $module;
 		}

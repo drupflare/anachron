@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
+use Drupflare\Anachron\Php\PhaseTrace;
 
 const CACHE_PERMANENT = CacheBackendInterface::CACHE_PERMANENT;
 
@@ -37,6 +38,7 @@ function cache_get($cid, $bin = 'default')
 	if ($bin === 'cache') {
 		$bin = 'default';
 	}
+	PhaseTrace::call('cache_get ' . $bin . ' ' . substr((string) $cid, 0, 80));
 	LegacyCacheCollector::current()?->read(_legacy_cache_tags($bin, [$cid]));
 	return _cache_get_object($bin)->get($cid);
 }
@@ -60,7 +62,9 @@ function cache_set($cid, $data, $bin = 'default', $expire = CACHE_PERMANENT)
 		$expire = CACHE_PERMANENT;
 		$tags = [LegacyCacheCollector::TEMPORARY];
 	}
+	PhaseTrace::note("begin cache_set $bin " . substr((string) $cid, 0, 80));
 	_cache_get_object($bin)->set($cid, $data, $expire, $tags);
+	PhaseTrace::note("end cache_set $bin " . substr((string) $cid, 0, 80));
 	LegacyCacheCollector::current()?->invalidate(_legacy_cache_tags($bin, [$cid]));
 }
 
