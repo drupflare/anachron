@@ -863,6 +863,11 @@ final class CommonTest extends TestCase
 	{
 		$alter = new class {
 			public function alter(...$args) {}
+
+			public function hasActiveTheme(): bool
+			{
+				return true;
+			}
 		};
 		$this->container(['module_handler' => $alter, 'theme.manager' => $alter]);
 		$GLOBALS['anachron_delivered'] = null;

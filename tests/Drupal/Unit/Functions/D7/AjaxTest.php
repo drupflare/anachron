@@ -103,6 +103,11 @@ final class AjaxTest extends TestCase
 	{
 		return new class {
 			public function alter(mixed ...$args): void {}
+
+			public function hasActiveTheme(): bool
+			{
+				return true;
+			}
 		};
 	}
 

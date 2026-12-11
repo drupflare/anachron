@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Drupal\Core\Extension\ModuleExtensionList;
 use Drupflare\Anachron\Drupal\Extension\BuildModules;
+use Drupflare\Anachron\Drupal\Extension\HookDepthGuard;
 use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
+use Drupflare\Anachron\Php\PhaseTrace;
 
 /**
  * @param string|string[] $type
@@ -16,8 +18,34 @@ function drupal_alter(
 	mixed &$context2 = null,
 	mixed &$context3 = null,
 ): void {
-	\Drupal::moduleHandler()->alter($type, $data, $context1, $context2);
-	\Drupal::theme()->alter($type, $data, $context1, $context2);
+	$label = is_array($type) ? implode(',', $type) : $type;
+	if ($label === 'ctools_plugin_pre' && is_array($data)) {
+		PhaseTrace::call(
+			'plugin ' .
+				($data['plugin type'] ?? '?') .
+				':' .
+				($data['name'] ?? '?') .
+				' of ' .
+				($data['module'] ?? '?'),
+		);
+	} else {
+		PhaseTrace::call('alter ' . $label);
+	}
+	HookDepthGuard::enter('alter ' . $label);
+	try {
+		\Drupal::moduleHandler()->alter($type, $data, $context1, $context2);
+		// Drupal 7 applied theme alters only once a theme was set; Drupal 11 would pick one here,
+		// which loads the user, runs entity load hooks and can reach this function again
+		HookDepthGuard::mark('module-alters');
+		if (
+			\Drupal::theme()->hasActiveTheme() ||
+			!empty($GLOBALS['conf']['anachron_diag_theme_alter'])
+		) {
+			\Drupal::theme()->alter($type, $data, $context1, $context2);
+		}
+	} finally {
+		HookDepthGuard::leave();
+	}
 }
 
 function module_exists(string $module): bool
@@ -45,6 +73,7 @@ function module_hook(string $module, string $hook): bool
  */
 function module_implements(string $hook, bool $sort = false, bool $reset = false): array
 {
+	PhaseTrace::call('module_implements ' . $hook . ($reset ? ' reset' : ''));
 	if (!\Drupal::hasContainer() && BuildModules::names() !== null) {
 		$implementations = BuildModules::implementations($hook);
 		if ($sort) {
@@ -77,12 +106,18 @@ function module_implements(string $hook, bool $sort = false, bool $reset = false
 
 function module_invoke(string $module, string $hook): mixed
 {
+	PhaseTrace::call("module_invoke $module $hook");
 	$args = func_get_args();
 	unset($args[0], $args[1]);
 	if (!\Drupal::hasContainer() && BuildModules::names() !== null) {
 		return BuildModules::invoke($module, $hook, $args);
 	}
-	return \Drupal::moduleHandler()->invoke($module, $hook, $args);
+	HookDepthGuard::enter("invoke $module $hook");
+	try {
+		return \Drupal::moduleHandler()->invoke($module, $hook, $args);
+	} finally {
+		HookDepthGuard::leave();
+	}
 }
 
 /**
@@ -90,6 +125,7 @@ function module_invoke(string $module, string $hook): mixed
  */
 function module_invoke_all(string $hook): array
 {
+	PhaseTrace::call('module_invoke_all ' . $hook);
 	$args = func_get_args();
 	unset($args[0]);
 	if (!\Drupal::hasContainer() && BuildModules::names() !== null) {
@@ -104,7 +140,14 @@ function module_invoke_all(string $hook): array
 		}
 		return $return;
 	}
-	return \Drupal::moduleHandler()->invokeAll($hook, $args);
+	HookDepthGuard::enter('invoke_all ' . $hook);
+	try {
+		$result = \Drupal::moduleHandler()->invokeAll($hook, $args);
+	} finally {
+		HookDepthGuard::leave();
+	}
+	PhaseTrace::call('done invoke_all ' . $hook);
+	return $result;
 }
 
 /**

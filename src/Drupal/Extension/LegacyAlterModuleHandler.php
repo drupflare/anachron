@@ -332,6 +332,7 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	 */
 	public function invokeAllWith(string $hook, callable $callback): void
 	{
+		HookDepthGuard::mark('theme-init-and-user-load');
 		if (str_ends_with($hook, '_access')) {
 			foreach (
 				$this->getHookImplementationList($hook)->iterateByModule()
