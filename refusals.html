@@ -713,7 +713,7 @@
 <tr>
 <td>actions</td>
 <td>actions_list</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Returned action records with a callback function name.</td>
 <td>Returns the plugin id as the callback. The configurable flag comes from the plugin class.</td>
 <td>Drupal 11 actions are plugins with no callback function, so the plugin id is the only stable key.</td>
@@ -729,7 +729,7 @@
 <tr>
 <td>ajax</td>
 <td>ajax_get_form commands</td>
-<td>d7-tail-core-a.php ajax_get_form</td>
+<td>src/Drupal/functions/d7/ ajax_get_form</td>
 <td>Sent an update_build_id command when the form cache replaced the build ID.</td>
 <td>Returns an empty commands array.</td>
 <td>The Drupal 11 form cache does not replace the build ID when it reads a form, so the command is never needed.</td>
@@ -737,7 +737,7 @@
 <tr>
 <td>ajax</td>
 <td>ajax_render</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Compared the CSS and JavaScript on the page with the files the client already had, and sent only the new ones.</td>
 <td>Sends the drupal_add_js settings as a settings command and runs drupal_alter(&#39;ajax_render&#39;). The file comparison is not made.</td>
 <td>The page state that the comparison read is not kept per request in Drupal 11, so clients receive files they already have.</td>
@@ -833,7 +833,7 @@
 <tr>
 <td>breadcrumb</td>
 <td>drupal_get_breadcrumb</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Built the trail from the active menu tree when no trail was set.</td>
 <td>Returns the stored trail. Without one, it converts the links from the breadcrumb service to strings with Link::toString().</td>
 <td>The Drupal 11 breadcrumb service does not use the D7 menu tree, and its link markup can differ from D7 output.</td>
@@ -1164,7 +1164,7 @@
 <td>docs/claims.md:76</td>
 <td>defined by install.php and update.php, not by a normal page request</td>
 <td>undefined on page requests</td>
-<td>A normal page request never defined it under D7. src/Drupal/functions/d7-core.php:591 checks defined() before it reads the constant.</td>
+<td>A normal page request never defined it under D7. src/Drupal/functions/d7/includes/bootstrap.php:92 checks defined() before it reads the constant.</td>
 </tr>
 <tr>
 <td>constants</td>
@@ -1193,7 +1193,7 @@
 <tr>
 <td>date</td>
 <td>system_get_date_formats</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Returned every format stored for each date type, with its dfid.</td>
 <td>Returns one format per core date format entity. The dfid values are numbered in each call.</td>
 <td>Drupal 11 date formats are config entities with one pattern each, and the D7 dfid is not stored.</td>
@@ -1201,7 +1201,7 @@
 <tr>
 <td>date</td>
 <td>system_get_date_types</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Read the date types from the database, including custom types.</td>
 <td>Returns the three core types with fixed titles and locked set to 1. Custom D7 date types are not returned.</td>
 <td>Custom date types have no Drupal 11 entity in this port.</td>
@@ -1337,7 +1337,7 @@
 <tr>
 <td>feeds</td>
 <td>drupal_add_feed</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Added the feed link and a feed icon image.</td>
 <td>Adds the feed link and an anchor with class feed-icon. The icon image is not added.</td>
 <td>The icon image file is not part of Drupal 11 core, so the port emits the anchor without it.</td>
@@ -1697,7 +1697,7 @@
 <tr>
 <td>forms</td>
 <td>confirm_form</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Built the cancel link with #href and #options.</td>
 <td>Builds the same keys and also sets #url, which the Drupal 11 link element reads, so the cancel link renders with its target.</td>
 <td>The port keeps the D7 array shape that D7 callers expect and adds the Drupal 11 key beside it.</td>
@@ -1705,7 +1705,7 @@
 <tr>
 <td>forms</td>
 <td>drupal_process_form batches</td>
-<td>d7-tail-core-a.php drupal_process_form</td>
+<td>src/Drupal/functions/d7/ drupal_process_form</td>
 <td>Ran batches that submit handlers set, through batch_process(), before the redirect.</td>
 <td>Batches set by a submit handler are not run. The form result returns to the caller.</td>
 <td>This port does not start a Drupal 11 batch from a programmatic call. A caller that needs the batch to finish has to run it itself.</td>
@@ -1713,7 +1713,7 @@
 <tr>
 <td>forms</td>
 <td>drupal_process_form redirect options</td>
-<td>d7-tail-core-a.php drupal_process_form</td>
+<td>src/Drupal/functions/d7/ drupal_process_form</td>
 <td>Passed a redirect set by a submit handler to drupal_goto() with its options array.</td>
 <td>The redirect path comes back with its query and fragment. Other options are not carried over, and drupal_redirect_form() redirects to the path.</td>
 <td>Drupal 11 stores a redirect as a Url object, and the D7 options array has no field on that object. The path and the query string are kept.</td>
@@ -1721,7 +1721,7 @@
 <tr>
 <td>forms</td>
 <td>form_builder</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Rebuilt a form from its form ID and updated the form state.</td>
 <td>Calls drupal_build_form() with the form state and writes the result back. An existing form array is not processed again.</td>
 <td>The Drupal 11 form builder works from the form ID. Reprocessing an array the caller already built has no equivalent in this port.</td>
@@ -1729,7 +1729,7 @@
 <tr>
 <td>headers</td>
 <td>drupal_add_http_header</td>
-<td>functions/d7-core.php; Http/LegacyResponseHeaders.php</td>
+<td>src/Drupal/functions/d7/; src/Drupal/Http/LegacyResponseHeaders.php</td>
 <td>Sent the header at once with header() while headers were still unsent.</td>
 <td>Stores the header for the request. The kernel response applies it, and drupal_exit() sends the stored headers before it ends the request.</td>
 <td>No Drupal 11 response exists while module code runs, so the header is applied when the response is built. Code that prints output and never reaches the response loses the header unless drupal_exit() runs.</td>
@@ -1737,7 +1737,7 @@
 <tr>
 <td>headers</td>
 <td>drupal_send_headers</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Sent each default header now, skipping headers already sent.</td>
 <td>Stores each default header that is not already stored, and applies it as drupal_add_http_header() does.</td>
 <td>Same delivery model as drupal_add_http_header. The second argument is unused because nothing is sent at call time.</td>
@@ -1817,7 +1817,7 @@
 <tr>
 <td>http</td>
 <td>drupal_http_request</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Opened a socket with the given options and returned the socket errno on connection failure.</td>
 <td>Sends the request with the Guzzle http_client service. The context option is not applied, and a connection failure returns code -1 with the Guzzle message.</td>
 <td>Guzzle does not expose the stream context that D7 passed to fopen. Callers keep the same result object; only the failure code differs.</td>
@@ -1825,7 +1825,7 @@
 <tr>
 <td>i18n</td>
 <td>st</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Translated install-time strings from the install profile .po files.</td>
 <td>Calls t(). The install-profile .po lookup is not applied.</td>
 <td>Drupal 11 translates through its locale and string translation services. The install-time file lookup has no equivalent here.</td>
@@ -2049,7 +2049,7 @@
 <tr>
 <td>listing</td>
 <td>drupal_system_listing</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Scanned any directory and matched file names with the mask.</td>
 <td>For modules and themes the result comes from the extension list, and the mask is matched against NAME.info. Other directories use file_scan_directory().</td>
 <td>The extension list covers only the module and theme directories. A mask written for a full path does not match here.</td>
@@ -2233,7 +2233,7 @@
 <tr>
 <td>modules</td>
 <td>drupal_load</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Included the module, theme or theme engine file.</td>
 <td>Includes module and theme files. A theme_engine request returns false.</td>
 <td>Drupal 11 has no theme engine files, so there is nothing to include.</td>
@@ -2241,7 +2241,7 @@
 <tr>
 <td>modules</td>
 <td>drupal_uninstall_modules</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Dropped unknown or already uninstalled modules from the list before it ran the uninstall.</td>
 <td>Passes the whole list to ModuleInstaller::uninstall().</td>
 <td>ModuleInstaller handles unknown modules itself, so the filter is not repeated in this port.</td>
@@ -2377,7 +2377,7 @@
 <tr>
 <td>paths</td>
 <td>drupal_valid_path</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Matched paths with % placeholders against the menu router rows.</td>
 <td>Matches each % as one segment against the route provider paths. Other paths go to the path validator.</td>
 <td>The D7 router rows have no Drupal 11 equivalent. Route parameter names and D7 wildcard rules can differ, so a placeholder can match a different set of paths.</td>
@@ -2409,7 +2409,7 @@
 <tr>
 <td>profile</td>
 <td>profile_category_access visibility</td>
-<td>d7-tail-core-a.php profile_category_access</td>
+<td>src/Drupal/functions/d7/ profile_category_access</td>
 <td>Hid a category when every field in it had the hidden visibility.</td>
 <td>A category is visible when its field group exists. The hidden visibility has no effect.</td>
 <td>Drupal 11 field groups have no per-field visibility setting, so the hidden check has nothing to read. The access check still denies unless the current user may edit the account.</td>
@@ -2417,7 +2417,7 @@
 <tr>
 <td>profile</td>
 <td>profile_user_categories categories</td>
-<td>d7-tail-core-a.php profile_user_categories</td>
+<td>src/Drupal/functions/d7/ profile_user_categories</td>
 <td>Returned one menu tab per distinct profile category stored on the profile fields.</td>
 <td>Returns one tab per field group on the default user form display. A site without field groups returns an empty list.</td>
 <td>Drupal 11 has no profile categories. Field groups are the nearest grouping of user fields, and core keeps them only in the field group module&#39;s configuration.</td>
@@ -2425,7 +2425,7 @@
 <tr>
 <td>profile</td>
 <td>profile_user_load dynamic properties</td>
-<td>d7-tail-core-a.php profile_user_load</td>
+<td>src/Drupal/functions/d7/ profile_user_load</td>
 <td>Set the profile values as properties on the user object.</td>
 <td>On PHP 8.2 and later, writing a property that the User entity does not declare raises a deprecation notice.</td>
 <td>Drupal entity classes do not declare the AllowDynamicProperties attribute. The port writes the properties because D7 callers read them as properties. The notice goes away only if the entity class allows dynamic properties.</td>
@@ -2433,7 +2433,7 @@
 <tr>
 <td>profile</td>
 <td>profile_user_load fields</td>
-<td>d7-tail-core-a.php profile_user_load</td>
+<td>src/Drupal/functions/d7/ profile_user_load</td>
 <td>Read values from the profile_field and profile_value tables for the profile fields it knew.</td>
 <td>Every configurable field on the user entity is treated as a profile field. A single-value field sets its first value, and a multi-value field sets the list of values.</td>
 <td>Drupal 11 has no profile_field table, so the port cannot know which fields D7 would have listed. Treating all configurable user fields as profile fields is the widest reading of the D7 data.</td>
@@ -2441,7 +2441,7 @@
 <tr>
 <td>registry</td>
 <td>registry_rebuild</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Rebuilt the class file registry.</td>
 <td>Resets the theme registry, the plugin definition caches and the router.</td>
 <td>Drupal 11 autoloads classes without a registry file. The reset makes the same definitions visible again.</td>
@@ -2449,7 +2449,7 @@
 <tr>
 <td>registry</td>
 <td>theme_get_registry</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Returned the complete registry or the partial one, selected by $complete.</td>
 <td>Returns the whole registry. The $complete argument is ignored.</td>
 <td>Drupal 11 keeps one registry, so there is no partial form to return.</td>
@@ -2657,7 +2657,7 @@
 <tr>
 <td>sessions</td>
 <td>drupal_save_session</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Set a flag that stopped drupal_session_commit() from writing the session.</td>
 <td>The flag is kept and drupal_session_commit() honours it. Drupal 11 still saves the session when the request ends, so setting the flag to false does not prevent that save.</td>
 <td>The save at request termination belongs to the Drupal 11 session manager. Removing it needs a subscriber that is not part of this port.</td>
@@ -2809,7 +2809,7 @@
 <tr>
 <td>theme</td>
 <td>theme_disable</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Compared array_search() with FALSE inside the assignment, so the position was a boolean and key 1 was unset.</td>
 <td>Reproduces the same expression. When the default theme is in the list, key 1 is removed and the list passed to uninstall can still contain the default theme.</td>
 <td>This matches includes/theme.inc:1629-1636 of the D7 source. The Drupal 11 theme installer decides whether the default theme can be uninstalled.</td>
@@ -2817,7 +2817,7 @@
 <tr>
 <td>theme</td>
 <td>theme_update_report</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Rendered the update report with status icons and project grouping.</td>
 <td>Renders a plain table of title, installed version, latest version and status.</td>
 <td>The status icons and grouping come from D7 update markup that Drupal 11 does not produce.</td>
@@ -2945,7 +2945,7 @@
 <tr>
 <td>users</td>
 <td>drupal_anonymous_user</td>
-<td>functions/d7-core.php</td>
+<td>src/Drupal/functions/d7/</td>
 <td>Returned a stdClass with uid 0, hostname and cache properties.</td>
 <td>Returns the Drupal 11 anonymous user entity with uid 0. The hostname and cache properties are not set.</td>
 <td>The Drupal 11 user entity replaces the D7 object. Code that writes the hostname property writes to a property the entity does not define.</td>
