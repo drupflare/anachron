@@ -45,6 +45,35 @@ final class PhaseTraceTest extends TestCase
 		);
 	}
 
+	public function testACallWritesOnlyInsideAnOpenWindow(): void
+	{
+		$lines = [];
+		PhaseTrace::enable(static function (string $line) use (&$lines): void {
+			$lines[] = $line;
+		});
+
+		PhaseTrace::call('module_implements menu');
+		PhaseTrace::window(true);
+		PhaseTrace::call('module_implements ctools_plugin_api');
+		PhaseTrace::window(false);
+		PhaseTrace::call('module_implements form_alter');
+
+		self::assertSame(['module_implements ctools_plugin_api'], $lines);
+	}
+
+	public function testANoteWritesWheneverTracingIsOn(): void
+	{
+		$lines = [];
+		PhaseTrace::note('ignored while off');
+		PhaseTrace::enable(static function (string $line) use (&$lines): void {
+			$lines[] = $line;
+		});
+
+		PhaseTrace::note('persisted: hit');
+
+		self::assertSame(['persisted: hit'], $lines);
+	}
+
 	public function testAQuickSmallPhaseWritesNothing(): void
 	{
 		$lines = [];
@@ -91,11 +120,11 @@ final class PhaseTraceTest extends TestCase
 			$lines[] = $line;
 		});
 
-		for ($i = 0; $i < 500; $i++) {
+		for ($i = 0; $i < 700; $i++) {
 			PhaseTrace::around('p', static fn(): int => 1, true);
 		}
 
-		self::assertCount(401, $lines);
+		self::assertCount(1201, $lines);
 		self::assertSame('trace line limit reached', end($lines));
 	}
 }

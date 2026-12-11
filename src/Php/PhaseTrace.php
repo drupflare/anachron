@@ -14,7 +14,12 @@ namespace Drupflare\Anachron\Php;
  */
 final class PhaseTrace
 {
-	private const MAX_LINES = 400;
+	private const MAX_LINES = 1200;
+
+	/**
+	 * Whether {@see self::call()} writes.
+	 */
+	private static bool $window = false;
 
 	/**
 	 * Where a line goes, or null while tracing is off.
@@ -44,6 +49,7 @@ final class PhaseTrace
 	public static function disable(): void
 	{
 		self::$sink = null;
+		self::$window = false;
 	}
 
 	/**
@@ -97,6 +103,34 @@ final class PhaseTrace
 				);
 			}
 		}
+	}
+
+	/**
+	 * Opens or closes the window in which {@see self::call()} writes.
+	 */
+	public static function window(bool $open): void
+	{
+		self::$window = $open;
+	}
+
+	/**
+	 * Writes one line now, but only inside an open window.
+	 *
+	 * Shims call this on every use; a request that dies inside a phase then names the last calls.
+	 */
+	public static function call(string $line): void
+	{
+		if (self::$window) {
+			self::emit($line);
+		}
+	}
+
+	/**
+	 * Writes one line now, when tracing is on.
+	 */
+	public static function note(string $line): void
+	{
+		self::emit($line);
 	}
 
 	/**
