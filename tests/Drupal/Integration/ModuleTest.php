@@ -60,4 +60,34 @@ final class ModuleTest extends IntegrationTestCase
 			array_keys($moduleHandler->getModuleList()),
 		);
 	}
+
+	public function testModuleDisableUninstallsAnInstalledModuleWithoutItsDependents(): void
+	{
+		$this->enableModules(['user', 'file', 'filter', 'editor']);
+		$this->installSchema('user', ['users_data']);
+
+		self::assertTrue(module_disable(['editor'], false));
+		self::assertFalse(module_exists('editor'));
+		self::assertTrue(module_exists('filter'));
+	}
+
+	public function testModuleDisableRefusesAModuleWithAKeptDependent(): void
+	{
+		$this->enableModules(['user', 'file', 'filter', 'editor']);
+		$this->installSchema('user', ['users_data']);
+
+		self::assertFalse(module_disable(['filter'], false));
+		self::assertTrue(module_exists('filter'));
+		self::assertTrue(module_exists('editor'));
+	}
+
+	public function testModuleDisableAlsoUninstallsDependentsByDefault(): void
+	{
+		$this->enableModules(['user', 'file', 'filter', 'editor']);
+		$this->installSchema('user', ['users_data']);
+
+		self::assertTrue(module_disable(['filter']));
+		self::assertFalse(module_exists('filter'));
+		self::assertFalse(module_exists('editor'));
+	}
 }

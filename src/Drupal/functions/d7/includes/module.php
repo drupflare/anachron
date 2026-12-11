@@ -72,7 +72,8 @@ if (!function_exists('module_disable')) {
 	 *   Whether to disable the modules that need them.
 	 *
 	 * @return bool
-	 *   False when a module cannot be uninstalled, otherwise true.
+	 *   False when a module cannot be uninstalled, or when an enabled module needs one and
+	 *   $disable_dependents is false. Otherwise true.
 	 */
 	function module_disable($module_list, $disable_dependents = true)
 	{
@@ -84,6 +85,18 @@ if (!function_exists('module_disable')) {
 		);
 		if (!$modules) {
 			return true;
+		}
+		if (!$disable_dependents) {
+			$extensions = \Drupal::service('extension.list.module');
+			$handler = \Drupal::moduleHandler();
+			foreach ($modules as $module) {
+				$dependents = array_keys($extensions->get($module)->required_by ?? []);
+				foreach (array_diff($dependents, $modules) as $dependent) {
+					if ($handler->moduleExists($dependent)) {
+						return false;
+					}
+				}
+			}
 		}
 		try {
 			\Drupal::service('module_installer')->uninstall($modules, (bool) $disable_dependents);
