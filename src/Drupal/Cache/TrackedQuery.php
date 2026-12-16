@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Drupal\Cache;
 
 use Drupal\Core\Database\Query\SelectInterface;
 use Drupflare\Anachron\Drupal\Database\CountedStatement;
+use Drupflare\Anachron\Drupal\Database\MirroredTables;
 use Drupflare\Anachron\Drupal\Path\UrlAlias;
 
 /**
@@ -50,6 +51,9 @@ final class TrackedQuery
 			$at = $method === 'addJoin' ? 1 : 0;
 			if (($arguments[$at] ?? null) === UrlAlias::TABLE) {
 				$arguments[$at] = UrlAlias::select(\Drupal::database());
+			}
+			if (is_string($arguments[$at] ?? null) && MirroredTables::handles($arguments[$at])) {
+				MirroredTables::sync(\Drupal::database());
 			}
 		}
 		if ($method === 'condition' && is_array($arguments[1] ?? null)) {
