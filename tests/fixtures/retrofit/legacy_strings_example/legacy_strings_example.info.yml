@@ -1,0 +1,5 @@
+name: Legacy strings example
+description: Returns t() data from an info hook and an alter.
+package: Example modules
+type: module
+core_version_requirement: ^10

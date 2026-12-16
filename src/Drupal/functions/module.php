@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Drupal\Core\Extension\ModuleExtensionList;
 use Drupflare\Anachron\Drupal\Extension\BuildModules;
 use Drupflare\Anachron\Drupal\Extension\HookDepthGuard;
+use Drupflare\Anachron\Drupal\Extension\LegacyStrings;
 use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
 use Drupflare\Anachron\Php\PhaseTrace;
 
@@ -42,6 +43,9 @@ function drupal_alter(
 			!empty($GLOBALS['conf']['anachron_diag_theme_alter'])
 		) {
 			\Drupal::theme()->alter($type, $data, $context1, $context2);
+		}
+		if (is_array($data) && array_filter((array) $type, LegacyStrings::applies(...)) !== []) {
+			$data = LegacyStrings::plain($data);
 		}
 	} finally {
 		HookDepthGuard::leave();
@@ -149,7 +153,7 @@ function module_invoke_all(string $hook): array
 		HookDepthGuard::leave();
 	}
 	PhaseTrace::call('done invoke_all ' . $hook);
-	return $result;
+	return LegacyStrings::applies($hook) ? LegacyStrings::plain($result) : $result;
 }
 
 /**

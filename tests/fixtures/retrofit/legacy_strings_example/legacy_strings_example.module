@@ -1,0 +1,18 @@
+<?php
+
+function legacy_strings_example_demo_info() {
+  return array(
+    'user' => array(
+      'label' => t('User'),
+      'nested' => array('help' => t('The account')),
+    ),
+  );
+}
+
+function legacy_strings_example_demo_info_alter(&$info) {
+  $info['user']['altered'] = t('Altered label');
+}
+
+function legacy_strings_example_demo_data() {
+  return array('label' => t('Plain data'));
+}
