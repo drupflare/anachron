@@ -10,6 +10,7 @@ declare(strict_types=1);
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Form\FormStateInterface;
+use Drupflare\Anachron\Drupal\Form\ArrayAccessFormState;
 use Drupflare\Anachron\Drupal\Form\DrupalGetForm;
 
 if (!function_exists('form_state_defaults')) {
@@ -63,6 +64,99 @@ if (!function_exists('form_builder')) {
 	function form_builder($form_id, &$form, &$form_state)
 	{
 		$form = drupal_build_form($form_id, $form_state);
+		return $form;
+	}
+}
+
+if (!function_exists('form_execute_handlers')) {
+	/**
+	 * Runs the validate or submit handlers of a form, as Drupal 7's form_execute_handlers() did.
+	 *
+	 * Handlers that the triggering button sets replace the form-level handlers, as they did in
+	 * Drupal 7. Drupal 7 queued submit handlers into a pending batch; this port runs them in place
+	 * because the batch API is not ported.
+	 *
+	 * @param string $type
+	 *   The handler type, 'validate' or 'submit'.
+	 * @param array $form
+	 *   The form.
+	 * @param array $form_state
+	 *   The form state, passed by reference as in Drupal 7.
+	 *
+	 * @return bool
+	 *   True when at least one handler ran.
+	 */
+	function form_execute_handlers($type, &$form, &$form_state)
+	{
+		$return = false;
+		if (isset($form_state[$type . '_handlers'])) {
+			$handlers = $form_state[$type . '_handlers'];
+		} elseif (isset($form['#' . $type])) {
+			$handlers = $form['#' . $type];
+		} else {
+			$handlers = [];
+		}
+		foreach ($handlers as $function) {
+			$function($form, $form_state);
+			$return = true;
+		}
+		return $return;
+	}
+}
+
+if (!function_exists('form_clear_error')) {
+	/**
+	 * Clears every error that form_set_error() recorded, as Drupal 7's form_clear_error() did.
+	 */
+	function form_clear_error()
+	{
+		drupal_static_reset('form_set_error');
+	}
+}
+
+if (!function_exists('form_get_cache')) {
+	/**
+	 * Fetches a cached form and its state, as Drupal 7's form_get_cache() did.
+	 *
+	 * The form and state are read from the expirable key value store that Drupal 11's form cache
+	 * uses, and the token check matches Drupal 7. The cached state replaces the given state rather
+	 * than merging into it, and the files the cached build info names are not loaded. Drupal 7
+	 * gave an immutable cached form a new build ID; this does not.
+	 *
+	 * @param string $form_build_id
+	 *   The form build ID.
+	 * @param array $form_state
+	 *   The form state. It is replaced by a form state object.
+	 *
+	 * @param-out FormStateInterface|array $form_state
+	 *
+	 * @return array|null
+	 *   The cached form, or null when none is cached or its token does not validate.
+	 */
+	function form_get_cache($form_build_id, &$form_state)
+	{
+		$store = \Drupal::service('keyvalue.expirable');
+		$form = $store->get('form')->get($form_build_id);
+		if (!$form) {
+			return null;
+		}
+		$valid = isset($form['#cache_token'])
+			? drupal_valid_token($form['#cache_token'])
+			: \Drupal::currentUser()->isAnonymous();
+		if (!$valid) {
+			return null;
+		}
+		$state =
+			$form_state instanceof FormStateInterface ? $form_state : new ArrayAccessFormState();
+		if (!($form_state instanceof FormStateInterface)) {
+			foreach ((array) $form_state as $offset => $value) {
+				$state[$offset] = $value;
+			}
+		}
+		if ($stored = $store->get('form_state')->get($form_build_id)) {
+			$state->setFormState($stored);
+		}
+		$form_state = $state;
 		return $form;
 	}
 }

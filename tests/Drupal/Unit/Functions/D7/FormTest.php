@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Tests\Drupal\Unit\Functions\D7;
 
 use Drupal;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\State\StateInterface;
 use Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders;
 use Drupflare\Anachron\Drupal\Render\LegacyPageState;
@@ -258,6 +260,115 @@ final class FormTest extends TestCase
 		_form_set_class($element, ['form-text']);
 
 		$this->assertSame(['form-text', 'required', 'error'], $element['#attributes']['class']);
+	}
+
+	public function testFormExecuteHandlersRunsTheFormLevelHandlersInOrder(): void
+	{
+		$log = [];
+		$form = [
+			'#submit' => [
+				static function () use (&$log): void {
+					$log[] = 'first';
+				},
+				static function () use (&$log): void {
+					$log[] = 'second';
+				},
+			],
+		];
+		$form_state = [];
+
+		self::assertTrue(form_execute_handlers('submit', $form, $form_state));
+		self::assertSame(['first', 'second'], $log);
+	}
+
+	public function testFormExecuteHandlersUsesTheButtonHandlersInPlaceOfTheFormLevelOnes(): void
+	{
+		$log = [];
+		$form = [
+			'#validate' => [
+				static function () use (&$log): void {
+					$log[] = 'form';
+				},
+			],
+		];
+		$form_state = [
+			'validate_handlers' => [
+				static function () use (&$log): void {
+					$log[] = 'button';
+				},
+			],
+		];
+
+		self::assertTrue(form_execute_handlers('validate', $form, $form_state));
+		self::assertSame(['button'], $log);
+	}
+
+	public function testFormClearErrorRemovesTheErrorsSetBefore(): void
+	{
+		form_clear_error();
+		form_set_error('tail_c_name', 'Name is required.');
+		self::assertNotEmpty(form_get_errors());
+
+		form_clear_error();
+
+		self::assertNull(form_get_errors());
+	}
+
+	public function testFormGetCacheReturnsTheCachedFormForAnAnonymousUser(): void
+	{
+		$this->container([
+			'keyvalue.expirable' => $this->keyValueStore([
+				'form' => ['build-1' => ['#title' => 'Cached']],
+			]),
+			'current_user' => $this->currentUser(true),
+		]);
+		$form_state = [];
+
+		self::assertSame(['#title' => 'Cached'], form_get_cache('build-1', $form_state));
+		self::assertInstanceOf(FormStateInterface::class, $form_state);
+	}
+
+	public function testFormGetCacheReturnsNullForAnAuthenticatedUserWithoutAToken(): void
+	{
+		$this->container([
+			'keyvalue.expirable' => $this->keyValueStore([
+				'form' => ['build-1' => ['#title' => 'Cached']],
+			]),
+			'current_user' => $this->currentUser(false),
+		]);
+		$form_state = [];
+
+		self::assertNull(form_get_cache('build-1', $form_state));
+	}
+
+	/**
+	 * @param array<string, array<string, mixed>> $collections
+	 */
+	private function keyValueStore(array $collections): object
+	{
+		return new class ($collections) {
+			public function __construct(private array $collections) {}
+
+			public function get(string $collection): object
+			{
+				$items = $this->collections[$collection] ?? [];
+				return new class ($items) {
+					public function __construct(private array $items) {}
+
+					public function get(string $key): mixed
+					{
+						return $this->items[$key] ?? null;
+					}
+				};
+			}
+		};
+	}
+
+	private function currentUser(bool $anonymous): AccountProxyInterface
+	{
+		$user = $this->createMock(AccountProxyInterface::class);
+		$user->method('isAnonymous')->willReturn($anonymous);
+		return $user;
 	}
 
 	public function testFormProcessRadiosExpandsEachOption(): void

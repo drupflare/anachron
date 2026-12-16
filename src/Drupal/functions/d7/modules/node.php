@@ -442,6 +442,41 @@ if (!function_exists('node_form_submit')) {
 	}
 }
 
+if (!function_exists('node_form_submit_build_node')) {
+	/**
+	 * Builds the node from a node form, as Drupal 7's node_form_submit_build_node() did.
+	 *
+	 * The form-level submit handlers run first, then the values are copied onto the node with
+	 * entity_form_submit_build_entity(). Drupal 7 also ran node_submit() on the node, which sets the
+	 * author from a user name and the created time from a date. That function is not ported, so
+	 * those two values are not set here.
+	 *
+	 * Drupal 7 cleared the button's submit handlers before it ran the form-level ones. The port's
+	 * form state cannot unset them, so the form-level handlers run directly.
+	 *
+	 * @param array $form
+	 *   The form.
+	 * @param array $form_state
+	 *   The form state, with the node under 'node'.
+	 *
+	 * @return object
+	 *   The node.
+	 */
+	function node_form_submit_build_node($form, &$form_state)
+	{
+		foreach ($form['#submit'] ?? [] as $function) {
+			$function($form, $form_state);
+		}
+		$node = $form_state['node'];
+		entity_form_submit_build_entity('node', $node, $form, $form_state);
+		foreach (module_implements('node_submit') as $module) {
+			$function = $module . '_node_submit';
+			$function($node, $form, $form_state);
+		}
+		return $node;
+	}
+}
+
 if (!function_exists('node_revision_delete')) {
 	/**
 	 * Deletes a node revision that is not the current one, as Drupal 7's node_revision_delete() did.

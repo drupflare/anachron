@@ -10,6 +10,7 @@ declare(strict_types=1);
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\user\UserInterface;
+use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\Entity\Role;
 
@@ -32,6 +33,34 @@ if (!function_exists('user_load_multiple')) {
 	function user_load_multiple(array $uids = [], array $conditions = [], bool $reset = false)
 	{
 		return entity_load('user', $uids, $conditions, $reset);
+	}
+}
+
+if (!function_exists('user_login_submit')) {
+	/**
+	 * Logs in the account named by the form state's uid, as Drupal 7's user_login_submit() did.
+	 *
+	 * Drupal 11's user_login_finalize() takes the account and no form state, so the submitted
+	 * values do not reach hook_user_login() as they did in Drupal 7.
+	 *
+	 * @param array $form
+	 *   The form.
+	 * @param array $form_state
+	 *   The form state. Its uid names the account, and its redirect is set to the account's page.
+	 */
+	function user_login_submit($form, &$form_state)
+	{
+		$account = user_load($form_state['uid']);
+		if (!$account) {
+			CompatibilityRecord::note(
+				'user_login_submit()',
+				CompatibilityRecord::REFUSED,
+				'no account for the uid in the form state; nobody was logged in',
+			);
+			return;
+		}
+		$form_state['redirect'] = 'user/' . $account->id();
+		user_login_finalize($account);
 	}
 }
 

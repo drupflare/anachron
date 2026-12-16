@@ -204,6 +204,31 @@ final class NodeModuleTest extends TestCase
 		);
 	}
 
+	public function testNodeFormSubmitBuildNodeRunsTheFormHandlersAndReturnsTheNode(): void
+	{
+		$this->useServices(['module_handler' => $this->moduleHandler()]);
+		$log = [];
+		$node = (object) [];
+		$form = [
+			'#submit' => [
+				static function () use (&$log): void {
+					$log[] = 'form';
+				},
+			],
+		];
+		$form_state = [
+			'node' => $node,
+			'submit_handlers' => [
+				static function () use (&$log): void {
+					$log[] = 'button';
+				},
+			],
+		];
+
+		self::assertSame($node, node_form_submit_build_node($form, $form_state));
+		self::assertSame(['form'], $log);
+	}
+
 	public function testNodeFormSubmitWithoutANodeSavesNothing(): void
 	{
 		$form_state = [];

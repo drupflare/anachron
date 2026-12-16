@@ -10,16 +10,25 @@ use Drupal\Core\Entity\EntityTypeRepositoryInterface;
 use Drupal\Core\Entity\EntityViewBuilderInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Password\PasswordInterface;
+use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\filter\Entity\FilterFormat;
 use Drupal\user\PermissionHandlerInterface;
 use Drupal\user\UserInterface;
+use Drupal\user\UserStorageInterface;
 use Drupflare\Anachron\Drupal\Entity\Role;
+use Drupflare\Anachron\Php\CompatibilityRecord;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Drupal\Core\StringTranslation\TranslationInterface;
 
 require_once __DIR__ . '/../../../../../src/Drupal/constants/bootstrap.php';
+// user_login_finalize() is a Drupal 11 function the unit bootstrap does not load.
+require_once __DIR__ . '/../../../../../vendor/drupal/core/modules/user/user.module';
 // The unit bootstrap does not map the filter module's namespace.
 require_once __DIR__ .
 	'/../../../../../vendor/drupal/core/modules/filter/src/FilterFormatInterface.php';
@@ -48,6 +57,70 @@ final class UserModuleTest extends TestCase
 		]);
 
 		self::assertSame([3 => $user], user_load_multiple([3]));
+	}
+
+	public function testUserLoginSubmitLogsTheAccountInAndRedirectsToItsPage(): void
+	{
+		$user = $this->userEntity(3, true);
+		$storage = $this->createMock(UserStorageInterface::class);
+		$storage->method('load')->willReturn($user);
+		$storage->method('loadMultiple')->willReturn([3 => $user]);
+		$storage->expects(self::once())->method('updateLastLoginTimestamp')->with($user);
+		$current = $this->createMock(AccountProxyInterface::class);
+		$current->expects(self::once())->method('setAccount')->with($user);
+		$stored = [];
+		$session = $this->createMock(SessionInterface::class);
+		$session
+			->expects(self::exactly(2))
+			->method('set')
+			->willReturnCallback(static function (string $name, mixed $value) use (&$stored): void {
+				$stored[$name] = $value;
+			});
+		$handler = $this->createMock(ModuleHandlerInterface::class);
+		$handler->method('getModuleList')->willReturn([]);
+		$handler
+			->expects(self::once())
+			->method('invokeAll')
+			->with('user_login', [$user]);
+		$time = $this->createMock(TimeInterface::class);
+		$time->method('getRequestTime')->willReturn(1000);
+		$factory = $this->createMock(LoggerChannelFactoryInterface::class);
+		$factory->method('get')->willReturn($this->createMock(LoggerChannelInterface::class));
+		$this->container([
+			'entity_type.manager' => $this->entityTypeManager(['user' => $storage]),
+			'current_user' => $current,
+			'session' => $session,
+			'module_handler' => $handler,
+			'datetime.time' => $time,
+			'logger.factory' => $factory,
+		]);
+		$form_state = ['uid' => 3];
+
+		user_login_submit([], $form_state);
+
+		self::assertSame('user/3', $form_state['redirect']);
+		self::assertSame(['uid' => 3, 'check_logged_in' => true], $stored);
+	}
+
+	public function testUserLoginSubmitWithAnUnknownUidLogsNobodyIn(): void
+	{
+		$storage = $this->createMock(UserStorageInterface::class);
+		$storage->method('loadMultiple')->willReturn([]);
+		$current = $this->createMock(AccountProxyInterface::class);
+		$current->expects(self::never())->method('setAccount');
+		$this->container([
+			'entity_type.manager' => $this->entityTypeManager(['user' => $storage]),
+			'current_user' => $current,
+		]);
+		$form_state = ['uid' => 99];
+
+		user_login_submit([], $form_state);
+
+		self::assertArrayNotHasKey('redirect', $form_state);
+		self::assertContains(
+			'user_login_submit()',
+			array_column(CompatibilityRecord::all(), 'shim'),
+		);
 	}
 
 	public function testUserRolePermissionsListsGrantedPermissions(): void
