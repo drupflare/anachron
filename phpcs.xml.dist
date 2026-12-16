@@ -16,6 +16,12 @@
 	<exclude-pattern>tests/fixtures/*</exclude-pattern>
 
 	<!--
+		The differential cases are legacy snippets that must run on PHP 5.6 and fail to parse
+		on PHP 8 in places, so they cannot be written to the standard.
+	-->
+	<exclude-pattern>differential/cases/*</exclude-pattern>
+
+	<!--
 		The Drupal layer under src/Drupal is a copy of Retrofit. Its style is Matt Glaman's, and
 		reformatting 600 violations across files that stay close to upstream makes every later
 		diff against it unreadable. Files written for this repository stay checked: src/Php,

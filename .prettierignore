@@ -13,3 +13,5 @@ tests/fixtures/
 ts/generated/
 dist/
 typedoc/
+differential/record.php
+differential/cases/

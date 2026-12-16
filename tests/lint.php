@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $skip = ['vendor', 'node_modules', 'drupal-root', '.git'];
+$cases = $root . '/differential/cases';
 $extensions = ['php', 'module', 'install', 'inc', 'theme', 'profile', 'engine'];
 
 $argFiles = array_slice($argv, 1);
@@ -19,7 +20,7 @@ if ($argFiles !== []) {
 	$files = [];
 	foreach ($argFiles as $arg) {
 		$path = realpath($arg);
-		if ($path === false || !is_file($path)) {
+		if ($path === false || !is_file($path) || str_starts_with($path, $cases . '/')) {
 			continue;
 		}
 		if (in_array(pathinfo($path, PATHINFO_EXTENSION), $extensions, true)) {
@@ -36,8 +37,11 @@ if ($argFiles !== []) {
 	$walk = new RecursiveIteratorIterator(
 		new RecursiveCallbackFilterIterator(
 			new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
-			static function (SplFileInfo $file) use ($skip): bool {
-				return !($file->isDir() && in_array($file->getFilename(), $skip, true));
+			static function (SplFileInfo $file) use ($skip, $cases): bool {
+				return !(
+					$file->isDir() &&
+					(in_array($file->getFilename(), $skip, true) || $file->getPathname() === $cases)
+				);
 			},
 		),
 	);

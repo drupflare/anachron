@@ -152,6 +152,63 @@ jobs:
       - name: Run TypeScript Tests
         run: bun run test:ts
 
+  baseline:
+    name: Native Baseline (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: lint
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['5.6', '7.0', '7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+          coverage: none
+      - name: Record Legacy Code on the Native Interpreter
+        run: php differential/record.php baseline
+      - name: Upload the Baseline
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: baseline-${{ matrix.php }}
+          path: baseline
+          retention-days: 7
+
+  differential:
+    name: Differential (anachron on PHP 8.5 against PHP 5.6 to 7.4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: baseline
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: none
+          coverage: none
+      - name: Download the Baselines
+        uses: actions/download-artifact@v4
+        with:
+          pattern: baseline-*
+          path: baselines
+      - name: Compare anachron with the Native Baselines
+        run: php differential/compare.php baselines
+
   classes:
     name: Class Loading Gate (Drupal ${{ matrix.drupal }})
     runs-on: ubuntu-latest

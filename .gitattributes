@@ -7,6 +7,8 @@
 /.github/** export-ignore
 /.husky export-ignore
 /.husky/** export-ignore
+/differential export-ignore
+/differential/** export-ignore
 /docs export-ignore
 /docs/** export-ignore
 /scripts export-ignore
