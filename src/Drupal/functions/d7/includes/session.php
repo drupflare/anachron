@@ -27,8 +27,8 @@ if (!function_exists('drupal_save_session')) {
 	/**
 	 * Sets or reports whether the session is saved, as Drupal 7's drupal_save_session() did.
 	 *
-	 * The flag is read by drupal_session_commit(). Drupal 11 also saves the session when the request
-	 * ends, and that save is not suppressed.
+	 * The flag is read by drupal_session_commit() and is also set on core's write-safe session
+	 * handler, so the save when the request ends is skipped as well.
 	 *
 	 * @param bool|null $status
 	 *   The new flag, or null to read it.
@@ -41,6 +41,12 @@ if (!function_exists('drupal_save_session')) {
 		static $save_session = true;
 		if ($status !== null) {
 			$save_session = (bool) $status;
+			if (
+				Drupal::hasContainer() &&
+				Drupal::getContainer()->has('session_handler.write_safe')
+			) {
+				Drupal::service('session_handler.write_safe')->setSessionWritable($save_session);
+			}
 		}
 		return $save_session;
 	}

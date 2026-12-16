@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Tests\Drupal\Unit\Functions\D7;
 
 use Drupal;
+use Drupal\Core\Session\WriteSafeSessionHandlerInterface;
 use Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders;
 use Drupflare\Anachron\Drupal\Render\LegacyPageState;
 use PHPUnit\Framework\TestCase;
@@ -89,6 +90,21 @@ final class SessionTest extends TestCase
 		$this->assertTrue(drupal_save_session());
 		drupal_save_session(false);
 		$this->assertFalse(drupal_save_session());
+	}
+
+	public function testDrupalSaveSessionPassesTheFlagToTheWriteSafeHandler(): void
+	{
+		$flags = [];
+		$handler = $this->createMock(WriteSafeSessionHandlerInterface::class);
+		$handler->method('setSessionWritable')->willReturnCallback(function ($flag) use (&$flags) {
+			$flags[] = $flag;
+		});
+		$this->container(['session_handler.write_safe' => $handler]);
+
+		drupal_save_session(false);
+		drupal_save_session(true);
+
+		$this->assertSame([false, true], $flags);
 	}
 
 	public function testDrupalSessionRegenerateDoesNothingWhenSavingIsOff(): void
