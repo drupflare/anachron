@@ -9,6 +9,8 @@
 /.husky/** export-ignore
 /differential export-ignore
 /differential/** export-ignore
+/smoke export-ignore
+/smoke/** export-ignore
 /docs export-ignore
 /docs/** export-ignore
 /scripts export-ignore

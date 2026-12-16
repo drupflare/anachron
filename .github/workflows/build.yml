@@ -214,7 +214,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: lint
-    continue-on-error: ${{ matrix.experimental }}
 
     permissions:
       contents: read
@@ -225,10 +224,8 @@ jobs:
         include:
           - drupal: '11.4.11'
             php: '8.3'
-            experimental: false
           - drupal: '12.0.1'
             php: '8.5'
-            experimental: false
 
     steps:
       - uses: actions/checkout@v7
@@ -252,3 +249,48 @@ jobs:
           tar -xzf /tmp/drupal.tar.gz --strip-components=1 -C drupal-root
       - name: Load Every Class Against Real Drupal
         run: php tests/load-classes.php ./drupal-root
+
+  smoke:
+    name: Site Smoke Test (Drupal ${{ matrix.drupal }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: lint
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - drupal: '11.4.14'
+            php: '8.3'
+            extra: ''
+          - drupal: '12.0.1'
+            php: '8.5'
+            extra: 'drupal/search:1.0.0'
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: json, mbstring, dom, xml, simplexml, xmlwriter, tokenizer, gd, pdo_sqlite, sqlite3, curl, zip
+          tools: composer
+          coverage: none
+      - name: Create the Drupal Site
+        run: |
+          composer create-project "drupal/recommended-project:${{ matrix.drupal }}" site --no-interaction --no-progress
+          cd site
+          php web/core/scripts/dr install minimal --no-interaction
+      - name: Require anachron
+        working-directory: site
+        run: |
+          composer config audit.block-insecure false
+          composer config repositories.anachron --json '{"type":"path","url":"'"$GITHUB_WORKSPACE"'","options":{"symlink":true,"versions":{"drupflare/anachron":"1.0.x-dev"}}}'
+          composer require "drupflare/anachron:@dev" ${{ matrix.extra }} -W --no-interaction --no-progress
+          mkdir -p web/modules/custom
+          cp -R "$GITHUB_WORKSPACE/tests/fixtures/retrofit/include_hooks_example" "$GITHUB_WORKSPACE/tests/fixtures/retrofit/compile_alter_example" "$GITHUB_WORKSPACE/tests/fixtures/retrofit/requirements_example" web/modules/custom/
+      - name: Run the Smoke Checks
+        run: php smoke/drive.php "$PWD/site"
