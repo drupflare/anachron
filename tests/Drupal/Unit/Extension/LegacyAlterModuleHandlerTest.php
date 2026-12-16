@@ -21,6 +21,7 @@ use Drupal\views\ViewExecutable;
 use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
 use Drupflare\Anachron\Drupal\Switches;
 use Drupflare\Anachron\Tests\Drupal\Utils\LoadsViewsTrait;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -533,6 +534,19 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		$list = $this->implementations($handler, 'probe');
 
 		self::assertSame([], $list->listeners);
+	}
+
+	#[RunInSeparateProcess]
+	public function testTheRequirementConstantsAreDefinedBeforeHookRequirementsIsListed(): void
+	{
+		self::assertFalse(defined('REQUIREMENT_ERROR'));
+
+		$this->list('requirements');
+
+		self::assertSame(
+			[-1, 0, 1, 2],
+			[REQUIREMENT_INFO, REQUIREMENT_OK, REQUIREMENT_WARNING, REQUIREMENT_ERROR],
+		);
 	}
 
 	public function testAnImplementsAlterCanRemoveAModuleFromAHooksList(): void

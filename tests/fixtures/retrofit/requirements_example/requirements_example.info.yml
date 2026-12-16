@@ -1,0 +1,5 @@
+name: Requirements example
+description: A Drupal 7 hook_requirements() that returns REQUIREMENT_* severities.
+package: Example modules
+type: module
+core_version_requirement: ^10

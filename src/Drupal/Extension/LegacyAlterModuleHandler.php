@@ -190,6 +190,37 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		$this->addIncludeHooks($hook);
 		$this->dropMethodsNamedLikeHooks($hook);
 		$this->applyImplementsAlters($hook);
+		if ($hook === 'requirements') {
+			$this->defineRequirementConstants();
+		}
+	}
+
+	/**
+	 * Defines the REQUIREMENT_* constants that Drupal 12 dropped, before a hook_requirements() runs.
+	 *
+	 * Drupal 11 declares them in install.inc, so that file is loaded first and a plain define()
+	 * earlier in the request would collide with it. Drupal 7 install files return these values.
+	 */
+	private function defineRequirementConstants(): void
+	{
+		if (defined('REQUIREMENT_ERROR')) {
+			return;
+		}
+		$install = $this->root . '/core/includes/install.inc';
+		if (is_file($install)) {
+			require_once $install;
+		}
+		foreach (
+			[
+				'REQUIREMENT_INFO' => -1,
+				'REQUIREMENT_OK' => 0,
+				'REQUIREMENT_WARNING' => 1,
+				'REQUIREMENT_ERROR' => 2,
+			]
+			as $name => $value
+		) {
+			defined($name) || define($name, $value);
+		}
 	}
 
 	/**

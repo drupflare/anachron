@@ -1,0 +1,11 @@
+<?php
+
+function requirements_example_requirements($phase) {
+  return array(
+    'requirements_example_check' => array(
+      'title' => 'Requirements example',
+      'value' => $phase,
+      'severity' => REQUIREMENT_WARNING,
+    ),
+  );
+}
