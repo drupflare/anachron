@@ -51,7 +51,9 @@ Counts come from shallow clones of release tags. The commit identifies each tree
 | Joomla 6        | 6.2.0        | `d7b2268f` |
 | retrofit-drupal | `main`       | `fe72017c` |
 
-Drupal 12.0.0 final is not released at the time of writing. Every Drupal 12 figure is beta2.
+Drupal 12.0.0 was released on 2026-12-11. The class-loading gate has since run against 12.0.1 and passes 144 classes with 0 failures (`local source`). Every other Drupal 12 figure is still beta2 and has not been rerun.
+
+Drupal 12.0.1 reads procedural hooks from `.module`, `.profile` and `.install` files only (`HookCollectorPass::$proceduralFileExtensions`), where 11.4.11 also reads `.inc` files, and `ModuleHandler` no longer has `hookIncludes` or `hookGroupIncludes` (`local source`, both read from the 12.0.1 tarball). `IncludeHooks` finds the include-file implementations itself so that one scan serves both cores.
 
 ## Method
 

@@ -13,7 +13,7 @@ forms to their Drupal 11 equivalents, and lets a site enable extensions that dec
 
 > [!IMPORTANT]
 > **Requires PHP 8.3 or newer and Drupal 11.3 or newer.** Every class loads against Drupal
-> 11.4.11 and 12.0.0-beta2. The kernel tests run on Drupal 11.4.
+> 11.4.11 and 12.0.1. The kernel tests run on Drupal 11.4.
 
 > [!CAUTION]
 > **Passing the version check says nothing about whether the code works.** A module that enables
@@ -184,7 +184,7 @@ generated core table no longer match PHP.
 
 `php tests/load-classes.php <drupal-root>` loads every class against a Drupal checkout, one process
 per class, because a class that extends something core removed passes a lint run and fatals on
-first use. CI runs it against Drupal 11.4.11 and 12.0.0-beta2.
+first use. CI runs it against Drupal 11.4.11 and 12.0.1.
 
 ---
 
