@@ -7,6 +7,7 @@ namespace Drupflare\Anachron\Drupal\Menu;
 use Drupal\menu_link_content\Entity\MenuLinkContent;
 use Drupflare\Anachron\Drupal\Routing\HookMenuRegistry;
 use Drupflare\Anachron\Php\PhaseTrace;
+use function call_user_func_array;
 
 /**
  * The Drupal 7 menu tables and their algorithms (includes/menu.inc), on Drupal 11.

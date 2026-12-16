@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Drupal\Extension;
 
+use function call_user_func_array;
+
 final class BuildModules
 {
 	/** @var array<string, true>|null */

@@ -15,6 +15,7 @@ use Drupal\Core\TypedData\ComplexDataInterface;
 use Drupal\Core\TypedData\TraversableTypedDataInterface;
 use Drupal\Core\TypedData\TypedDataInterface;
 use Symfony\Component\Validator\ConstraintViolationListInterface;
+use function call_user_func_array;
 
 /**
  * @implements  \ArrayAccess<string, mixed>

@@ -7,6 +7,7 @@ namespace Drupflare\Anachron\Drupal\Access;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
+use function call_user_func_array;
 
 final class CustomControllerAccessCallback
 {

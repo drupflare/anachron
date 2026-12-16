@@ -8,6 +8,7 @@ use Drupal\Core\Form\FormBuilder as CoreFormBuilder;
 use Drupal\Core\Form\FormStateInterface;
 use Drupflare\Anachron\Drupal\Form\ArrayAccessFormState;
 use Drupflare\Anachron\Drupal\Render\LegacyElements;
+use function call_user_func;
 
 class FormBuilder extends CoreFormBuilder
 {
