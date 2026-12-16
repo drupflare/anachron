@@ -1,0 +1,8 @@
+<?php
+
+/**
+ * Drupal 7 implementation kept under its own name, as a non-colliding function is.
+ */
+function link_alias_probe() {
+  return 'probed';
+}

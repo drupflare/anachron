@@ -7,6 +7,7 @@ namespace Drupflare\Anachron\Drupal\Theme;
 use Drupal\Core\Theme\ActiveTheme;
 use Drupal\Core\Theme\Registry as CoreRegistry;
 use Drupal\Core\Utility\ThemeRegistry;
+use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
 
 /**
  * @phpstan-type RegistryData array<string, array{
@@ -42,6 +43,7 @@ final class Registry extends CoreRegistry
 	{
 		parent::processExtension($cache, $name, $type, $theme, $path);
 		$modulePath = $path;
+		$this->useRenamedTemplatePreprocess($cache, $name, $modulePath);
 
 		foreach ($cache as $theme_hook => $info) {
 			if (method_exists(HookPreprocess::class, $theme_hook)) {
@@ -104,6 +106,40 @@ final class Registry extends CoreRegistry
 			'template' => 'theme-function',
 			'path' => '@retrofit',
 		];
+	}
+
+	/**
+	 * Runs a renamed Drupal 7 preprocess function in place of core's function of the same name.
+	 *
+	 * Only the hooks this module declares change. A collision rename gives a delivered module's
+	 * `template_preprocess_HOOK` the `anachron_` prefix, so the lookup must find that name.
+	 *
+	 * @param RegistryData $cache
+	 * @param-out array $cache
+	 */
+	private function useRenamedTemplatePreprocess(
+		array &$cache,
+		string $name,
+		string $modulePath,
+	): void {
+		if (!ModuleAliases::enabled() || !str_starts_with($name, 'anachron_')) {
+			return;
+		}
+		foreach ($cache as $hook => $info) {
+			$renamed = 'anachron_template_preprocess_' . $hook;
+			if (
+				($info['type'] ?? null) !== 'module' ||
+				($info['theme path'] ?? null) !== $modulePath ||
+				!function_exists($renamed)
+			) {
+				continue;
+			}
+			$functions = array_filter(
+				$info['preprocess functions'] ?? [],
+				fn($function) => $function !== 'template_preprocess_' . $hook,
+			);
+			$cache[$hook]['preprocess functions'] = [$renamed, ...array_values($functions)];
+		}
 	}
 
 	/**

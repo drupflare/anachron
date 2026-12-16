@@ -1,0 +1,5 @@
+name: Views-like alias example
+description: Declares a theme hook whose preprocess function carries the rename prefix, the way a renamed Drupal 7 module delivers it.
+package: Example modules
+type: module
+core_version_requirement: ^10

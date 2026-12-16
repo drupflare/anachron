@@ -82,7 +82,8 @@ final class ModuleAliases
 			return null;
 		}
 		$file = (new \ReflectionFunction($function))->getFileName();
-		if ($file === false || !str_starts_with($file, rtrim($directory, '/') . '/')) {
+		$real = realpath($directory);
+		if ($file === false || $real === false || !str_starts_with($file, $real . '/')) {
 			return null;
 		}
 		return $function;

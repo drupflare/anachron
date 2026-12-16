@@ -54,6 +54,11 @@ final class LegacyInfoConverter
 	];
 
 	/**
+	 * Extensions of the files a module keeps at the top of its directory.
+	 */
+	private const ENTRY = ['info', 'module', 'install', 'theme', 'profile'];
+
+	/**
 	 * Keys the conversion handles itself or that Drupal 11 reads with a different meaning.
 	 */
 	private const SET_ASIDE = [
@@ -102,14 +107,21 @@ final class LegacyInfoConverter
 	 * @param string $type
 	 *   One of `module`, `theme` or `profile`.
 	 * @param array<string, string> $aliases
-	 *   Drupal 7 machine names mapped to the names their renamed modules take, as
-	 *   ModuleAliases::TABLE. Empty unless the rename is on.
+	 *   Drupal 7 machine names mapped to the names their renamed modules take. Only the modules
+	 *   that moved belong here, so a dependency on a module that stayed keeps its name.
+	 * @param string $machineName
+	 *   The Drupal 7 machine name of the module. When it is in $aliases, its entry files in
+	 *   `files[]` take the alias too. Empty for no rewrite.
 	 *
 	 * @return array{info: array<string, mixed>, dropped: list<string>}
 	 *   The `.info.yml` content and the keys and dependencies the conversion removed.
 	 */
-	public static function convert(array $info, string $type, array $aliases = []): array
-	{
+	public static function convert(
+		array $info,
+		string $type,
+		array $aliases = [],
+		string $machineName = '',
+	): array {
 		$dropped = [];
 		$out = ['type' => $type];
 		foreach (self::KEPT as $key) {
@@ -142,12 +154,36 @@ final class LegacyInfoConverter
 				$out['dependencies'] = $dependencies;
 			}
 		}
+		if (isset($aliases[$machineName], $out['files']) && is_array($out['files'])) {
+			$out['files'] = array_map(
+				static fn(string $file): string => self::entryFile(
+					$file,
+					$machineName,
+					$aliases[$machineName],
+				),
+				$out['files'],
+			);
+		}
 		foreach (['stylesheets', 'scripts'] as $key) {
 			if (isset($info[$key])) {
 				$dropped[] = $key;
 			}
 		}
 		return ['info' => $out, 'dropped' => $dropped];
+	}
+
+	/**
+	 * Gives the alias to an entry file of a moved module, such as `views_ui.module`.
+	 *
+	 * Any other file keeps its name.
+	 */
+	private static function entryFile(string $file, string $legacy, string $alias): string
+	{
+		$extension = pathinfo($file, PATHINFO_EXTENSION);
+		if ($file !== "$legacy.$extension" || !in_array($extension, self::ENTRY, true)) {
+			return $file;
+		}
+		return "$alias.$extension";
 	}
 
 	/**

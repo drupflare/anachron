@@ -19,6 +19,7 @@ use Drupal\file\IconMimeTypes;
 use Drupal\user\Entity\Role;
 use Drupal\user\RoleInterface;
 use Drupflare\Anachron\Drupal\Extension\IncludeTimePath;
+use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
 use Drupflare\Anachron\Php\PhaseTrace;
 
 if (!function_exists('watchdog_exception')) {
@@ -88,13 +89,16 @@ if (!function_exists('module_load_include')) {
 	function module_load_include($type, $module, $name = null)
 	{
 		PhaseTrace::call("module_load_include $type $module " . ($name ?? ''));
+		$alias = \Drupal::hasContainer() ? ModuleAliases::resolve($module) : $module;
 		if (!isset($name)) {
-			$name = $module;
+			// an entry point file takes the alias, any other file keeps its Drupal 7 name
+			$entry = ['module', 'install', 'theme', 'profile', 'engine'];
+			$name = in_array($type, $entry, true) ? $alias : $module;
 		}
 
 		$root = dirname((string) (new ReflectionClass(DrupalKernel::class))->getFileName(), 5);
 		$path = \Drupal::hasService('extension.list.module')
-			? \Drupal::service('extension.list.module')->getPath($module)
+			? \Drupal::service('extension.list.module')->getPath($alias)
 			: IncludeTimePath::find($module, debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS), $root);
 		if ($path !== null) {
 			$file = "$root/$path/$name.$type";

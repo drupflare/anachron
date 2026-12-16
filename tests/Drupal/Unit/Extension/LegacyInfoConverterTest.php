@@ -127,6 +127,24 @@ final class LegacyInfoConverterTest extends TestCase
 		);
 	}
 
+	public function testAnEntryFileOfAMovedModuleFollowsItsAliasAndOtherFilesDoNot(): void
+	{
+		$result = LegacyInfoConverter::convert(
+			[
+				'name' => 'Views UI',
+				'files' => ['views_ui.module', 'views.module', 'a/views_ui.inc'],
+			],
+			'module',
+			['views_ui' => 'anachron_views_ui'],
+			'views_ui',
+		);
+
+		self::assertSame(
+			['anachron_views_ui.module', 'views.module', 'a/views_ui.inc'],
+			$result['info']['files'],
+		);
+	}
+
 	public function testANameWithoutOneGetsAPlaceholderSoCoreCanReadTheFile(): void
 	{
 		$result = LegacyInfoConverter::convert([], 'module');
@@ -231,16 +249,42 @@ final class LegacyInfoConverterTest extends TestCase
 		self::assertFileExists("$base/out/anachron_views/anachron_views.info.yml");
 	}
 
-	public function testTwoAliasedModulesInOneDirectoryAreNotMovedAndTheirNamesAreLeftOut(): void
+	public function testTwoAliasedModulesInOneDirectoryMoveTogetherWithTheirCollisions(): void
 	{
 		$base = sys_get_temp_dir() . '/anachron-convert-shared-' . bin2hex(random_bytes(4));
-		mkdir("$base/in/views", 0777, true);
-		file_put_contents("$base/in/views/views.info", "name = Views\ncore = 7.x\n");
-		file_put_contents("$base/in/views/views_ui.info", "name = Views UI\ncore = 7.x\n");
-		file_put_contents("$base/in/views/views.module", "<?php\nfunction views_theme() {}\n");
+		mkdir("$base/in/views/includes", 0777, true);
+		mkdir("$base/in/other", 0777, true);
 		file_put_contents(
-			"$base/collisions.tsv",
-			"kind\tname\tlocation\nfunction\tviews_theme\tviews.module:2\n",
+			"$base/in/views/views.info",
+			"name = Views\ncore = 7.x\ndependencies[] = ctools\n",
+		);
+		file_put_contents(
+			"$base/in/views/views_ui.info",
+			"name = Views UI\ncore = 7.x\ndependencies[] = views\nfiles[] = views_ui.module\n",
+		);
+		file_put_contents(
+			"$base/in/views/views.module",
+			"<?php\nfunction views_theme() {}\nviews_theme();\n",
+		);
+		file_put_contents("$base/in/views/views_ui.module", "<?php\nfunction views_ui_form() {}\n");
+		file_put_contents(
+			"$base/in/views/includes/admin.inc",
+			"<?php\nfunction views_ui_nojs_submit() {\n\tviews_theme();\n}\n",
+		);
+		file_put_contents(
+			"$base/in/other/other.info",
+			"name = Other\ncore = 7.x\ndependencies[] = link\n",
+		);
+		file_put_contents("$base/in/link.info", "name = Link\ncore = 7.x\n");
+		file_put_contents(
+			"$base/views.tsv",
+			"kind\tname\tlocation\n" .
+				"function\tviews_theme\tviews.module:2\n" .
+				"function\tviews_ui_nojs_submit\tincludes/admin.inc:2\n",
+		);
+		file_put_contents(
+			"$base/views_ui.tsv",
+			"kind\tname\tlocation\nfunction\tviews_ui_form\tviews_ui.module:2\n",
 		);
 
 		$bin = dirname(__DIR__, 4) . '/bin/convert-info.php';
@@ -253,21 +297,75 @@ final class LegacyInfoConverterTest extends TestCase
 				' ' .
 				escapeshellarg("$base/out") .
 				' --rename-core-collisions --collisions=' .
-				escapeshellarg("views=$base/collisions.tsv"),
+				escapeshellarg("views=$base/views.tsv") .
+				' --collisions=' .
+				escapeshellarg("views_ui=$base/views_ui.tsv"),
 			$output,
 			$status,
 		);
 		$report = json_decode(implode("\n", $output), true);
 
 		self::assertSame(0, $status);
-		self::assertSame([], $report['coreCollisions']);
+		self::assertSame(['anachron_views'], array_column($report['coreCollisions'], 'module'));
+		self::assertSame(['anachron_views'], array_column($report['coreCollisions'], 'path'));
+		self::assertSame(['views', 'views_ui'], array_column($report['movedModules'], 'from'));
 		self::assertSame(
-			'two aliased modules share a directory',
-			$report['coreCollisionSkipped'][0]['reason'],
+			['anachron_views', 'anachron_views_ui'],
+			array_column($report['movedModules'], 'module'),
 		);
 		self::assertSame(
-			"<?php\nfunction views_theme() {}\n",
-			file_get_contents("$base/out/views/views.module"),
+			[
+				[
+					'path' => 'views',
+					'modules' => ['views', 'views_ui'],
+					'alias' => 'anachron_views',
+					'aliasFrom' => 'directory name',
+				],
+			],
+			$report['sharedDirectory'],
 		);
+		self::assertSame(
+			['module at the source root'],
+			array_column($report['coreCollisionSkipped'], 'reason'),
+		);
+		self::assertFileDoesNotExist("$base/out/views");
+		self::assertSame(
+			"<?php\nfunction anachron_views_theme() {}\nanachron_views_theme();\n",
+			file_get_contents("$base/out/anachron_views/anachron_views.module"),
+		);
+		self::assertSame(
+			"<?php\nfunction anachron_views_ui_form() {}\n",
+			file_get_contents("$base/out/anachron_views/anachron_views_ui.module"),
+		);
+		self::assertSame(
+			"<?php\nfunction anachron_views_ui_nojs_submit() {\n\tanachron_views_theme();\n}\n",
+			file_get_contents("$base/out/anachron_views/includes/admin.inc"),
+		);
+		self::assertFileExists("$base/out/anachron_views/anachron_views.info");
+		self::assertFileExists("$base/out/anachron_views/anachron_views_ui.info");
+		self::assertFileDoesNotExist("$base/out/anachron_views/views.module");
+		self::assertSame(
+			[
+				'type' => 'module',
+				'name' => 'Views',
+				'dependencies' => ['ctools'],
+			],
+			Yaml::decode(
+				(string) file_get_contents("$base/out/anachron_views/anachron_views.info.yml"),
+			),
+		);
+		self::assertSame(
+			[
+				'type' => 'module',
+				'name' => 'Views UI',
+				'files' => ['anachron_views_ui.module'],
+				'dependencies' => ['anachron_views'],
+			],
+			Yaml::decode(
+				(string) file_get_contents("$base/out/anachron_views/anachron_views_ui.info.yml"),
+			),
+		);
+		$other = Yaml::decode((string) file_get_contents("$base/out/other/other.info.yml"));
+		self::assertSame(['link'], $other['dependencies']);
 	}
 }

@@ -14,8 +14,9 @@
  * With the rename flag, a module whose machine name is also a Drupal 11 core module (the names in
  * ModuleAliases::TABLE) is copied to a directory and file set under its alias, and the functions
  * that collide with core, listed as `function` rows of that module's collisions file, are renamed in
- * every runtime file of the output. A module whose directory is shared with another aliased module
- * is not moved, and its names are left out, so no call is renamed to a function that stays unrenamed.
+ * every runtime file of the output. Aliased modules that share a directory move together to one
+ * alias directory, named after the module the directory is named after, and their collisions are
+ * renamed there together. The source root is never moved.
  */
 
 declare(strict_types=1);
@@ -97,24 +98,36 @@ foreach ($files as $relative) {
 	}
 }
 $movedTo = [];
+$moved = [];
+$movedModules = [];
 $aliasDirs = [];
+$sharedDirectory = [];
 $collisionSkipped = [];
 foreach ($moduleDirs as $dir => $legacyNames) {
-	if ($dir === '.' || count($legacyNames) > 1) {
+	if ($dir === '.') {
 		$collisionSkipped[] = [
 			'path' => $dir,
 			'modules' => $legacyNames,
-			'reason' =>
-				$dir === '.'
-					? 'module at the source root'
-					: 'two aliased modules share a directory',
+			'reason' => 'module at the source root',
 		];
 		continue;
 	}
-	$legacy = $legacyNames[0];
-	$alias = $aliases[$legacy];
+	$named = in_array(basename($dir), $legacyNames, true) ? basename($dir) : $legacyNames[0];
+	$alias = $aliases[$named];
 	$newDir = dirname($dir) === '.' ? $alias : dirname($dir) . '/' . $alias;
-	$aliasDirs[$newDir] = ['legacy' => $legacy, 'alias' => $alias];
+	$aliasDirs[$newDir] = ['legacy' => $named, 'alias' => $alias, 'modules' => $legacyNames];
+	if (count($legacyNames) > 1) {
+		$sharedDirectory[] = [
+			'path' => $dir,
+			'modules' => $legacyNames,
+			'alias' => $alias,
+			'aliasFrom' => $named === basename($dir) ? 'directory name' : 'first module',
+		];
+	}
+	foreach ($legacyNames as $legacy) {
+		$moved[$legacy] = $aliases[$legacy];
+		$movedModules[] = ['from' => $legacy, 'module' => $aliases[$legacy], 'path' => $newDir];
+	}
 	foreach ($files as $relative) {
 		if (!str_starts_with($relative, "$dir/")) {
 			continue;
@@ -125,8 +138,13 @@ foreach ($moduleDirs as $dir => $legacyNames) {
 			['info', 'module', 'install', 'theme', 'profile'],
 			true,
 		);
-		if (!str_contains($rest, '/') && $entry && str_starts_with($rest, "$legacy.")) {
-			$rest = $alias . substr($rest, strlen($legacy));
+		if (!str_contains($rest, '/') && $entry) {
+			foreach ($legacyNames as $legacy) {
+				if (str_starts_with($rest, "$legacy.")) {
+					$rest = $aliases[$legacy] . substr($rest, strlen($legacy));
+					break;
+				}
+			}
 		}
 		$movedTo[$relative] = "$newDir/$rest";
 	}
@@ -134,14 +152,16 @@ foreach ($moduleDirs as $dir => $legacyNames) {
 
 $names = [];
 foreach ($aliasDirs as $alias) {
-	$tsv = $collisionFiles[$alias['legacy']] ?? null;
-	if ($tsv === null) {
-		continue;
-	}
-	foreach (array_slice(file($tsv, FILE_IGNORE_NEW_LINES) ?: [], 1) as $line) {
-		[$kind, $name] = array_pad(explode("\t", $line), 2, '');
-		if ($kind === 'function' && $name !== '') {
-			$names[] = $name;
+	foreach ($alias['modules'] as $legacy) {
+		$tsv = $collisionFiles[$legacy] ?? null;
+		if ($tsv === null) {
+			continue;
+		}
+		foreach (array_slice(file($tsv, FILE_IGNORE_NEW_LINES) ?: [], 1) as $line) {
+			[$kind, $name] = array_pad(explode("\t", $line), 2, '');
+			if ($kind === 'function' && $name !== '') {
+				$names[] = $name;
+			}
 		}
 	}
 }
@@ -179,7 +199,7 @@ foreach ($files as $relative) {
 		array_filter($byDir[$dir], static fn(string $f): bool => str_starts_with($f, "$name.")),
 	);
 	$type = LegacyInfoConverter::kind($info, array_values($extensions));
-	$result = LegacyInfoConverter::convert($info, $type, $aliases);
+	$result = LegacyInfoConverter::convert($info, $type, $moved, $name);
 	if ($type === 'theme' && !in_array("$name.theme", $byDir[$dir], true)) {
 		if (in_array('template.php', $byDir[$dir], true)) {
 			copy($from . '/' . $dir . '/template.php', $to . '/' . $dir . "/$name.theme");
@@ -212,6 +232,8 @@ echo json_encode(
 		'files' => count($files),
 		'hookInfoWrapped' => $hookInfoWrapped,
 		'converted' => $converted,
+		'movedModules' => $movedModules,
+		'sharedDirectory' => $sharedDirectory,
 		'coreCollisions' => $coreCollisions,
 		'coreCollisionSkipped' => $collisionSkipped,
 	],

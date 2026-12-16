@@ -1,0 +1,23 @@
+<?php
+
+/**
+ * Implements hook_theme().
+ */
+function anachron_views_like_theme() {
+  return [
+    'demo_view' => ['variables' => []],
+  ];
+}
+
+/**
+ * Stands in for the Drupal 11 core function of the same name.
+ */
+function template_preprocess_demo_view(&$variables) {
+}
+
+/**
+ * The renamed Drupal 7 preprocess function.
+ */
+function anachron_template_preprocess_demo_view(&$variables) {
+  $variables['renamed'] = TRUE;
+}

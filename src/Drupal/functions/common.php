@@ -27,6 +27,7 @@ use Drupflare\Anachron\Drupal\Entity\LegacyEntityInfo;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes;
 use Drupflare\Anachron\Drupal\Extension\IncludeTimePath;
 use Drupflare\Anachron\Drupal\Extension\InfoFileFallback;
+use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
 use Drupflare\Anachron\Drupal\Render\AttachmentResponseSubscriber;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
@@ -336,7 +337,10 @@ function drupal_get_path(string $type, string $name): string
 	}
 	$pathResolver = \Drupal::service('extension.path.resolver');
 	assert($pathResolver instanceof ExtensionPathResolver);
-	return $pathResolver->getPath($type, $name);
+	return $pathResolver->getPath(
+		$type,
+		$type === 'module' ? ModuleAliases::resolve($name) : $name,
+	);
 }
 
 /**

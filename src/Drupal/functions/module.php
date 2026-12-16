@@ -62,6 +62,7 @@ function module_exists(string $module): bool
 
 function module_hook(string $module, string $hook): bool
 {
+	$module = ModuleAliases::resolve($module);
 	if (!\Drupal::hasContainer() && BuildModules::names() !== null) {
 		return BuildModules::hasHook($module, $hook);
 	}
@@ -107,6 +108,7 @@ function module_implements(string $hook, bool $sort = false, bool $reset = false
 function module_invoke(string $module, string $hook): mixed
 {
 	PhaseTrace::call("module_invoke $module $hook");
+	$module = ModuleAliases::resolve($module);
 	$args = func_get_args();
 	unset($args[0], $args[1]);
 	if (!\Drupal::hasContainer() && BuildModules::names() !== null) {
