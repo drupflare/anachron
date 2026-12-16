@@ -30,9 +30,10 @@ final class GlobalLanguage
 		};
 	}
 
-	public function __get(string $name): mixed
+	// by reference so a by-reference argument like drupal_alter()'s context does not notice
+	public function &__get(string $name): mixed
 	{
-		return match ($name) {
+		$value = match ($name) {
 			'language' => $this->inner->getId(),
 			'name' => $this->inner->getName(),
 			'direction' => $this->inner->getDirection(),
@@ -40,6 +41,7 @@ final class GlobalLanguage
 			'locked' => $this->inner->isLocked(),
 			default => $this->inner->$name,
 		};
+		return $value;
 	}
 
 	public function __isset(string $name): bool
