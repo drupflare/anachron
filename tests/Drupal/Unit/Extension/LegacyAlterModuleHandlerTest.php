@@ -535,6 +535,90 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertSame([], $list->listeners);
 	}
 
+	public function testAnImplementsAlterCanRemoveAModuleFromAHooksList(): void
+	{
+		$this->probeModule('anachron_ia1_a');
+		$this->probeModule('anachron_ia1_b', 'unset($implementations["anachron_ia1_c"]);');
+		$this->probeModule('anachron_ia1_c');
+
+		$list = $this->probeList(['anachron_ia1_a', 'anachron_ia1_b', 'anachron_ia1_c']);
+
+		self::assertSame(['anachron_ia1_a', 'anachron_ia1_b'], $list->modules);
+	}
+
+	public function testAnImplementsAlterCanMoveAModuleToTheEnd(): void
+	{
+		$this->probeModule(
+			'anachron_ia2_a',
+			'$g = $implementations["anachron_ia2_a"]; unset($implementations["anachron_ia2_a"]); $implementations["anachron_ia2_a"] = $g;',
+		);
+		$this->probeModule('anachron_ia2_b');
+		$this->probeModule('anachron_ia2_c');
+
+		$list = $this->probeList(['anachron_ia2_a', 'anachron_ia2_b', 'anachron_ia2_c']);
+
+		self::assertSame(['anachron_ia2_b', 'anachron_ia2_c', 'anachron_ia2_a'], $list->modules);
+	}
+
+	public function testAnImplementsAlterIsGivenTheHookNameAndAFalseGroupPerModule(): void
+	{
+		$this->probeModule(
+			'anachron_ia3_a',
+			'$GLOBALS["anachron_ia3_seen"] = [$hook, $implementations];',
+		);
+
+		$this->probeList(['anachron_ia3_a']);
+
+		self::assertSame(['probe', ['anachron_ia3_a' => false]], $GLOBALS['anachron_ia3_seen']);
+		unset($GLOBALS['anachron_ia3_seen']);
+	}
+
+	public function testAnImplementsAlterOfAModuleThatIsNotEnabledDoesNotRun(): void
+	{
+		$this->probeModule('anachron_ia4_a');
+		$this->probeModule('anachron_ia4_b');
+		$this->probeModule('anachron_ia4_off', '$implementations = [];');
+
+		$list = $this->probeList(['anachron_ia4_a', 'anachron_ia4_b']);
+
+		self::assertSame(['anachron_ia4_a', 'anachron_ia4_b'], $list->modules);
+	}
+
+	/**
+	 * Creates a module whose file defines MODULE_probe() and a hook_module_implements_alter().
+	 *
+	 * @param string $alter
+	 *   The body of the alter function, or an empty string for a module with none.
+	 */
+	private function probeModule(string $module, string $alter = ''): void
+	{
+		mkdir($this->root . "/modules/$module", 0777, true);
+		file_put_contents($this->root . "/modules/$module/$module.info.yml", "name: $module\n");
+		$code = "<?php\nfunction {$module}_probe() {}\n";
+		if ($alter !== '') {
+			$code .= "function {$module}_module_implements_alter(&\$implementations, \$hook) { $alter }\n";
+		}
+		file_put_contents($this->root . "/modules/$module/$module.module", $code);
+	}
+
+	/**
+	 * Lists the probe hook for the given enabled modules, each implementing it.
+	 *
+	 * @param string[] $modules
+	 *   The enabled modules, in module order.
+	 */
+	private function probeList(array $modules): ImplementationList
+	{
+		$core = [];
+		foreach ($modules as $module) {
+			$core["{$module}_probe"] = $module;
+		}
+		foreach (glob($this->root . '/modules/*/*.module') ?: [] as $file) {
+			require_once $file;
+		}
+		return $this->implementations($this->handlerFor('probe', $core, $modules), 'probe');
+	}
+
 	/**
 	 * Creates a module directory holding one include file that defines MODULE_probe().
 	 */

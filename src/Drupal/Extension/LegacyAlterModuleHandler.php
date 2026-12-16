@@ -113,6 +113,13 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	private array $includeHooks = [];
 
 	/**
+	 * The enabled modules' `hook_module_implements_alter()` functions, or null until looked up.
+	 *
+	 * @var string[]|null
+	 */
+	private ?array $implementsAlters = null;
+
+	/**
 	 * Sets the hooks found in the include files of the enabled modules.
 	 *
 	 * @param array<string, array<string, array{module: string, file: string}>> $hooks
@@ -166,7 +173,66 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	public function resetImplementations()
 	{
 		$this->aliasLists = [];
+		$this->implementsAlters = null;
 		parent::resetImplementations();
+	}
+
+	/**
+	 * Brings core's list for a hook to what Drupal 7 would have listed.
+	 *
+	 * @param string $hook
+	 *   The hook name.
+	 */
+	private function prepareHookList(string $hook): void
+	{
+		// loads the hook data, which core reads lazily, without building a list for a real hook
+		parent::getHookImplementationList('anachron_hook_data_load');
+		$this->addIncludeHooks($hook);
+		$this->dropMethodsNamedLikeHooks($hook);
+		$this->applyImplementsAlters($hook);
+	}
+
+	/**
+	 * Runs the Drupal 7 `hook_module_implements_alter()` functions over a hook's modules.
+	 *
+	 * Drupal 11 runs them while it compiles the container and Drupal 12 does not run them at all,
+	 * so they run here on both; one that reorders or removes a module gives the same result twice.
+	 * Each function gets the modules as keys with a false group, as Drupal 7 did, and the list is
+	 * rebuilt in the order and with the modules it leaves.
+	 *
+	 * @param string $hook
+	 *   The hook name.
+	 */
+	private function applyImplementsAlters(string $hook): void
+	{
+		if ($hook === 'module_implements_alter' || empty($this->hookLists[$hook])) {
+			return;
+		}
+		$this->implementsAlters ??= array_values(
+			array_filter(
+				array_map(
+					static fn(string $module): string => $module . '_module_implements_alter',
+					array_keys($this->moduleList),
+				),
+				'function_exists',
+			),
+		);
+		if ($this->implementsAlters === []) {
+			return;
+		}
+		$byModule = [];
+		foreach ($this->hookLists[$hook] as $identifier => $module) {
+			$byModule[$module][$identifier] = $module;
+		}
+		$implementations = array_fill_keys(array_keys($byModule), false);
+		foreach ($this->implementsAlters as $alter) {
+			$alter($implementations, $hook);
+		}
+		$ordered = [];
+		foreach (array_keys($implementations) as $module) {
+			$ordered += $byModule[$module] ?? [];
+		}
+		$this->hookLists[$hook] = $ordered;
 	}
 
 	/**
@@ -182,9 +248,6 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	 */
 	private function dropMethodsNamedLikeHooks(string $hook): void
 	{
-		// loads the hook data, which core reads lazily, without building a list for a real hook
-		parent::getHookImplementationList('anachron_hook_data_load');
-		$this->addIncludeHooks($hook);
 		foreach ($this->hookLists[$hook] ?? [] as $identifier => $module) {
 			$identifier = (string) $identifier;
 			if (str_contains($identifier, ':') || function_exists($identifier)) {
@@ -212,7 +275,7 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	{
 		if (!isset($this->hookImplementationLists[$hook])) {
 			$this->includeModuleFiles();
-			$this->dropMethodsNamedLikeHooks($hook);
+			$this->prepareHookList($hook);
 		}
 		if (!ModuleAliases::enabled()) {
 			return parent::getHookImplementationList($hook);
