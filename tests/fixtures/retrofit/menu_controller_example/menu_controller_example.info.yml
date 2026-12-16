@@ -1,0 +1,5 @@
+name: Menu controller example
+description: A hook_menu that merges the items of a controller class method, as Rules does.
+package: Example modules
+type: module
+core_version_requirement: ^10

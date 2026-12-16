@@ -115,6 +115,41 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	}
 
 	/**
+	 * Removes the procedural implementations of a hook that are not functions.
+	 *
+	 * Core scans the files of a module for functions named MODULE_HOOK, and its parser also reads
+	 * the methods of a class as functions. A Drupal 7 class with a method such as config_menu()
+	 * beside an enabled module named config is then listed as an implementation of hook_menu, and
+	 * resolving it throws for every implementation of that hook. The entry is dropped and recorded.
+	 *
+	 * @param string $hook
+	 *   The hook name.
+	 */
+	private function dropMethodsNamedLikeHooks(string $hook): void
+	{
+		// loads the hook data, which core reads lazily, without building a list for a real hook
+		parent::getHookImplementationList('anachron_hook_data_load');
+		foreach (
+			array_merge($this->hookIncludes[$hook] ?? [], $this->hookGroupIncludes[$hook] ?? [])
+			as $include
+		) {
+			include_once $include;
+		}
+		foreach ($this->hookLists[$hook] ?? [] as $identifier => $module) {
+			$identifier = (string) $identifier;
+			if (str_contains($identifier, ':') || function_exists($identifier)) {
+				continue;
+			}
+			unset($this->hookLists[$hook][$identifier]);
+			CompatibilityRecord::note(
+				"hook_$hook",
+				CompatibilityRecord::REFUSED,
+				"$identifier is not a function; a class method named like a hook is skipped",
+			);
+		}
+	}
+
+	/**
 	 * Adds the kept Drupal 7 implementations of aliased modules to a hook's implementation list.
 	 *
 	 * A module in ModuleAliases::TABLE has its colliding functions renamed, so core finds those.
@@ -127,6 +162,7 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	{
 		if (!isset($this->hookImplementationLists[$hook])) {
 			$this->includeModuleFiles();
+			$this->dropMethodsNamedLikeHooks($hook);
 		}
 		if (!ModuleAliases::enabled()) {
 			return parent::getHookImplementationList($hook);

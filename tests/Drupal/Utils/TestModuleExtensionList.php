@@ -12,7 +12,7 @@ final class TestModuleExtensionList extends ModuleExtensionList
 	protected function doScanExtensions()
 	{
 		$extensions = parent::doScanExtensions();
-		$test_modules = ['menu_example', 'theming_example'];
+		$test_modules = ['menu_example', 'menu_controller_example', 'theming_example'];
 		foreach ($test_modules as $test_module) {
 			$extensions[$test_module] = new Extension(
 				$this->root,

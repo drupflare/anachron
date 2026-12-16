@@ -22,7 +22,7 @@ final class HookMenuRoutesTest extends IntegrationTestCase
 
 	protected static function getTestModules(): array
 	{
-		return ['menu_example'];
+		return ['menu_example', 'menu_controller_example'];
 	}
 
 	public function register(ContainerBuilder $container): void
@@ -124,6 +124,23 @@ final class HookMenuRoutesTest extends IntegrationTestCase
 		self::assertStringContainsString(
 			'<div>Sorry, the id <em class="placeholder">doesNotExist</em> was not found to be loaded</div>',
 			$response->getContent(),
+		);
+	}
+
+	public function testControllerMenuItemsRebuildAsRoutes(): void
+	{
+		// The config module adds config_menu() to the menu hook's implementations.
+		$this->config('system.site')->set('langcode', 'en')->save();
+		$this->enableModules(['config']);
+		$this->container->get('router.builder')->rebuild();
+		$paths = [];
+		foreach ($this->container->get('router.route_provider')->getAllRoutes() as $route) {
+			$paths[] = $route->getPath();
+		}
+		self::assertContains('/examples/menu_controller_example/ordinary', $paths);
+		self::assertContains(
+			'/examples/menu_controller_example/manage/{menu_controller_example_config}',
+			$paths,
 		);
 	}
 

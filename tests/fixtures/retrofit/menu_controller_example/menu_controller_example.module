@@ -1,0 +1,27 @@
+<?php
+
+/**
+ * @file
+ * Module file for menu_controller_example.
+ */
+
+/**
+ * Implements hook_menu().
+ */
+function menu_controller_example_menu() {
+  $items = array();
+  module_load_include('inc', 'menu_controller_example', 'ui/ui.controller');
+  $controller = new MenuControllerExample();
+  $items += $controller->config_menu('examples/menu_controller_example');
+  $items['examples/menu_controller_example/ordinary'] = array(
+    'title' => 'Ordinary item',
+    'page callback' => 'menu_controller_example_ordinary',
+    'access callback' => TRUE,
+    'type' => MENU_NORMAL_ITEM,
+  );
+  return $items;
+}
+
+function menu_controller_example_ordinary() {
+  return array('#markup' => 'Ordinary item');
+}
