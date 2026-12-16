@@ -41,8 +41,11 @@ use Drupal\Core\Database\Query\Merge;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeRepositoryInterface;
 use Drupal\Core\Image\ImageInterface;
+use Drupal\Core\State\StateInterface;
 use Drupal\Core\StreamWrapper\StreamWrapperManagerInterface;
 use Drupal\Core\StringTranslation\TranslationInterface;
+use Drupal\image\Entity\ImageStyle;
+use Drupflare\Anachron\Php\CompatibilityRecord;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -328,6 +331,118 @@ final class ImageModuleTest extends TestCase
 		image_field_delete('node', $entity, [], [], 'und', $items);
 		image_field_delete_revision('node', $entity, [], [], 'und', $items);
 		$this->assertSame([], $items);
+	}
+
+	public function testImageStyleUrlKeepsTheTokenWhenTheSuppressVariableIsUnset(): void
+	{
+		$this->styleUrlServices([], [], 'https://example.test/styles/thumb/a.jpg?itok=abc&w=10');
+
+		$this->assertSame(
+			'https://example.test/styles/thumb/a.jpg?itok=abc&w=10',
+			image_style_url('thumb', 'public://a.jpg'),
+		);
+	}
+
+	public function testImageStyleUrlDropsItokWhenTheSuppressVariableIsTrue(): void
+	{
+		$this->styleUrlServices(
+			['image_suppress_itok_output' => true],
+			[],
+			'https://example.test/styles/thumb/a.jpg?w=10&itok=abc&h=5',
+		);
+
+		$this->assertSame(
+			'https://example.test/styles/thumb/a.jpg?w=10&h=5',
+			image_style_url('thumb', 'public://a.jpg'),
+		);
+	}
+
+	public function testImageStyleUrlHasNoQueryWhenItokWasTheOnlyKey(): void
+	{
+		$this->styleUrlServices(
+			['image_suppress_itok_output' => true],
+			[],
+			'https://example.test/styles/thumb/a.jpg?itok=abc',
+		);
+
+		$this->assertSame(
+			'https://example.test/styles/thumb/a.jpg',
+			image_style_url('thumb', 'public://a.jpg'),
+		);
+	}
+
+	public function testImageStyleUrlKeepsTheTokenWhenTheSuppressVariableIsFalse(): void
+	{
+		$this->styleUrlServices(
+			['image_suppress_itok_output' => false],
+			[],
+			'https://example.test/styles/thumb/a.jpg?itok=abc',
+		);
+
+		$this->assertSame(
+			'https://example.test/styles/thumb/a.jpg?itok=abc',
+			image_style_url('thumb', 'public://a.jpg'),
+		);
+	}
+
+	public function testImageStyleUrlNotesAnInsecureMismatchOncePerRequest(): void
+	{
+		CompatibilityRecord::reset();
+		$this->styleUrlServices(
+			['image_allow_insecure_derivatives' => true],
+			['allow_insecure_derivatives' => false],
+			'https://example.test/styles/thumb/a.jpg?itok=abc',
+		);
+
+		image_style_url('thumb', 'public://a.jpg');
+		image_style_url('thumb', 'public://a.jpg');
+
+		$entries = array_values(
+			array_filter(
+				CompatibilityRecord::all(),
+				static fn(array $entry): bool => $entry['shim'] === 'image_style_url()',
+			),
+		);
+		$this->assertCount(1, $entries);
+		$this->assertSame(CompatibilityRecord::CHANGED, $entries[0]['outcome']);
+	}
+
+	public function testImageStyleUrlDoesNotNoteAnInsecureVariableThatMatchesConfig(): void
+	{
+		CompatibilityRecord::reset();
+		$this->styleUrlServices(
+			['image_allow_insecure_derivatives' => true],
+			['allow_insecure_derivatives' => true],
+			'https://example.test/styles/thumb/a.jpg?itok=abc',
+		);
+
+		image_style_url('thumb', 'public://a.jpg');
+
+		$this->assertSame([], CompatibilityRecord::all());
+	}
+
+	/**
+	 * @param array<string, mixed> $state
+	 * @param array<string, mixed> $imageSettings
+	 */
+	private function styleUrlServices(array $state, array $imageSettings, string $buildUrl): void
+	{
+		$style = $this->createMock(ImageStyle::class);
+		$style->method('buildUrl')->willReturn($buildUrl);
+		$stateService = $this->createMock(StateInterface::class);
+		$stateService
+			->method('get')
+			->willReturnCallback(
+				static fn(string $key, mixed $default = null): mixed => $state[$key] ?? $default,
+			);
+		$wrappers = $this->createMock(StreamWrapperManagerInterface::class);
+		$wrappers->method('isValidScheme')->willReturn(true);
+		$this->services([
+			'state' => $stateService,
+			'stream_wrapper_manager' => $wrappers,
+			'config.factory' => $this->configFactory('image.settings', $imageSettings),
+			'entity_type.manager' => $this->entityTypeManager('image_style', ['thumb' => $style]),
+		]);
 	}
 
 	private function imageObject(int $width, int $height, ImageInterface $resource): object

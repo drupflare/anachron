@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 use Drupal\Core\StreamWrapper\StreamWrapperInterface;
 use Drupal\image\Entity\ImageStyle;
+use Drupal\image\ImageStyleInterface;
+use Drupflare\Anachron\Php\CompatibilityRecord;
 
 if (!function_exists('image_styles')) {
 	/**
@@ -168,7 +170,29 @@ if (!function_exists('image_style_url')) {
 		$uri = file_uri_scheme($path)
 			? file_stream_wrapper_uri_normalize($path)
 			: file_build_uri($path);
-		return $style->buildUrl($uri);
+		$url = $style->buildUrl($uri);
+		if (variable_get('image_suppress_itok_output', null)) {
+			$key = ImageStyleInterface::TOKEN . '=';
+			[$base, $query] = array_pad(explode('?', $url, 2), 2, '');
+			$pairs = array_filter(
+				explode('&', $query),
+				static fn(string $pair): bool => $pair !== '' && !str_starts_with($pair, $key),
+			);
+			$url = $pairs ? $base . '?' . implode('&', $pairs) : $base;
+		}
+		$insecure = variable_get('image_allow_insecure_derivatives', null);
+		$config_insecure = \Drupal::config('image.settings')->get('allow_insecure_derivatives');
+		if ($insecure !== null && (bool) $insecure !== (bool) $config_insecure) {
+			$shims = array_column(CompatibilityRecord::all(), 'shim');
+			if (!in_array('image_style_url()', $shims, true)) {
+				CompatibilityRecord::note(
+					'image_style_url()',
+					CompatibilityRecord::CHANGED,
+					'image_allow_insecure_derivatives differs from config; delivery uses config',
+				);
+			}
+		}
+		return $url;
 	}
 }
 

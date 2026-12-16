@@ -9,6 +9,9 @@ require_once dirname(__DIR__, 5) . '/src/Drupal/functions/field.php';
 require_once dirname(__DIR__, 5) . '/vendor/drupal/core/modules/comment/src/CommentInterface.php';
 require_once dirname(__DIR__, 3) . '/Utils/search-index-interface.php';
 
+use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\Query\SelectInterface;
+use Drupal\Core\Database\StatementInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityInterface;
@@ -273,6 +276,54 @@ final class CommentModuleTest extends TestCase
 		$this->assertNull(comment_new_page_count(60, 2, $node));
 	}
 
+	public function testCommentNewPageCountFlatModeOpensThePageOfTheFirstNewComment(): void
+	{
+		$node = $this->commentFieldNode(COMMENT_MODE_FLAT, 50);
+
+		$this->assertSame(['page' => 1], comment_new_page_count(110, 20, $node));
+	}
+
+	public function testCommentNewPageCountFlatModeIsNullOnTheFirstPage(): void
+	{
+		$node = $this->commentFieldNode(COMMENT_MODE_FLAT, 50);
+
+		$this->assertNull(comment_new_page_count(60, 58, $node));
+	}
+
+	public function testCommentNewPageCountIsNullWhenAllCommentsFitOnOnePage(): void
+	{
+		$node = $this->commentFieldNode(COMMENT_MODE_FLAT, 50);
+
+		$this->assertNull(comment_new_page_count(40, 5, $node));
+	}
+
+	public function testCommentNewPageCountThreadedModeOpensThePageOfTheFirstNewThread(): void
+	{
+		$database = $this->threadDatabase(
+			['05/', '02.00/'],
+			['01/', '01.00/', '02/', '02.00/', '03/', '05/'],
+		);
+		$node = $this->commentFieldNode(COMMENT_MODE_THREADED, 2, $database);
+
+		$this->assertSame(['page' => 1], comment_new_page_count(6, 2, $node));
+	}
+
+	public function testCommentNewPageCountThreadedModeIsNullOnTheFirstPage(): void
+	{
+		$database = $this->threadDatabase(['01/'], ['01/', '01.00/', '02/']);
+		$node = $this->commentFieldNode(COMMENT_MODE_THREADED, 2, $database);
+
+		$this->assertNull(comment_new_page_count(3, 1, $node));
+	}
+
+	public function testCommentNewPageCountThreadedModeIsNullWithoutNewReplies(): void
+	{
+		$database = $this->threadDatabase([], ['01/', '02/', '03/']);
+		$node = $this->commentFieldNode(COMMENT_MODE_THREADED, 2, $database);
+
+		$this->assertNull(comment_new_page_count(3, 0, $node));
+	}
+
 	public function testCommentReplyIsEmptyForAUserWhoMayNotPost(): void
 	{
 		$node = $this->createMock(NodeInterface::class);
@@ -287,6 +338,65 @@ final class CommentModuleTest extends TestCase
 		$this->useServices(['entity_field.manager' => $fields, 'current_user' => $account]);
 
 		$this->assertSame([], comment_reply($node));
+	}
+
+	/**
+	 * @param list<string> $newThreads
+	 * @param list<string> $allThreads
+	 */
+	private function threadDatabase(array $newThreads, array $allThreads): Connection&MockObject
+	{
+		$database = $this->createMock(Connection::class);
+		$database
+			->method('select')
+			->willReturnOnConsecutiveCalls(
+				$this->threadSelect($newThreads),
+				$this->threadSelect($allThreads),
+			);
+		return $database;
+	}
+
+	/**
+	 * @param list<string> $threads
+	 */
+	private function threadSelect(array $threads): SelectInterface&MockObject
+	{
+		$statement = $this->createMock(StatementInterface::class);
+		$statement->method('fetchCol')->willReturn($threads);
+		$select = $this->createMock(SelectInterface::class);
+		$select->method('fields')->willReturnSelf();
+		$select->method('condition')->willReturnSelf();
+		$select->method('orderBy')->willReturnSelf();
+		$select->method('range')->willReturnSelf();
+		$select->method('execute')->willReturn($statement);
+		return $select;
+	}
+
+	private function commentFieldNode(
+		int $mode,
+		int $perPage,
+		?Connection $database = null,
+	): NodeInterface&MockObject {
+		$node = $this->createMock(NodeInterface::class);
+		$node->method('getEntityTypeId')->willReturn('node');
+		$node->method('bundle')->willReturn('article');
+		$node->method('id')->willReturn(7);
+		$definition = $this->createMock(FieldDefinitionInterface::class);
+		$definition->method('getType')->willReturn('comment');
+		$fields = $this->createMock(EntityFieldManagerInterface::class);
+		$fields->method('getFieldDefinitions')->willReturn(['comment' => $definition]);
+		$config = $this->createMock(FieldConfig::class);
+		$config
+			->method('getSetting')
+			->willReturnMap([['default_mode', $mode], ['per_page', $perPage]]);
+		$configs = $this->createMock(EntityStorageInterface::class);
+		$configs->method('load')->willReturn($config);
+		$services = ['entity_field.manager' => $fields];
+		if ($database !== null) {
+			$services['database'] = $database;
+		}
+		$this->wire(['field_config' => $configs], $services);
+		return $node;
 	}
 
 	/**
