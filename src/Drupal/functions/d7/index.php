@@ -63,3 +63,4 @@ require_once __DIR__ . '/modules/toolbar.php';
 require_once __DIR__ . '/modules/translation.php';
 require_once __DIR__ . '/modules/update.php';
 require_once __DIR__ . '/modules/user.php';
+require_once __DIR__ . '/d12-removed.php';
