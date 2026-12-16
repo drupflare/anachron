@@ -121,6 +121,15 @@ final class SchemaPersistenceTest extends IntegrationTestCase
 		self::assertNull(PersistedSchema::load('sig', 'lost'));
 	}
 
+	public function testAModuleEnabledAfterTheSchemaWasBuiltIsInTheNextRead(): void
+	{
+		self::assertFalse(drupal_get_schema('users_data'));
+
+		$this->enableModules(['user']);
+
+		self::assertIsArray(drupal_get_schema('users_data'));
+	}
+
 	public function testAnExplicitRebuildComputesAgain(): void
 	{
 		$first = drupal_get_schema();

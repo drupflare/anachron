@@ -26,6 +26,7 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field\FieldStorageConfigInterface;
 use Drupflare\Anachron\Drupal\Field\FieldValidationException;
+use Drupflare\Anachron\Drupal\Field\LegacyFieldIds;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldInstance;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 
@@ -50,6 +51,50 @@ if (!function_exists('field_cache_clear')) {
 	function field_cache_clear(): void
 	{
 		field_info_cache_clear();
+	}
+}
+
+if (!function_exists('_field_info_collate_fields')) {
+	/**
+	 * Collates the field information, or clears it, as Drupal 7's _field_info_collate_fields() did.
+	 *
+	 * @param bool $reset
+	 *   True to clear the field caches and answer nothing.
+	 *
+	 * @return array<string, array<mixed>>|null
+	 *   The fields keyed by integer ID, the field IDs keyed by name, the instances keyed by entity
+	 *   type, bundle and field name, and the extra fields keyed by entity type and bundle.
+	 */
+	function _field_info_collate_fields($reset = false)
+	{
+		if ($reset) {
+			field_cache_clear();
+			return null;
+		}
+		$fields = [];
+		$field_ids = [];
+		foreach (field_info_fields() as $name => $field) {
+			$id = LegacyFieldIds::storageId($name);
+			$fields[$id] = ['id' => $id] + $field;
+			$field_ids[$name] = $id;
+		}
+		$instances = [];
+		$extra_fields = [];
+		foreach (field_info_bundles() as $entity_type => $bundles) {
+			foreach (array_keys($bundles) as $bundle) {
+				$instances[$entity_type][$bundle] = field_info_instances($entity_type, $bundle);
+				$extra_fields[$entity_type][$bundle] = [
+					'form' => field_info_extra_fields($entity_type, $bundle, 'form'),
+					'display' => field_info_extra_fields($entity_type, $bundle, 'display'),
+				];
+			}
+		}
+		return [
+			'fields' => $fields,
+			'field_ids' => $field_ids,
+			'instances' => $instances,
+			'extra_fields' => $extra_fields,
+		];
 	}
 }
 

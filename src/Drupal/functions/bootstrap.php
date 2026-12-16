@@ -53,8 +53,13 @@ function drupal_get_filename(
 function drupal_get_schema(?string $table = null, ?bool $rebuild = false): array|bool
 {
 	$schema = &drupal_static(__FUNCTION__);
-	if (!isset($schema) || $rebuild) {
-		if (!$rebuild && ($cached = \Drupal::cache()->get(__FUNCTION__))) {
+	$built_for = &drupal_static(__FUNCTION__ . ':modules');
+	$count = count(\Drupal::moduleHandler()->getModuleList());
+	// a module installed since the schema was built has tables it does not hold
+	$stale = isset($schema) && $built_for !== $count;
+	if (!isset($schema) || $rebuild || $stale) {
+		$built_for = $count;
+		if (!$rebuild && !$stale && ($cached = \Drupal::cache()->get(__FUNCTION__))) {
 			$schema = $cached->data;
 		} else {
 			$module_handler = \Drupal::moduleHandler();

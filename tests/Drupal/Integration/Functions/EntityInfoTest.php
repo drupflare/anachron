@@ -282,6 +282,20 @@ final class EntityInfoTest extends IntegrationTestCase
 		self::assertArrayHasKey('string', field_info_formatter_types());
 	}
 
+	public function testFieldInfoCollateFieldsGroupsFieldsIdsAndInstances(): void
+	{
+		$this->addNoteField();
+
+		$info = _field_info_collate_fields();
+		$id = $info['field_ids']['field_note'];
+
+		self::assertSame('field_note', $info['fields'][$id]['field_name']);
+		self::assertSame($id, $info['fields'][$id]['id']);
+		self::assertArrayHasKey('field_note', $info['instances']['node']['page']);
+		self::assertArrayHasKey('form', $info['extra_fields']['node']['page']);
+		self::assertNull(_field_info_collate_fields(true));
+	}
+
 	private function addNoteField(): void
 	{
 		FieldStorageConfig::create([
