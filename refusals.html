@@ -760,6 +760,118 @@
 </tr>
 <tr>
 <td>block</td>
+<td>block table</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>One row per block per theme, written by the block module from hook_block_info and placements.</td>
+<td>One row per block config entity. Read-only: a write by legacy code is lost at the next sync.</td>
+<td>Drupal 11 keeps placements as config entities.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>bid</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>Serial.</td>
+<td>A stable integer kept in state under anachron.d7_block_ids, keyed by block config id and never reused.</td>
+<td>Drupal 11 identifies blocks by string id.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>custom</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>0, 1 or 2: the user may hide or show the block.</td>
+<td>Always 0.</td>
+<td>Drupal 11 has no per-user show or hide control on blocks.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>visibility</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>0 all pages except listed, 1 listed pages only, 2 PHP code.</td>
+<td>1 only when request_path lists pages and is not negated, otherwise 0. PHP mode is never produced.</td>
+<td>Drupal 11 request_path has no PHP mode.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>pages</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>Paths or PHP code, one per line.</td>
+<td>The request_path text as stored; <code>&lt;front&gt;</code> and other Drupal 11 path forms are not translated.</td>
+<td>Path syntax is kept as stored.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>title</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>Empty for default, <code>&lt;none&gt;</code> to hide, or custom text.</td>
+<td>The block label when label_display is on, empty otherwise.</td>
+<td>Drupal 11 has label_display instead of <code>&lt;none&gt;</code>.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>cache</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>A cache mode flag, default 1.</td>
+<td>Always -1 (do not cache).</td>
+<td>Drupal 11 caches block render arrays itself; the flag is not faked.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>block_role rid</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>The integer role id from users_roles.</td>
+<td>The role machine name as varchar(64), the same value the role tables report.</td>
+<td>Drupal 11 role ids are machine names.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>role or type negation</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>Not expressible.</td>
+<td>A block with a negated user_role or entity_bundle:node condition is left out of all four tables.</td>
+<td>D7 cannot negate; writing the block without a row would show it to every role or type.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>duplicate placement</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>Unique key on theme, module and delta.</td>
+<td>A second placement of the same block in one theme is left out.</td>
+<td>The D7 unique key.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>duplicate custom block info</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>Unique key on info.</td>
+<td>A second custom block with the same label is left out of block_custom.</td>
+<td>The D7 unique key; Drupal 11 allows duplicate labels.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>delta and info width</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>delta varchar(32); info varchar(128).</td>
+<td>delta varchar(255); info varchar(255).</td>
+<td>Drupal 11 plugin ids and block_content labels are longer.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>block_custom</td>
+<td>src/Drupal/Database/BlockTables.php</td>
+<td>Rows keyed by bid, with body and format.</td>
+<td>Rows from block_content entities; bid is the entity id; body and format come from the body field.</td>
+<td>Drupal 11 stores custom blocks as block_content entities.</td>
+</tr>
+<tr>
+<td>block</td>
+<td>block_load</td>
+<td>src/Drupal/functions/d7/modules/block.php</td>
+<td>The first {block} row for the module and delta, or a stub object with module and delta.</td>
+<td>The same.</td>
+<td>Faithful to the D7 source.</td>
+</tr>
+<tr>
+<td>block</td>
 <td>_block_rehash</td>
 <td>src/Drupal/functions/d7/ _block_rehash()</td>
 <td>Rewrote the block table from the hook_block_info() results.</td>
@@ -867,16 +979,16 @@
 <td>&#39;views_element_validate_tags&#39; as a form element validator name</td>
 <td>views/plugins/views_plugin_query_default.inc:301</td>
 <td>The form API ran the module&#39;s own validator for the query tags field.</td>
-<td>The text is unchanged, so the form API calls the Drupal 11 core function of the same name, not the renamed D7 function. Not run.</td>
-<td>The rewriter leaves string literals alone, because a string is a callable name only when the caller uses it as one. This callback reaches core code instead of the D7 code, so the site needs a decision before the module is delivered.</td>
+<td>Renamed with the module: the string takes the prefixed name, so the form API calls the renamed D7 function. Not run.</td>
+<td>The rewriter renames a string literal that equals a renamed function, except a string passed straight to a hook dispatcher. Checked on copies of the Kickstart and Panopoly views packages.</td>
 </tr>
 <tr>
 <td>collision rename</td>
 <td>&#39;views_invalidate_cache&#39; as a Drush cache-clear callback name</td>
 <td>views/drush/views.drush.inc:526</td>
 <td>Drush cleared the views cache type by calling the module&#39;s views_invalidate_cache function.</td>
-<td>The text is unchanged, so Drush calls the Drupal 11 core function of the same name. Not run.</td>
-<td>A callback named by string is outside the rewriter&#39;s reach. The site needs a decision before the Drush command is used.</td>
+<td>Renamed with the module: the string takes the prefixed name, so Drush calls the renamed D7 function.</td>
+<td>Same rule as above: a string that equals a renamed function is renamed.</td>
 </tr>
 <tr>
 <td>collision rename</td>
@@ -891,64 +1003,64 @@
 <td>&#39;views_invalidate_cache&#39; as an admin_menu cache callback name</td>
 <td>views/views.module:2745</td>
 <td>The admin_menu cache entry for views called the module&#39;s views_invalidate_cache function.</td>
-<td>The text is unchanged, so the admin_menu cache entry calls the Drupal 11 core function of the same name. Not run.</td>
-<td>A cache callback named by string is outside the rewriter&#39;s reach. The core function clears a different cache, so the site needs a decision before delivery.</td>
+<td>Renamed with the module: the string takes the prefixed name, so the admin_menu cache entry calls the renamed D7 function.</td>
+<td>Same rule as above: a string that equals a renamed function is renamed, so the core function that clears a different cache is not reached.</td>
 </tr>
 <tr>
 <td>collision rename</td>
 <td>&#39;views_ui_add_ajax_wrapper&#39; as a form after-build name</td>
 <td>views/includes/admin.inc:571</td>
 <td>The form API ran the module&#39;s own after-build function that wraps the AJAX region.</td>
-<td>The text is unchanged, so the form API calls the Drupal 11 core function of the same name. Not run.</td>
-<td>A form after-build callback named by string is outside the rewriter&#39;s reach. The site needs a decision before delivery.</td>
+<td>Renamed with the module: the string takes the prefixed name, so the form API calls the renamed D7 function.</td>
+<td>Same rule as above: a string that equals a renamed function is renamed.</td>
 </tr>
 <tr>
 <td>collision rename</td>
 <td>&#39;views_ui_add_limited_validation&#39; as a form process name</td>
 <td>views/includes/admin.inc:564</td>
 <td>The form API ran the module&#39;s own process function that limits validation errors on the button.</td>
-<td>The text is unchanged, so the form API calls the Drupal 11 core function of the same name. Not run.</td>
-<td>A form process callback named by string is outside the rewriter&#39;s reach. The site needs a decision before delivery.</td>
+<td>Renamed with the module: the string takes the prefixed name, so the form API calls the renamed D7 function.</td>
+<td>Same rule as above: a string that equals a renamed function is renamed.</td>
 </tr>
 <tr>
 <td>collision rename</td>
 <td>&#39;views_ui_ajax_update_form&#39; as an AJAX callback name</td>
 <td>views/includes/admin.inc:542</td>
 <td>The AJAX request ran the module&#39;s own form update function.</td>
-<td>The text is unchanged, so the AJAX callback resolves to the Drupal 11 core function of the same name. Not run.</td>
-<td>An AJAX callback named by string is outside the rewriter&#39;s reach. Running it against core code would return a different form update, so the site needs a decision before delivery.</td>
+<td>Renamed with the module: the string takes the prefixed name, so the AJAX callback reaches the renamed D7 function.</td>
+<td>Same rule as above: a string that equals a renamed function is renamed, so the AJAX request does not reach core&#39;s form update.</td>
 </tr>
 <tr>
 <td>collision rename</td>
 <td>&#39;views_ui_form_button_was_clicked&#39; as a form process name</td>
 <td>views/includes/admin.inc:2566</td>
 <td>The form API ran the module&#39;s own check for which button was clicked.</td>
-<td>The text is unchanged, so the form API calls the Drupal 11 core function of the same name. Not run.</td>
-<td>Same as admin.inc:1330. The site needs a decision before delivery.</td>
+<td>Renamed with the module: the string takes the prefixed name, so the form API calls the renamed D7 function.</td>
+<td>Same rule as above: a string that equals a renamed function is renamed.</td>
 </tr>
 <tr>
 <td>collision rename</td>
 <td>&#39;views_ui_nojs_submit&#39; as a form submit name</td>
 <td>views/includes/admin.inc:558</td>
 <td>The form API ran the module&#39;s own no-JavaScript submit handler.</td>
-<td>The text is unchanged, so the form API calls the Drupal 11 core function of the same name. Not run.</td>
-<td>Same as the callable strings above: a form callback named by string is outside the rewriter&#39;s reach. The site needs a decision before delivery.</td>
+<td>Renamed with the module: the string takes the prefixed name, so the form API calls the renamed D7 function.</td>
+<td>Same rule as above: a string that equals a renamed function is renamed.</td>
 </tr>
 <tr>
 <td>collision rename</td>
 <td>&#39;views_view_is_disabled&#39; as a filter callable</td>
 <td>views/views.module:1619</td>
 <td>array_filter() kept the views the D7 function reported as disabled.</td>
-<td>The text is unchanged, so array_filter() calls the Drupal 11 core function of the same name. Not run.</td>
-<td>Same as views.module:1611. The site needs a decision before delivery.</td>
+<td>Renamed with the module: the string takes the prefixed name, so array_filter() calls the renamed D7 function.</td>
+<td>Same rule as above: a string that equals a renamed function is renamed.</td>
 </tr>
 <tr>
 <td>collision rename</td>
 <td>&#39;views_view_is_enabled&#39; as a filter callable</td>
 <td>views/views.module:1611</td>
 <td>array_filter() kept the views the D7 function reported as enabled.</td>
-<td>The text is unchanged, so array_filter() calls the Drupal 11 core function of the same name. Not run.</td>
-<td>A callable passed as a string is outside the rewriter&#39;s reach. The core function answers a different question about view status, so the site needs a decision before delivery.</td>
+<td>Renamed with the module: the string takes the prefixed name, so array_filter() calls the renamed D7 function.</td>
+<td>Same rule as above: a string that equals a renamed function is renamed, so core&#39;s different answer about view status is not reached.</td>
 </tr>
 <tr>
 <td>collision rename</td>
@@ -1232,6 +1344,174 @@
 </tr>
 <tr>
 <td>db</td>
+<td><code>{variable}</code> lists Drupal 11 state keys</td>
+<td>src/Drupal/Database/VariableTable.php sync()</td>
+<td>Held only variables.</td>
+<td>Also holds every Drupal 11 state key, such as <code>system.cron_last</code>.</td>
+<td>Drupal 11 keeps variables in state, so the table mirrors the whole state collection.</td>
+</tr>
+<tr>
+<td>db</td>
+<td><code>site_name</code>, <code>site_slogan</code>, <code>site_frontpage</code> in <code>{variable}</code></td>
+<td>src/Drupal/Database/VariableTable.php flush()</td>
+<td>A write stored the value, and variable_get() returned it.</td>
+<td>Rows come from system.site. A legacy write with a different value is refused and recorded; the config is not changed.</td>
+<td>variable_get() reads these three from system.site, so a state copy would never be read back.</td>
+</tr>
+<tr>
+<td>db</td>
+<td><code>$conf</code> overrides in settings.php</td>
+<td>src/Drupal/Database/VariableTable.php</td>
+<td><code>$conf</code> values replaced the table and the variable_get() answers.</td>
+<td>Not read and not stored.</td>
+<td>Drupal 11 has no <code>$conf</code>.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>objects in a variable row that a legacy write changed</td>
+<td>src/Drupal/Database/VariableTable.php flush()</td>
+<td>unserialize() restored the object.</td>
+<td>Restored as __PHP_Incomplete_Class. Only rows a legacy write changed are unserialized.</td>
+<td>Unrestricted unserialize() is refused by the project rules, and a flush that changed another row leaves state objects alone.</td>
+</tr>
+<tr>
+<td>db</td>
+<td><code>{languages}</code> table contents</td>
+<td>src/Drupal/Database/LanguagesTable.php</td>
+<td>Held the installed languages only.</td>
+<td>Rows come from the configurable language entities, without und and zxx. The enabled column follows the entity status.</td>
+<td>Drupal 7 never stored those two codes as languages.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>writes to <code>{languages}</code></td>
+<td>src/Drupal/Database/LanguagesTable.php</td>
+<td>A write persisted.</td>
+<td>A write is overwritten at the next sync when the entities change.</td>
+<td>Drupal 11 keeps languages as config; the table is a read view.</td>
+</tr>
+<tr>
+<td>db</td>
+<td><code>{node_revision}</code>, comment column</td>
+<td>src/Drupal/Database/EntityTable/NodeRevisionTable.php</td>
+<td>Stored the node comment setting on each revision row.</td>
+<td>Always 2 (open).</td>
+<td>Drupal 11 keeps the comment setting as a field on the node.</td>
+</tr>
+<tr>
+<td>db</td>
+<td><code>{node_revision}</code>, revisions with no default-language row</td>
+<td>src/Drupal/Database/EntityTable/NodeRevisionTable.php</td>
+<td>One row per revision.</td>
+<td>A revision with no default-language row in node_field_revision is left out.</td>
+<td>The view reads title, status, promote and sticky from node_field_revision.</td>
+</tr>
+<tr>
+<td>db</td>
+<td><code>{comment}</code> translations</td>
+<td>src/Drupal/Database/EntityTable/CommentTable.php</td>
+<td>One row per comment.</td>
+<td>Only the default-language row of each comment.</td>
+<td>Drupal 11 stores comment translations as extra rows; Drupal 7 had none.</td>
+</tr>
+<tr>
+<td>db</td>
+<td><code>{node_comment_statistics}</code> rows</td>
+<td>src/Drupal/Database/EntityTable/CommentTable.php</td>
+<td>One row per node.</td>
+<td>One row per comment field on the node, so a node with two comment fields has two rows with the same nid.</td>
+<td>Drupal 11 keys comment_entity_statistics by entity, entity type and field name.</td>
+</tr>
+<tr>
+<td>db</td>
+<td><code>{taxonomy_term_data}</code> translations and vid</td>
+<td>src/Drupal/Database/EntityTable/TermTables.php</td>
+<td>One row per term and language, with an integer vid.</td>
+<td>One row per term, the default-language row. The vid is the integer the taxonomy shim assigned on first read; a term whose vocabulary is gone reads 0.</td>
+<td>Drupal 11 stores translations as extra rows and keys vocabularies by machine name.</td>
+</tr>
+<tr>
+<td>db</td>
+<td><code>{taxonomy_vocabulary}</code> writes</td>
+<td>src/Drupal/Database/VocabularyTable.php</td>
+<td>Insert, update and delete changed vocabulary rows.</td>
+<td>The write lands in the mirror and is overwritten at the next sync.</td>
+<td>Vocabularies are config entities; the mirror is rewritten from them.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>entity writes: node type on an existing node</td>
+<td>src/Drupal/Database/EntityTable/EntityTableWrite.php assign()</td>
+<td>Set the node type.</td>
+<td>Refused and skipped; the rest of the write applies.</td>
+<td>The bundle of an existing entity is not changed through this path.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>entity writes: node vid, language, comment, tnid, translate; users theme, signature, signature_format, picture, data</td>
+<td>src/Drupal/Database/EntityTable/EntityTableWrite.php assign()</td>
+<td>Wrote the column.</td>
+<td>Refused and skipped; the rest of the write applies.</td>
+<td>Drupal 11 has no field for the column, or keeps the value on a revision or translation.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>entity writes: node insert or merge insert with no type</td>
+<td>src/Drupal/Database/EntityTable/EntityTableWrite.php insertRow()</td>
+<td>Inserted the row.</td>
+<td>No row added; returns 0.</td>
+<td>Drupal 11 needs a bundle to create a node.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>entity writes: users pass that is not an existing hash</td>
+<td>src/Drupal/Database/EntityTable/EntityTableWrite.php assign()</td>
+<td>Stored the value as given.</td>
+<td>Refused and skipped; returns 0 when it was the only column.</td>
+<td>A plain value would be hashed by Drupal 11 as if it were a password; only existing hashes are written.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>entity writes: truncate on a served entity table</td>
+<td>src/Drupal/Database/EntityTable/EntityTableWrite.php execute()</td>
+<td>Emptied the table.</td>
+<td>Recorded as refused; returns 0.</td>
+<td>Emptying the table would delete entities without their hooks.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>entity writes: builder method other than fields, values, key, insertFields, updateFields, condition, isNull, isNotNull</td>
+<td>src/Drupal/Database/EntityTable/EntityTableWrite.php __call()</td>
+<td>Applied the clause.</td>
+<td>Recorded as refused; the whole write returns 0.</td>
+<td>An unread clause would change which rows are written.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>entity writes: raw UPDATE or DELETE outside the single-table form (expressions in SET, joins, several tables, unknown operators)</td>
+<td>src/Drupal/Database/EntityTable/EntityTableWriteSql.php parse()</td>
+<td>Ran the query.</td>
+<td>Recorded as refused; returns 0.</td>
+<td>The shape has no Drupal 11 entity equivalent, so it is not guessed at.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>entity writes: a served table with no write mapping (node_revision, comment, term tables)</td>
+<td>src/Drupal/Database/EntityTable/EntityTableWrite.php execute()</td>
+<td>Ran the write.</td>
+<td>Recorded as refused; returns 0.</td>
+<td>Only node and users have a write mapping so far.</td>
+</tr>
+<tr>
+<td>db</td>
+<td>entity writes: users delete of uid 0</td>
+<td>src/Drupal/Database/EntityTable/EntityTableWrite.php delete()</td>
+<td>Deleted the anonymous row when it existed.</td>
+<td>Skipped; not deleted.</td>
+<td>uid 0 is the anonymous user, not an account.</td>
+</tr>
+<tr>
+<td>db</td>
 <td>db_ignore_slave</td>
 <td>includes/database/database.inc:3153</td>
 <td>Set $_SESSION[&#39;ignore_slave_server&#39;] to the request time plus maximum_replication_lag when a replica is configured.</td>
@@ -1512,6 +1792,14 @@
 </tr>
 <tr>
 <td>field</td>
+<td>field_config and field_config_instance tables</td>
+<td>src/Drupal/Database/MirroredTables.php</td>
+<td>Held one row per field and one per instance, written by field_create_field() and field_create_instance(), and read by direct queries.</td>
+<td>Created on first read and rewritten from the field storage and field config entities when that config changes. <code>data</code> holds the serialized Drupal 7 keys. A write by legacy code is lost at the next sync.</td>
+<td>Drupal 11 keeps fields as config entities and has no such table, so a direct query failed with &quot;no such table&quot;. The entities stay the source of truth.</td>
+</tr>
+<tr>
+<td>field</td>
 <td>field_extra_fields_get_display</td>
 <td>src/Drupal/functions/d7/</td>
 <td>Returned the pseudo-field display settings for the custom or default view mode.</td>
@@ -1597,6 +1885,14 @@
 <td>returned deleted instances</td>
 <td>empty list, recorded</td>
 <td>Drupal 11 keeps no deleted field instances to read, so the answer is the live instances, which is none for a deleted-only query.</td>
+</tr>
+<tr>
+<td>field</td>
+<td>field_sync_field_status</td>
+<td>src/Drupal/functions/d7/modules/field.php</td>
+<td>Set the active and storage_active flags of every field from the enabled modules.</td>
+<td>Records the call and changes nothing.</td>
+<td>Drupal 11 fields have no active flag, and a field whose module is gone is not loaded.</td>
 </tr>
 <tr>
 <td>field</td>
@@ -1693,6 +1989,22 @@
 <td>Returned each filter definition with its cache setting.</td>
 <td>Returns each definition with title, description, module and weight. The cache key is not present.</td>
 <td>Drupal 11 filter plugins have no cache setting to report.</td>
+</tr>
+<tr>
+<td>forms</td>
+<td>form_execute_handlers</td>
+<td>src/Drupal/functions/d7/includes/form.php</td>
+<td>Queued submit handlers into a pending batch when a batch was set.</td>
+<td>Submit handlers run in place.</td>
+<td>The batch API is not ported.</td>
+</tr>
+<tr>
+<td>forms</td>
+<td>form_get_cache</td>
+<td>src/Drupal/functions/d7/includes/form.php</td>
+<td>Read cache_form, gave an immutable cached form a new build ID and loaded the build-info include files.</td>
+<td>Reads the keyvalue.expirable form and form_state stores, checks the token as Drupal 7 did and replaces the state; include files are not loaded and build IDs are not regenerated.</td>
+<td>The Drupal 11 form_cache service is private.</td>
 </tr>
 <tr>
 <td>forms</td>
@@ -1959,6 +2271,22 @@
 <td>D7 toolkits were per-toolkit PHP functions. The Drupal 11 toolkit is a plugin with its own operation set, so the port supports the operations the ported callers use.</td>
 </tr>
 <tr>
+<td>collision rename</td>
+<td>theme preprocess of a delivered module</td>
+<td>src/Drupal/Theme/Registry.php useRenamedTemplatePreprocess()</td>
+<td>The theme layer ran template_preprocess_HOOK for the module&#39;s hook.</td>
+<td>With the rename switch on, a module named anachron_* runs anachron_template_preprocess_HOOK in the same place for the hooks it declares, and core&#39;s same-name function does not run for those hooks. With the switch off, core&#39;s function runs as before.</td>
+<td>The rename moved the name, so the lookup follows it, keyed on the declaring module.</td>
+</tr>
+<tr>
+<td>ingest</td>
+<td>module_hook, module_invoke, module_load_include, module_load_install and drupal_get_path with a Drupal 7 module name</td>
+<td>src/Drupal/functions/module.php; src/Drupal/functions/legacy-removed.php; src/Drupal/functions/common.php</td>
+<td>The Drupal 7 name identified the module.</td>
+<td>With the rename switch on, the Drupal 7 name resolves to its alias; an entry point file (module, install, theme) is looked up under the alias and any other include keeps its Drupal 7 name. Kept Drupal 7 hook implementations dispatch only when declared in the alias directory. With the switch off nothing changes.</td>
+<td>The installed module name is the alias when the rename is on.</td>
+</tr>
+<tr>
 <td>ingest</td>
 <td>calls to collision functions of a module that is not moved</td>
 <td>bin/convert-info.php, the names passed to CollisionIngest::apply()</td>
@@ -1979,8 +2307,8 @@
 <td>views package is not moved</td>
 <td>bin/convert-info.php, views/views.info and views/views_ui.info</td>
 <td>One directory, views, held two Drupal 7 modules.</td>
-<td>Both modules stay in views under their own names, and no function of either is renamed. The rename skips the package and reports it in coreCollisionSkipped.</td>
-<td>The alias rule moves one directory per module. Two aliased modules in one directory need the package split into two directories, which is a design decision not made here.</td>
+<td>Both modules move together into anachron_views, named after the directory&#39;s module. The entry files (info, module, install) take each module&#39;s alias; every other file keeps its name and both modules share it. One collision pass runs over the directory with both modules&#39; names.</td>
+<td>Drupal 11 discovery reads every .info.yml in a directory, so two modules can share one. The check was read in ExtensionDiscovery::scanDirectory; no module of the package has been loaded in Drupal.</td>
 </tr>
 <tr>
 <td>install profile</td>
@@ -1989,6 +2317,22 @@
 <td>Read the distribution profile&#39;s .info file.</td>
 <td>Reads the file when it exists. Otherwise reads the NAME.info.yml beside it, or the install profile of that name for a path under profiles/, and returns Drupal 7 keys: dependencies without the project prefix, install as dependencies, no type. Returns an empty array when neither exists.</td>
 <td>A Drupal 11 profile ships NAME.info.yml and sits under core/profiles. <code>distro_update_get_profile()</code> is one caller (Panopoly run on 2026-12-07). The keys Drupal 11 has no source for, such as project, are not set.</td>
+</tr>
+<tr>
+<td>language</td>
+<td>locale() with a null string</td>
+<td>src/Drupal/functions/d7/modules/locale.php</td>
+<td>Returned the cache of every string looked up on the page, keyed by language, context and source.</td>
+<td>Returns an empty array and records a refused note.</td>
+<td>Drupal 11 keeps no per-request string cache.</td>
+</tr>
+<tr>
+<td>language</td>
+<td>locale() with a string that has no translation</td>
+<td>src/Drupal/functions/d7/modules/locale.php</td>
+<td>Returned the source and added the string to locales_source for the translation interface.</td>
+<td>Returns the source and writes no locales_source row.</td>
+<td>The shim does not feed the Drupal 7 translation tables.</td>
 </tr>
 <tr>
 <td>language</td>
@@ -2256,6 +2600,14 @@
 </tr>
 <tr>
 <td>node</td>
+<td>node_form_submit_build_node</td>
+<td>src/Drupal/functions/d7/modules/node.php</td>
+<td>Cleared the button&#39;s submit handlers, ran the form-level handlers, copied the values with entity_form_submit_build_entity and ran node_submit.</td>
+<td>Runs the form-level submit handlers directly and copies the values; node_submit is not run, so the author name and the created-from-date are not set.</td>
+<td>The port&#39;s form state cannot unset submit_handlers, and node_submit is not ported.</td>
+</tr>
+<tr>
+<td>node</td>
 <td>book_get_books</td>
 <td>src/Drupal/functions/d7/</td>
 <td>Joined the menu_links columns of each book root into its row.</td>
@@ -2437,6 +2789,14 @@
 <td>Read values from the profile_field and profile_value tables for the profile fields it knew.</td>
 <td>Every configurable field on the user entity is treated as a profile field. A single-value field sets its first value, and a multi-value field sets the list of values.</td>
 <td>Drupal 11 has no profile_field table, so the port cannot know which fields D7 would have listed. Treating all configurable user fields as profile fields is the widest reading of the D7 data.</td>
+</tr>
+<tr>
+<td>registry</td>
+<td>registry and registry_file tables</td>
+<td>src/Drupal/Database/MirroredTables.php</td>
+<td>Listed every class and interface with its file, and was read by autoloaders and by modules that look up where a class lives.</td>
+<td>Created empty on first use. A module can write rows and read them back, and nothing else fills them.</td>
+<td>Drupal 11 loads classes through Composer and has no registry, so a direct query failed with &quot;no such table&quot;.</td>
 </tr>
 <tr>
 <td>registry</td>
@@ -2655,14 +3015,6 @@
 <td>Drupal 11 restores session data on start and keeps no session-started static flag, so the flag has no reader to set.</td>
 </tr>
 <tr>
-<td>sessions</td>
-<td>drupal_save_session</td>
-<td>src/Drupal/functions/d7/</td>
-<td>Set a flag that stopped drupal_session_commit() from writing the session.</td>
-<td>The flag is kept and drupal_session_commit() honours it. Drupal 11 still saves the session when the request ends, so setting the flag to false does not prevent that save.</td>
-<td>The save at request termination belongs to the Drupal 11 session manager. Removing it needs a subscriber that is not part of this port.</td>
-</tr>
-<tr>
 <td>shortcut</td>
 <td>shortcut_set_load and shortcut_current_displayed_set</td>
 <td>src/Drupal/functions/d7/ (shortcut_set_load, shortcut_current_displayed_set)</td>
@@ -2869,6 +3221,14 @@
 <td>Returned the theme output of the update report page.</td>
 <td>Returns the render array from the Drupal 11 update module report controller.</td>
 <td>Drupal 11 page callbacks return render arrays, so the caller gets a renderable with the same report. The markup differs from the Drupal 7 theme output.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>user_login_submit</td>
+<td>src/Drupal/functions/d7/modules/user.php</td>
+<td>Logged in the uid in the form state and passed the form state to hook_user_login.</td>
+<td>Logs in through Drupal 11 user_login_finalize($account); the submitted values do not reach hook_user_login, and an unknown uid is recorded as refused.</td>
+<td>Drupal 11 finalize takes the account only.</td>
 </tr>
 <tr>
 <td>user</td>
