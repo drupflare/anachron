@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Drupal\Cache;
 
+use Drupflare\Anachron\Drupal\Database\LegacyEntityTables;
 use Drupflare\Anachron\Drupal\Database\MirroredTables;
 use Drupflare\Anachron\Drupal\Database\PersistedSchema;
 use Drupflare\Anachron\Drupal\Path\UrlAlias;
@@ -112,7 +113,7 @@ final class LegacyTables
 			UrlAlias::TABLE => 'path_alias',
 			MirroredTables::FIELD_CONFIG => 'field_storage_config',
 			MirroredTables::FIELD_INSTANCE => 'field_config',
-			default => null,
+			default => LegacyEntityTables::entityType($table),
 		};
 	}
 

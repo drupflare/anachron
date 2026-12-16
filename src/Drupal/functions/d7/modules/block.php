@@ -162,3 +162,35 @@ if (!function_exists('_block_render_blocks')) {
 		return $region_blocks;
 	}
 }
+
+if (!function_exists('block_load')) {
+	/**
+	 * Returns a block's row, as Drupal 7's block_load() did.
+	 *
+	 * A block with no row comes back as a stub with its module and delta, as Drupal 7 returned it.
+	 *
+	 * @param string $module
+	 *   The module that defines the block.
+	 * @param string $delta
+	 *   The block delta.
+	 *
+	 * @return object
+	 *   The first matching {block} row, or a stub.
+	 */
+	function block_load($module, $delta)
+	{
+		$block = null;
+		if (isset($delta)) {
+			$block = db_query('SELECT * FROM {block} WHERE module = :module AND delta = :delta', [
+				':module' => $module,
+				':delta' => $delta,
+			])->fetchObject();
+		}
+		if (empty($block)) {
+			$block = new \stdClass();
+			$block->module = $module;
+			$block->delta = $delta;
+		}
+		return $block;
+	}
+}

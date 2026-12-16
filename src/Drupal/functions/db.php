@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Drupflare\Anachron\Drupal\Cache\LegacyCondition;
 use Drupflare\Anachron\Drupal\DB;
+use Drupflare\Anachron\Drupal\Database\EntityTable\EntityTableWrite;
+use Drupflare\Anachron\Drupal\Database\LegacyEntityTables;
 use Drupflare\Anachron\Drupal\Path\UrlAlias;
 use Drupflare\Anachron\Drupal\Path\UrlAliasDelete;
 use Drupflare\Anachron\Drupal\Role\RoleTables;
@@ -23,6 +25,10 @@ use Drupflare\Anachron\Drupal\Role\RoleTableWrite;
 function db_query(string $query, array $args = [], array $options = [])
 {
 	[$query, $args] = DB::expandArrays(UrlAlias::rewrite($query), $args);
+	if (LegacyEntityTables::writesTo($query)) {
+		return EntityTableWrite::raw($query, $args);
+	}
+	$query = LegacyEntityTables::rewrite($query);
 	if (RoleTableSql::mentions($query)) {
 		return RoleTableSql::run($query, $args);
 	}
@@ -41,6 +47,7 @@ function db_query_range(
 	array $options = [],
 ) {
 	[$query, $args] = DB::expandArrays(UrlAlias::rewrite($query), $args);
+	$query = LegacyEntityTables::rewrite($query);
 	if (RoleTableSql::mentions($query)) {
 		return RoleTableSql::run($query, $args, [(int) $from, (int) $count]);
 	}
@@ -68,6 +75,9 @@ function db_insert(string $table, array $options = [])
 	if (RoleTables::handles($table)) {
 		return new RoleTableWrite($table, 'insert');
 	}
+	if (LegacyEntityTables::handles($table)) {
+		return new EntityTableWrite($table, 'insert');
+	}
 	$connection = DB::forTable($table, $options);
 	return DB::writing($table, $connection->insert($table, $options), $connection);
 }
@@ -76,6 +86,9 @@ function db_merge(string $table, array $options = [])
 {
 	if (RoleTables::handles($table)) {
 		return new RoleTableWrite($table, 'merge');
+	}
+	if (LegacyEntityTables::handles($table)) {
+		return new EntityTableWrite($table, 'merge');
 	}
 	$connection = DB::forTable($table, $options);
 	return DB::writing($table, $connection->merge($table, $options), $connection);
@@ -86,6 +99,9 @@ function db_update(string $table, array $options = [])
 	if (RoleTables::handles($table)) {
 		return new RoleTableWrite($table, 'update');
 	}
+	if (LegacyEntityTables::handles($table)) {
+		return new EntityTableWrite($table, 'update');
+	}
 	$connection = DB::forTable($table, $options);
 	return DB::writing($table, $connection->update($table, $options), $connection);
 }
@@ -94,6 +110,9 @@ function db_delete(string $table, array $options = [])
 {
 	if (RoleTables::handles($table)) {
 		return new RoleTableWrite($table, 'delete');
+	}
+	if (LegacyEntityTables::handles($table)) {
+		return new EntityTableWrite($table, 'delete');
 	}
 	if ($table === UrlAlias::TABLE) {
 		return new UrlAliasDelete(DB::get($options));
@@ -106,6 +125,9 @@ function db_truncate(string $table, array $options = [])
 {
 	if (RoleTables::handles($table)) {
 		return new RoleTableWrite($table, 'truncate');
+	}
+	if (LegacyEntityTables::handles($table)) {
+		return new EntityTableWrite($table, 'truncate');
 	}
 	$connection = DB::forTable($table, $options);
 	return DB::writing($table, $connection->truncate($table, $options), $connection);
@@ -121,6 +143,16 @@ function db_select(string $table, ?string $alias = null, array $options = [])
 		return DB::reading(
 			$table,
 			$connection->select(UrlAlias::select($connection), $alias ?? $table, $options),
+		);
+	}
+	if (LegacyEntityTables::handles($table)) {
+		return DB::reading(
+			$table,
+			$connection->select(
+				LegacyEntityTables::select($connection, $table),
+				$alias ?? $table,
+				$options,
+			),
 		);
 	}
 	return DB::reading($table, $connection->select($table, $alias, $options));

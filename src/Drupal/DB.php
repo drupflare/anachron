@@ -12,7 +12,7 @@ use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\Cache\LegacyTables;
 use Drupflare\Anachron\Drupal\Cache\QueryTables;
 use Drupflare\Anachron\Drupal\Cache\TrackedQuery;
-use Drupflare\Anachron\Drupal\Database\MirroredTables;
+use Drupflare\Anachron\Drupal\Database\Mirrors;
 use Drupflare\Anachron\Drupal\Extension\SystemTable;
 use Drupflare\Anachron\Drupal\Extension\SystemTableQuery;
 
@@ -60,9 +60,7 @@ final class DB
 		if ($table === SystemTable::TABLE) {
 			SystemTable::sync($connection);
 		}
-		if (MirroredTables::handles($table)) {
-			MirroredTables::sync($connection);
-		}
+		Mirrors::table($connection, $table);
 		return $connection;
 	}
 
@@ -153,9 +151,7 @@ final class DB
 		if ($system) {
 			SystemTable::sync($connection);
 		}
-		if (MirroredTables::mentions($query)) {
-			MirroredTables::sync($connection);
-		}
+		Mirrors::query($connection, $query);
 		$result = $run($connection, $options);
 		if (QueryTables::isWrite($query)) {
 			$tables = QueryTables::tables($query);
@@ -167,6 +163,7 @@ final class DB
 			if ($system) {
 				SystemTable::flush($connection);
 			}
+			Mirrors::writtenQuery($connection, $query);
 		} else {
 			LegacyTables::readQuery($query);
 		}

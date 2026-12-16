@@ -6,7 +6,8 @@ namespace Drupflare\Anachron\Drupal\Cache;
 
 use Drupal\Core\Database\Query\SelectInterface;
 use Drupflare\Anachron\Drupal\Database\CountedStatement;
-use Drupflare\Anachron\Drupal\Database\MirroredTables;
+use Drupflare\Anachron\Drupal\Database\LegacyEntityTables;
+use Drupflare\Anachron\Drupal\Database\Mirrors;
 use Drupflare\Anachron\Drupal\Path\UrlAlias;
 
 /**
@@ -52,8 +53,14 @@ final class TrackedQuery
 			if (($arguments[$at] ?? null) === UrlAlias::TABLE) {
 				$arguments[$at] = UrlAlias::select(\Drupal::database());
 			}
-			if (is_string($arguments[$at] ?? null) && MirroredTables::handles($arguments[$at])) {
-				MirroredTables::sync(\Drupal::database());
+			if (is_string($arguments[$at] ?? null)) {
+				Mirrors::table(\Drupal::database(), $arguments[$at]);
+				if (LegacyEntityTables::handles($arguments[$at])) {
+					$arguments[$at] = LegacyEntityTables::select(
+						\Drupal::database(),
+						$arguments[$at],
+					);
+				}
 			}
 		}
 		if ($method === 'condition' && is_array($arguments[1] ?? null)) {
@@ -69,6 +76,7 @@ final class TrackedQuery
 			if ($this->write) {
 				$result = $this->inner->execute(...$arguments);
 				LegacyTables::write([$this->table]);
+				Mirrors::written(\Drupal::database(), $this->table);
 				return $result;
 			}
 			$this->tagReads($this->inner);
