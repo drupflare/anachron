@@ -55,6 +55,8 @@ Drupal 12.0.0 was released on 2026-12-11. The class-loading gate has since run a
 
 Drupal 12.0.1 reads procedural hooks from `.module`, `.profile` and `.install` files only (`HookCollectorPass::$proceduralFileExtensions`), where 11.4.11 also reads `.inc` files, and `ModuleHandler` no longer has `hookIncludes` or `hookGroupIncludes` (`local source`, both read from the 12.0.1 tarball). `IncludeHooks` finds the include-file implementations itself so that one scan serves both cores.
 
+`smoke/drive.php` boots a minimal site on 11.4.14 and on 12.0.1 with anachron required (12.0.1 also with contrib `drupal/search` 1.0.0), enables two fixture modules and passes all 12 checks on each core (`local source`, one run per core, spread not measured). A scan of the procedural files in core found 251 functions that 11.4.14 defines and 12.0.1 does not, and 60 of them share a name with a function in the Panopoly Drupal 7 core tree (`local source`, token-level count). Eight constants went with them, among them `SAVED_DELETED` and the four `REQUIREMENT_*` constants.
+
 ## Method
 
 `scripts/inventory` produces every count here. It reads a tree and reports hook names defined in `*.api.php`, `@deprecated` tags grouped by the first removal major in each tag, function and class names, and class aliases. Function and class names come from PHP's tokenizer (`token_get_all`). A guarded definition counts. Methods and closures don't. `class_alias` and `JLoader::registerAlias` names count as aliases, and a class that survives as an alias isn't reported as removed. `scripts/inventory/calls.php` counts calls to a given list of function names the same way, skipping method calls, static calls, definitions and `new`.
