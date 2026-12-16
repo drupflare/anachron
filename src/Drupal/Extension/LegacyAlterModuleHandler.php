@@ -106,6 +106,61 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	private bool $includingModuleFiles = false;
 
 	/**
+	 * The hooks found in include files, by hook and function name, from the compiler pass.
+	 *
+	 * @var array<string, array<string, array{module: string, file: string}>>
+	 */
+	private array $includeHooks = [];
+
+	/**
+	 * Sets the hooks found in the include files of the enabled modules.
+	 *
+	 * @param array<string, array<string, array{module: string, file: string}>> $hooks
+	 *   The scan result of IncludeHooks.
+	 */
+	public function setIncludeHooks(array $hooks): void
+	{
+		$this->includeHooks = $hooks;
+	}
+
+	/**
+	 * Includes the files of a hook's include-file implementations and adds them to core's list.
+	 *
+	 * Drupal 11.4 finds these itself and Drupal 12 does not, so an implementation core already
+	 * lists is left where core put it. A new one goes after the last entry of a module that is not
+	 * later in the module list, which keeps core's own order for everything else.
+	 *
+	 * @param string $hook
+	 *   The hook name.
+	 */
+	private function addIncludeHooks(string $hook): void
+	{
+		$order = array_flip(array_keys($this->moduleList));
+		foreach ($this->includeHooks[$hook] ?? [] as $function => $found) {
+			$module = $found['module'];
+			if (!isset($order[$module])) {
+				continue;
+			}
+			include_once $this->root . '/' . $found['file'];
+			if (!function_exists($function) || isset($this->hookLists[$hook][$function])) {
+				continue;
+			}
+			$list = $this->hookLists[$hook] ?? [];
+			$position = 0;
+			$count = 0;
+			foreach ($list as $listed) {
+				$count++;
+				if (($order[$listed] ?? PHP_INT_MAX) <= $order[$module]) {
+					$position = $count;
+				}
+			}
+			$this->hookLists[$hook] =
+				array_slice($list, 0, $position, true) + [$function => $module] +
+				array_slice($list, $position, null, true);
+		}
+	}
+
+	/**
 	 * Clears the implementation cache, including the alias lists.
 	 */
 	public function resetImplementations()
@@ -129,12 +184,7 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	{
 		// loads the hook data, which core reads lazily, without building a list for a real hook
 		parent::getHookImplementationList('anachron_hook_data_load');
-		foreach (
-			array_merge($this->hookIncludes[$hook] ?? [], $this->hookGroupIncludes[$hook] ?? [])
-			as $include
-		) {
-			include_once $include;
-		}
+		$this->addIncludeHooks($hook);
 		foreach ($this->hookLists[$hook] ?? [] as $identifier => $module) {
 			$identifier = (string) $identifier;
 			if (str_contains($identifier, ':') || function_exists($identifier)) {

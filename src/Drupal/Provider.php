@@ -14,6 +14,7 @@ use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheSubscriber;
 use Drupflare\Anachron\Drupal\Controller\RetrofitTitleResolver;
 use Drupflare\Anachron\Drupal\DependencyInjection\Compiler\FilesAutoloaderPass;
+use Drupflare\Anachron\Drupal\DependencyInjection\Compiler\IncludeHooksPass;
 use Drupflare\Anachron\Drupal\DependencyInjection\Compiler\MemoryCacheFactoryPass;
 use Drupflare\Anachron\Drupal\Entity\EntityTypeManager;
 use Drupflare\Anachron\Drupal\EventSubscriber\HookExit;
@@ -264,6 +265,7 @@ class Provider extends ServiceProviderBase
 
 		$container->addCompilerPass(new FilesAutoloaderPass());
 		$container->addCompilerPass(new MemoryCacheFactoryPass());
+		$container->addCompilerPass(new IncludeHooksPass());
 	}
 
 	public function alter(ContainerBuilder $container)

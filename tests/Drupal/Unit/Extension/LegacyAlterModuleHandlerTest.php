@@ -452,6 +452,110 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		$this->addToAssertionCount(1);
 	}
 
+	public function testAnIncludeFileHookCoreDidNotListIsIncludedAndListed(): void
+	{
+		$function = 'anachron_incl_only_probe';
+		$this->includeModule('anachron_incl_only', 'anachron_incl_only.views.inc');
+		$handler = $this->handlerFor('probe', [], ['anachron_incl_only']);
+		$handler->setIncludeHooks([
+			'probe' => [
+				$function => [
+					'module' => 'anachron_incl_only',
+					'file' => 'modules/anachron_incl_only/anachron_incl_only.views.inc',
+				],
+			],
+		]);
+
+		$list = $this->implementations($handler, 'probe');
+
+		self::assertSame(['anachron_incl_only'], $list->modules);
+		self::assertSame([$function], $list->listeners);
+	}
+
+	public function testAnIncludeFileHookCoreAlreadyListedIsListedOnce(): void
+	{
+		$function = 'anachron_incl_once_probe';
+		$this->includeModule('anachron_incl_once', 'anachron_incl_once.views.inc');
+		$handler = $this->handlerFor(
+			'probe',
+			[$function => 'anachron_incl_once'],
+			['anachron_incl_once'],
+		);
+		$handler->setIncludeHooks([
+			'probe' => [
+				$function => [
+					'module' => 'anachron_incl_once',
+					'file' => 'modules/anachron_incl_once/anachron_incl_once.views.inc',
+				],
+			],
+		]);
+
+		$list = $this->implementations($handler, 'probe');
+
+		self::assertSame([$function], $list->listeners);
+	}
+
+	public function testIncludeFileHooksTakeTheirPlaceInModuleOrder(): void
+	{
+		$modules = ['anachron_incl_a', 'anachron_incl_b', 'anachron_incl_c'];
+		$found = [];
+		foreach ($modules as $module) {
+			$this->includeModule($module, "$module.inc");
+			$found["{$module}_probe"] = [
+				'module' => $module,
+				'file' => "modules/$module/$module.inc",
+			];
+		}
+		$handler = $this->handlerFor(
+			'probe',
+			['anachron_incl_c_probe' => 'anachron_incl_c'],
+			$modules,
+		);
+		$handler->setIncludeHooks(['probe' => $found]);
+
+		$list = $this->implementations($handler, 'probe');
+
+		self::assertSame(['anachron_incl_a', 'anachron_incl_b', 'anachron_incl_c'], $list->modules);
+	}
+
+	public function testAnIncludeFileHookOfAModuleThatIsNotEnabledIsLeftOut(): void
+	{
+		$handler = $this->handlerFor('probe', [], ['anachron_views']);
+		$handler->setIncludeHooks([
+			'probe' => [
+				'anachron_incl_off_probe' => [
+					'module' => 'anachron_incl_off',
+					'file' => 'modules/anachron_incl_off/anachron_incl_off.inc',
+				],
+			],
+		]);
+
+		$list = $this->implementations($handler, 'probe');
+
+		self::assertSame([], $list->listeners);
+	}
+
+	/**
+	 * Creates a module directory holding one include file that defines MODULE_probe().
+	 */
+	private function includeModule(string $module, string $file): void
+	{
+		mkdir($this->root . "/modules/$module", 0777, true);
+		file_put_contents($this->root . "/modules/$module/$module.info.yml", "name: $module\n");
+		file_put_contents(
+			$this->root . "/modules/$module/$file",
+			"<?php\nfunction {$module}_probe() {}\n",
+		);
+	}
+
+	private function implementations(
+		LegacyAlterModuleHandler $handler,
+		string $hook,
+	): ImplementationList {
+		$method = new \ReflectionMethod($handler, 'getHookImplementationList');
+		return $method->invoke($handler, $hook);
+	}
+
 	private function module(string $function, string $module): void
 	{
 		$file = $this->root . "/modules/$module/$module.module";
@@ -500,19 +604,35 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		array $implementations,
 		string $module = 'anachron_views',
 	): LegacyAlterModuleHandler {
+		return $this->handlerFor($hook, $implementations, [$module]);
+	}
+
+	/**
+	 * @param array<string, string> $implementations
+	 *   Core's list for the hook, as module names by function name.
+	 * @param string[] $modules
+	 *   The enabled modules, in module order.
+	 */
+	private function handlerFor(
+		string $hook,
+		array $implementations,
+		array $modules,
+	): LegacyAlterModuleHandler {
 		$cache = $this->createStub(CacheBackendInterface::class);
 		$cache
 			->method('get')
 			->willReturn((object) ['data' => ['hook_list' => [$hook => $implementations]]]);
+		$list = [];
+		foreach ($modules as $module) {
+			$list[$module] = [
+				'type' => 'module',
+				'pathname' => "modules/$module/$module.info.yml",
+				'filename' => "$module.info.yml",
+			];
+		}
 		return new LegacyAlterModuleHandler(
 			$this->root,
-			[
-				$module => [
-					'type' => 'module',
-					'pathname' => "modules/$module/$module.info.yml",
-					'filename' => "$module.info.yml",
-				],
-			],
+			$list,
 			$this->createStub(KeyValueFactoryInterface::class),
 			new CallableResolver(new ClassResolver($this->createStub(ContainerInterface::class))),
 			$cache,

@@ -1,0 +1,5 @@
+name: Include hooks example
+description: Hooks that live in include files.
+package: Example modules
+type: module
+core_version_requirement: ^10
