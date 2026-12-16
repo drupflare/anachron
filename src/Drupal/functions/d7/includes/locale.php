@@ -93,3 +93,19 @@ if (!function_exists('locale_add_language')) {
 		module_invoke_all('multilingual_settings_changed');
 	}
 }
+
+if (!function_exists('country_get_list')) {
+	/**
+	 * Lists every country as code and name, as Drupal 7's country_get_list() did.
+	 *
+	 * Drupal 11's country manager builds the list and lets modules alter it through
+	 * hook_countries_alter(), which is the hook Drupal 7 altered it with.
+	 *
+	 * @return string[]
+	 *   Country names keyed by country code.
+	 */
+	function country_get_list()
+	{
+		return array_map('strval', \Drupal::service('country_manager')->getList());
+	}
+}

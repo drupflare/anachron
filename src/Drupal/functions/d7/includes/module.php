@@ -212,3 +212,45 @@ if (!function_exists('_module_build_dependencies')) {
 		return $files;
 	}
 }
+
+if (!function_exists('module_load_all')) {
+	/**
+	 * Loads every enabled module's file, as Drupal 7's module_load_all() did.
+	 *
+	 * Drupal 11 has loaded the module files when the container is built, so this loads any
+	 * that are missing and keeps Drupal 7's flag. A null argument only reads the flag.
+	 *
+	 * @param bool|null $bootstrap
+	 *   True for the bootstrap modules only, which is read as a request to load none more.
+	 *   Null reports whether a full load has run.
+	 *
+	 * @return bool
+	 *   True once a full load has run.
+	 */
+	function module_load_all($bootstrap = false)
+	{
+		static $has_run = false;
+		if (isset($bootstrap)) {
+			\Drupal::moduleHandler()->loadAll();
+			$has_run = !$bootstrap;
+		}
+		return $has_run;
+	}
+}
+
+if (!function_exists('module_load_all_includes')) {
+	/**
+	 * Loads an include file of each enabled module, as Drupal 7's module_load_all_includes() did.
+	 *
+	 * @param string $type
+	 *   The include's extension, without the dot.
+	 * @param string|null $name
+	 *   The include's base name, or null for the module's own name.
+	 */
+	function module_load_all_includes($type, $name = null)
+	{
+		foreach (module_list() as $module) {
+			module_load_include($type, $module, $name);
+		}
+	}
+}

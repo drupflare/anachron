@@ -315,3 +315,21 @@ if (!function_exists('_filter_htmlcorrector')) {
 		return filter_dom_serialize(filter_dom_load($text));
 	}
 }
+
+if (!function_exists('filter_format_exists')) {
+	/**
+	 * Tells whether a text format exists, as Drupal 7's filter_format_exists() did.
+	 *
+	 * A disabled format still exists, as it did in Drupal 7.
+	 *
+	 * @param string $format_id
+	 *   The format ID.
+	 *
+	 * @return bool
+	 *   True when the format exists.
+	 */
+	function filter_format_exists($format_id)
+	{
+		return FilterFormat::load((string) $format_id) !== null;
+	}
+}

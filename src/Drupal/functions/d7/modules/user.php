@@ -557,3 +557,25 @@ if (!function_exists('user_multiple_role_edit')) {
 		}
 	}
 }
+
+if (!function_exists('user_validate_mail')) {
+	/**
+	 * Checks a user's email address, as Drupal 7's user_validate_mail() did.
+	 *
+	 * @param string $mail
+	 *   The email address.
+	 *
+	 * @return \Drupal\Core\StringTranslation\TranslatableMarkup|null
+	 *   The error message when the address is empty or invalid, otherwise nothing.
+	 */
+	function user_validate_mail($mail)
+	{
+		if (!$mail) {
+			return t('You must enter an e-mail address.');
+		}
+		if (!valid_email_address($mail)) {
+			return t('The e-mail address %mail is not valid.', ['%mail' => $mail]);
+		}
+		return null;
+	}
+}

@@ -104,3 +104,22 @@ if (!function_exists('db_escape_table')) {
 		return \Drupal::database()->escapeTable($table);
 	}
 }
+
+if (!function_exists('db_escape_field')) {
+	/**
+	 * Restricts a column or constraint name to safe characters, as Drupal 7's db_escape_field() did.
+	 *
+	 * Drupal 11's escapeField() also quotes the name, which would break a name used as a key or a
+	 * field in a builder, so only the character filter is kept.
+	 *
+	 * @param string $field
+	 *   The field name.
+	 *
+	 * @return string
+	 *   The field name with every character except letters, digits, underscores and dots removed.
+	 */
+	function db_escape_field($field)
+	{
+		return preg_replace('/[^A-Za-z0-9_.]+/', '', (string) $field);
+	}
+}

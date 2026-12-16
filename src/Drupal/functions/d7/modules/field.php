@@ -2145,3 +2145,20 @@ if (!function_exists('_update_7000_field_read_fields')) {
 		return $fields;
 	}
 }
+
+if (!function_exists('field_sync_field_status')) {
+	/**
+	 * Refreshes the active flags of fields, as Drupal 7's field_sync_field_status() did.
+	 *
+	 * Drupal 11 fields have no active or storage_active flag, and a field whose module is gone
+	 * is not loaded, so there is nothing to refresh.
+	 */
+	function field_sync_field_status()
+	{
+		CompatibilityRecord::note(
+			'field_sync_field_status()',
+			CompatibilityRecord::CHANGED,
+			'Drupal 11 fields have no active flag, so nothing is refreshed',
+		);
+	}
+}

@@ -84,3 +84,21 @@ if (!function_exists('drupal_session_start')) {
 		}
 	}
 }
+
+if (!function_exists('drupal_session_destroy_uid')) {
+	/**
+	 * Deletes every session of a user, as Drupal 7's drupal_session_destroy_uid() did.
+	 *
+	 * Nothing is deleted when drupal_save_session() turned saving off.
+	 *
+	 * @param int $uid
+	 *   The user ID.
+	 */
+	function drupal_session_destroy_uid($uid)
+	{
+		if (!drupal_save_session()) {
+			return;
+		}
+		\Drupal::service('session_manager')->delete((int) $uid);
+	}
+}

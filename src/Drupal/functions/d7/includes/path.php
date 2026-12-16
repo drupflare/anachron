@@ -60,6 +60,39 @@ if (!function_exists('drupal_get_normal_path')) {
 	}
 }
 
+if (!function_exists('drupal_lookup_path')) {
+	/**
+	 * Looks up an alias or a source path, as Drupal 7's drupal_lookup_path() did.
+	 *
+	 * @param string $action
+	 *   The action: wipe clears the alias cache, alias finds the alias of an internal path and
+	 *   source finds the internal path of an alias.
+	 * @param string $path
+	 *   The path to look up.
+	 * @param string|null $path_language
+	 *   The language code to look the path up in.
+	 *
+	 * @return string|false
+	 *   The alias or source path without a leading slash, or false when there is none.
+	 */
+	function drupal_lookup_path($action, $path = '', $path_language = null)
+	{
+		if ($action === 'wipe') {
+			\Drupal::service('path_alias.manager')->cacheClear();
+		} elseif ($path !== '' && $action === 'alias') {
+			$alias = drupal_get_path_alias($path, $path_language);
+			return $alias !== ltrim($path, '/') ? $alias : false;
+		} elseif ($path !== '' && $action === 'source') {
+			$source = \Drupal::service('path_alias.manager')->getPathByAlias(
+				'/' . ltrim($path, '/'),
+				$path_language,
+			);
+			return $source !== '/' . ltrim($path, '/') ? ltrim($source, '/') : false;
+		}
+		return false;
+	}
+}
+
 if (!function_exists('drupal_is_front_page')) {
 	/**
 	 * Tells whether the current page is the front page, as Drupal 7's drupal_is_front_page() did.
