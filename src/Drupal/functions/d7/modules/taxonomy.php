@@ -209,6 +209,8 @@ if (!function_exists('taxonomy_vocabulary_delete')) {
 	 */
 	function taxonomy_vocabulary_delete($vid): int
 	{
+		// core 12 dropped this constant and core 11 loads it after this file
+		defined('SAVED_DELETED') || define('SAVED_DELETED', 3);
 		$vocabulary = anachron_taxonomy_vocabulary_by_vid($vid);
 		if ($vocabulary === null) {
 			return SAVED_DELETED;

@@ -7,8 +7,7 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Functions\D7;
 require_once dirname(__DIR__, 5) . '/src/Drupal/functions/field.php';
 
 require_once dirname(__DIR__, 5) . '/vendor/drupal/core/modules/comment/src/CommentInterface.php';
-require_once dirname(__DIR__, 5) .
-	'/vendor/drupal/core/modules/search/src/SearchIndexInterface.php';
+require_once dirname(__DIR__, 3) . '/Utils/search-index-interface.php';
 
 use Drupal\Component\Plugin\PluginManagerInterface;
 use Drupal\Core\Entity\EntityFieldManagerInterface;
@@ -160,6 +159,48 @@ final class SearchModuleTest extends TestCase
 		$this->useServices(['language_manager' => $languages, 'search.index' => $index]);
 
 		search_index(5, 'node', 'some text');
+	}
+
+	public function testSearchIndexWithoutSearchModuleRecordsARefusal(): void
+	{
+		$this->useServices([]);
+
+		search_index(5, 'node', 'some text');
+
+		$entries = CompatibilityRecord::all();
+		$this->assertCount(1, $entries);
+		$this->assertSame('search_index()', $entries[0]['shim']);
+		$this->assertSame(CompatibilityRecord::REFUSED, $entries[0]['outcome']);
+	}
+
+	public function testFullSearchReindexWithoutSearchModuleStillRunsTheResetHooks(): void
+	{
+		$modules = $this->createMock(ModuleHandlerInterface::class);
+		$modules
+			->expects($this->once())
+			->method('invokeAll')
+			->with('search_reset', [])
+			->willReturn([]);
+		$this->useServices(['module_handler' => $modules]);
+
+		search_reindex();
+
+		$entries = CompatibilityRecord::all();
+		$this->assertCount(1, $entries);
+		$this->assertSame('search_reindex()', $entries[0]['shim']);
+		$this->assertSame(CompatibilityRecord::REFUSED, $entries[0]['outcome']);
+	}
+
+	public function testPartialSearchReindexWithoutSearchModuleRecordsARefusal(): void
+	{
+		$this->useServices([]);
+
+		search_reindex(5, 'node');
+
+		$entries = CompatibilityRecord::all();
+		$this->assertCount(1, $entries);
+		$this->assertSame('search_reindex()', $entries[0]['shim']);
+		$this->assertSame(CompatibilityRecord::REFUSED, $entries[0]['outcome']);
 	}
 
 	/**

@@ -41,6 +41,9 @@
 		"phpunit/phpunit": "^11.5",
 		"symfony/css-selector": "^7.4"
 	},
+	"suggest": {
+		"drupal/search": "Needed on Drupal 12 for search_index() and search_reindex() to index anything"
+	},
 	"autoload": {
 		"psr-4": {
 			"Drupflare\\Anachron\\": "src/"

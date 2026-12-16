@@ -7,6 +7,21 @@
 
 declare(strict_types=1);
 
+use Drupal\search\SearchIndexInterface;
+use Drupflare\Anachron\Php\CompatibilityRecord;
+
+if (!function_exists('anachron_search_index_service')) {
+	/**
+	 * Returns the search index service, or null when no search module provides it.
+	 *
+	 * Drupal 12 removed core search; drupal/search provides the service there.
+	 */
+	function anachron_search_index_service(): ?SearchIndexInterface
+	{
+		return \Drupal::hasService('search.index') ? \Drupal::service('search.index') : null;
+	}
+}
+
 if (!function_exists('search_get_info')) {
 	/**
 	 * Lists the search modules, as Drupal 7's search_get_info() did.
@@ -183,9 +198,20 @@ if (!function_exists('search_reindex')) {
 	 */
 	function search_reindex($sid = null, $module = null, $reindex = false)
 	{
-		$index = \Drupal::service('search.index');
-		if ($module === null && $sid === null) {
+		$full = $module === null && $sid === null;
+		if ($full) {
 			module_invoke_all('search_reset');
+		}
+		$index = anachron_search_index_service();
+		if ($index === null) {
+			CompatibilityRecord::note(
+				'search_reindex()',
+				CompatibilityRecord::REFUSED,
+				'no search module is installed, so the index was not cleared; Drupal 12 needs drupal/search',
+			);
+			return;
+		}
+		if ($full) {
 			$index->clear();
 			return;
 		}
@@ -239,7 +265,16 @@ if (!function_exists('search_index')) {
 	 */
 	function search_index($sid, $module, $text)
 	{
+		$index = anachron_search_index_service();
+		if ($index === null) {
+			CompatibilityRecord::note(
+				'search_index()',
+				CompatibilityRecord::REFUSED,
+				'no search module is installed, so the text was not indexed; Drupal 12 needs drupal/search',
+			);
+			return;
+		}
 		$langcode = \Drupal::languageManager()->getCurrentLanguage()->getId();
-		\Drupal::service('search.index')->index($module, $sid, $langcode, $text);
+		$index->index($module, $sid, $langcode, $text);
 	}
 }

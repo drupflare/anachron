@@ -7,8 +7,7 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Functions\D7;
 require_once dirname(__DIR__, 5) . '/src/Drupal/functions/field.php';
 
 require_once dirname(__DIR__, 5) . '/vendor/drupal/core/modules/comment/src/CommentInterface.php';
-require_once dirname(__DIR__, 5) .
-	'/vendor/drupal/core/modules/search/src/SearchIndexInterface.php';
+require_once dirname(__DIR__, 3) . '/Utils/search-index-interface.php';
 
 use Drupal\Core\Entity\EntityFieldManagerInterface;
 use Drupal\Core\Entity\EntityInterface;
@@ -178,7 +177,9 @@ final class TaxonomyModuleTest extends TestCase
 			['state' => $state, 'module_handler' => $this->moduleHandler()],
 		);
 
-		$this->assertSame(SAVED_DELETED, taxonomy_vocabulary_delete(4));
+		$result = taxonomy_vocabulary_delete(4);
+
+		$this->assertSame(SAVED_DELETED, $result);
 	}
 
 	public function testTaxonomyTermSaveUpdatesTheTermAndReplacesItsParents(): void
