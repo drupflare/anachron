@@ -49,6 +49,8 @@ use Drupflare\Anachron\Php\CompatibilityRecord;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 
 final class ImageModuleTest extends TestCase
 {
@@ -461,6 +463,38 @@ final class ImageModuleTest extends TestCase
 		$resource->method('getWidth')->willReturn(1);
 		$resource->method('getHeight')->willReturn(1);
 		return $resource;
+	}
+
+	public function testImageFieldWidgetProcessRecordsARefusalAndReturnsTheElement(): void
+	{
+		CompatibilityRecord::reset();
+		$form_state = [];
+		$element = ['#type' => 'image_image'];
+		$this->assertSame($element, image_field_widget_process($element, $form_state, []));
+		$entries = CompatibilityRecord::all();
+		$this->assertSame('image_field_widget_process()', $entries[0]['shim']);
+		$this->assertSame(CompatibilityRecord::REFUSED, $entries[0]['outcome']);
+	}
+
+	public function testImageEffectDefinitionLoadReturnsFalseAndRecordsARefusal(): void
+	{
+		CompatibilityRecord::reset();
+		$this->assertFalse(image_effect_definition_load('image_scale'));
+		$entries = CompatibilityRecord::all();
+		$this->assertSame('image_effect_definition_load()', $entries[0]['shim']);
+		$this->assertSame(CompatibilityRecord::REFUSED, $entries[0]['outcome']);
+	}
+
+	public function testImageStyleTransformDimensionsLeavesDimensionsAloneForAnUnknownStyle(): void
+	{
+		$storage = $this->createMock(EntityStorageInterface::class);
+		$storage->method('load')->willReturn(null);
+		$manager = $this->createMock(EntityTypeManagerInterface::class);
+		$manager->method('getStorage')->willReturn($storage);
+		$this->services(['entity_type.manager' => $manager]);
+		$dimensions = ['width' => 10, 'height' => 20];
+		image_style_transform_dimensions('missing', $dimensions);
+		$this->assertSame(['width' => 10, 'height' => 20], $dimensions);
 	}
 
 	/**

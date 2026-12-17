@@ -64,3 +64,5 @@ require_once __DIR__ . '/modules/translation.php';
 require_once __DIR__ . '/modules/update.php';
 require_once __DIR__ . '/modules/user.php';
 require_once __DIR__ . '/d12-removed.php';
+require_once __DIR__ . '/gap-functions.php';
+require_once __DIR__ . '/i18n-gaps.php';

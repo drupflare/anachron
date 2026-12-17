@@ -8,6 +8,7 @@ use Drupal\Core\Entity\EntityTypeRepositoryInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Drupal\Core\StringTranslation\TranslationInterface;
+use Drupflare\Anachron\Php\CompatibilityRecord;
 
 final class FileModuleTest extends TestCase
 {
@@ -96,6 +97,55 @@ final class FileModuleTest extends TestCase
 			@rmdir($this->tempRoot . '/config');
 			@rmdir($this->tempRoot);
 		}
+	}
+
+	public function testUploadValidatorsCapTheSizeAtTheSmallerInstanceLimit(): void
+	{
+		$validators = file_field_widget_upload_validators(
+			[],
+			[
+				'settings' => ['max_filesize' => '1024', 'file_extensions' => 'png jpg'],
+			],
+		);
+		$this->assertSame([1024.0], $validators['file_validate_size']);
+		$this->assertSame(['png jpg'], $validators['file_validate_extensions']);
+	}
+
+	public function testFileDescriptionFallsBackToTheFileName(): void
+	{
+		$this->assertSame(
+			'Logo',
+			_file_field_get_description_from_element([
+				'#default_value' => ['description' => 'Logo', 'filename' => 'logo.png'],
+			]),
+		);
+		$this->assertSame(
+			'logo.png',
+			_file_field_get_description_from_element([
+				'#default_value' => ['filename' => 'logo.png'],
+			]),
+		);
+		$this->assertFalse(_file_field_get_description_from_element(['#default_value' => []]));
+	}
+
+	public function testFileWidgetHelpersRecordARefusalAndReturnNoWidget(): void
+	{
+		CompatibilityRecord::reset();
+		$form_state = [];
+		$element = ['#type' => 'managed_file'];
+		$this->assertSame($element, file_managed_file_process($element, $form_state, []));
+		$this->assertSame($element, file_field_widget_process($element, $form_state, []));
+		$this->assertSame([], file_field_widget_settings_form([], []));
+		file_field_widget_submit([], $form_state);
+		$this->assertSame(
+			[
+				'file_managed_file_process()',
+				'file_field_widget_process()',
+				'file_field_widget_settings_form()',
+				'file_field_widget_submit()',
+			],
+			array_column(CompatibilityRecord::all(), 'shim'),
+		);
 	}
 
 	/**

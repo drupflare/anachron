@@ -25,6 +25,9 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use ArrayObject;
+use Countable;
+use Drupal\Core\Entity\EntityChangedTrait;
 
 final class BootstrapTest extends TestCase
 {
@@ -78,6 +81,15 @@ final class BootstrapTest extends TestCase
 			[],
 			$server + ['REQUEST_METHOD' => 'GET'],
 		);
+	}
+
+	public function testRegistryCheckCodeFindsClassesInterfacesAndTraits(): void
+	{
+		$this->assertTrue(_registry_check_code('class', ArrayObject::class));
+		$this->assertTrue(_registry_check_code('interface', Countable::class));
+		$this->assertTrue(_registry_check_code('trait', EntityChangedTrait::class));
+		$this->assertFalse(_registry_check_code('class', 'No\\Such\\Class'));
+		$this->assertFalse(_registry_check_code('trait', 'No\\Such\\Trait'));
 	}
 
 	/**

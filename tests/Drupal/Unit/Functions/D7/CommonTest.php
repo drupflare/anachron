@@ -687,6 +687,13 @@ final class CommonTest extends TestCase
 		);
 	}
 
+	public function testDrupalRenderOfAKeyThatDoesNotExistIsEmpty(): void
+	{
+		$form = [];
+
+		self::assertSame('', drupal_render($form['missing']));
+	}
+
 	public function testDrupalRenderCidCreateJoinsKeys(): void
 	{
 		self::assertSame(
@@ -873,6 +880,41 @@ final class CommonTest extends TestCase
 		$GLOBALS['anachron_delivered'] = null;
 		drupal_deliver_page('page body', __NAMESPACE__ . '\common_test_anachron_test_deliver_sink');
 		self::assertSame('page body', $GLOBALS['anachron_delivered']);
+	}
+
+	public function testHttpProxyIsSkippedOnlyForTheExceptionHosts(): void
+	{
+		$state = $this->createMock(StateInterface::class);
+		$state
+			->method('get')
+			->willReturnCallback(
+				static fn(string $key, mixed $default = null): mixed => $key === 'proxy_exceptions'
+					? ['intranet.example']
+					: $default,
+			);
+		$this->useServices(['state' => $state]);
+		$this->assertFalse(_drupal_http_use_proxy('Intranet.example'));
+		$this->assertTrue(_drupal_http_use_proxy('example.com'));
+	}
+
+	public function testDangerousProtocolsAreRemovedAndAllowedOnesKept(): void
+	{
+		$state = $this->createMock(StateInterface::class);
+		$state->method('get')->willReturnArgument(1);
+		$this->useServices(['state' => $state]);
+		$this->assertSame('alert(1)', drupal_strip_dangerous_protocols('javascript:alert(1)'));
+		$this->assertSame(
+			'https://example.com/',
+			drupal_strip_dangerous_protocols('https://example.com/'),
+		);
+	}
+
+	public function testPageSetCacheRecordsARefusalAndReturnsNull(): void
+	{
+		$this->assertNull(drupal_page_set_cache());
+		$entries = CompatibilityRecord::all();
+		$this->assertSame('drupal_page_set_cache()', $entries[0]['shim']);
+		$this->assertSame(CompatibilityRecord::REFUSED, $entries[0]['outcome']);
 	}
 
 	/**

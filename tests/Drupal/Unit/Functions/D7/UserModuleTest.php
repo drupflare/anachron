@@ -355,6 +355,47 @@ final class UserModuleTest extends TestCase
 		$this->assertFalse(user_cancel_access((object) ['uid' => 0]));
 	}
 
+	public function testUserMailTextUsesTheConfigDefaultUnlessAVariableOverrides(): void
+	{
+		$config = new class {
+			public function get(string $name): object
+			{
+				return new class {
+					public function get(string $key): ?string
+					{
+						return $key === 'password_reset.subject'
+							? 'Reset for [user:display-name]'
+							: null;
+					}
+				};
+			}
+		};
+		$state = new class {
+			public function get($name, $default = null)
+			{
+				return $default;
+			}
+		};
+		$this->container(['state' => $state, 'config.factory' => $config]);
+		$this->assertSame(
+			'Reset for [user:display-name]',
+			_user_mail_text('password_reset_subject', null, [], false),
+		);
+		$this->assertNull(_user_mail_text('no_such_text', null, [], false));
+
+		$overridden = new class {
+			public function get($name, $default = null)
+			{
+				return $name === 'user_mail_password_reset_subject' ? 'Custom reset' : $default;
+			}
+		};
+		$this->container(['state' => $overridden, 'config.factory' => $config]);
+		$this->assertSame(
+			'Custom reset',
+			_user_mail_text('password_reset_subject', null, [], false),
+		);
+	}
+
 	/**
 	 * @param array<string, object> $services
 	 */

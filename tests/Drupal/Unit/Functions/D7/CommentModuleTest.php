@@ -40,6 +40,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\Core\Entity\Query\QueryInterface;
 
 final class CommentModuleTest extends TestCase
 {
@@ -439,6 +440,55 @@ final class CommentModuleTest extends TestCase
 		}
 		\Drupal::setContainer($container);
 		return $types;
+	}
+
+	public function testCommentDisplayPageCountsTheEarlierThreadedComments(): void
+	{
+		$comment = $this->commentWithThread(3, '03/', 5);
+		$others = [
+			1 => $this->commentWithThread(1, '01/', 5),
+			2 => $this->commentWithThread(2, '02/', 5),
+			4 => $this->commentWithThread(4, '04/', 5),
+		];
+		$query = $this->createMock(QueryInterface::class);
+		$query->method('accessCheck')->willReturnSelf();
+		$query->method('condition')->willReturnSelf();
+		$query->method('execute')->willReturn(array_keys($others));
+		$storage = $this->createMock(EntityStorageInterface::class);
+		$storage->method('load')->willReturn($comment);
+		$storage->method('getQuery')->willReturn($query);
+		$storage->method('loadMultiple')->willReturn($others);
+		$manager = $this->createMock(EntityTypeManagerInterface::class);
+		$manager->method('getStorage')->willReturn($storage);
+		$account = $this->createMock(AccountInterface::class);
+		$account->method('hasPermission')->willReturn(false);
+		$state = new class {
+			public function get($name, $default = null)
+			{
+				return $name === 'comment_default_per_page_article' ? 2 : $default;
+			}
+		};
+		$container = $this->createMock(ContainerInterface::class);
+		$services = [
+			'entity_type.manager' => $manager,
+			'current_user' => $account,
+			'state' => $state,
+		];
+		$container->method('has')->willReturnCallback(fn($id) => isset($services[$id]));
+		$container->method('get')->willReturnCallback(fn($id) => $services[$id]);
+		\Drupal::setContainer($container);
+		$this->assertSame(1.0, comment_get_display_page(3, 'article'));
+	}
+
+	private function commentWithThread(int $cid, string $thread, int $nid): CommentInterface
+	{
+		$comment = $this->createMock(CommentInterface::class);
+		$comment->method('id')->willReturn($cid);
+		$comment->method('getCommentedEntityId')->willReturn($nid);
+		$comment
+			->method('get')
+			->willReturnCallback(static fn(string $field): object => (object) ['value' => $thread]);
+		return $comment;
 	}
 
 	private function account(bool $admin, bool $authenticated, int $id): AccountInterface

@@ -14,6 +14,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Drupal\Core\StringTranslation\TranslationInterface;
 
 final class FormTest extends TestCase
 {
@@ -51,6 +52,53 @@ final class FormTest extends TestCase
 		);
 		Drupal::unsetContainer();
 		parent::tearDown();
+	}
+
+	public function testElementValidateNumberSetsAnErrorOnlyForANonNumber(): void
+	{
+		$translation = $this->createMock(TranslationInterface::class);
+		$translation
+			->method('translateString')
+			->willReturnCallback(
+				static fn($markup): string => strtr(
+					$markup->getUntranslatedString(),
+					$markup->getArguments(),
+				),
+			);
+		$this->container([
+			'string_translation' => $translation,
+			'cache.memory' => $this->memoryCache(),
+		]);
+		$form_state = [];
+		$bad = ['#parents' => ['size'], '#title' => 'Size', '#value' => 'ten'];
+		element_validate_number($bad, $form_state);
+		$this->assertSame('Size must be a number.', form_get_error($bad));
+		$good = ['#parents' => ['count'], '#title' => 'Count', '#value' => '10'];
+		element_validate_number($good, $form_state);
+		$this->assertNull(form_get_error($good));
+	}
+
+	public function testFormGetErrorReturnsTheErrorOfTheNearestParent(): void
+	{
+		$this->container(['cache.memory' => $this->memoryCache()]);
+		$element = ['#parents' => ['address', 'zip']];
+		form_error($element, 'Zip is required.');
+		$this->assertSame(
+			'Zip is required.',
+			form_get_error(['#parents' => ['address', 'zip', 'extra']]),
+		);
+	}
+
+	private function memoryCache(): object
+	{
+		return new class {
+			public function get($cid)
+			{
+				return false;
+			}
+
+			public function set($cid, $data): void {}
+		};
 	}
 
 	/**

@@ -36,6 +36,7 @@ use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\State\State;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Database\Query\Select;
+use Drupal\Core\File\FileSystemInterface;
 
 require_once __DIR__ . '/../../../../../src/Drupal/functions/ranked.php';
 require_once __DIR__ . '/../../../../../src/Drupal/constants/file.php';
@@ -294,6 +295,26 @@ final class SystemModuleTest extends TestCase
 		LegacyPageState::reset();
 		drupal_save_session(true);
 		drupal_page_is_cacheable(true);
+	}
+
+	public function testThemeSettingsPathRejectsALocalPathThatRealpathLeavesUnchanged(): void
+	{
+		$files = $this->createMock(FileSystemInterface::class);
+		$files->method('realpath')->willReturnArgument(0);
+		$this->useServices(['file_system' => $files]);
+		$this->assertFalse(_system_theme_settings_validate_path('/etc/passwd'));
+	}
+
+	public function testThemeSettingsPathKeepsAFileThatExists(): void
+	{
+		$logo = tempnam(sys_get_temp_dir(), 'logo');
+		$files = $this->createMock(FileSystemInterface::class);
+		$files
+			->method('realpath')
+			->willReturnCallback(static fn(string $uri): string => '/srv/' . ltrim($uri, '/'));
+		$this->useServices(['file_system' => $files]);
+		$this->assertSame($logo, _system_theme_settings_validate_path($logo));
+		unlink($logo);
 	}
 
 	/**

@@ -394,11 +394,15 @@ function drupal_render_children(array &$element, ?array $children_keys = null): 
 }
 
 /**
- * @param array<string, mixed> $elements
- * @param-out array $elements
+ * @param array<string, mixed>|null $elements
+ *   Null when the caller passed a key that does not exist, which Drupal 7 rendered as nothing.
+ * @param-out array|null $elements
  */
-function drupal_render(array &$elements): MarkupInterface|string
+function drupal_render(?array &$elements): MarkupInterface|string
 {
+	if ($elements === null) {
+		return '';
+	}
 	$renderer = \Drupal::service('renderer');
 	assert($renderer instanceof RendererInterface);
 	// Drupal 7 code rendered from cron, drush and hooks with no request; core 11 refuses without a context

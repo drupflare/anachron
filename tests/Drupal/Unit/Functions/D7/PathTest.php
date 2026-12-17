@@ -18,6 +18,7 @@ use Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders;
 use Drupflare\Anachron\Drupal\Render\LegacyPageState;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupflare\Anachron\Php\CompatibilityRecord;
 
 require_once __DIR__ . '/../../../../../src/Drupal/constants/bootstrap.php';
 // The unit bootstrap does not map the filter module's namespace.
@@ -152,6 +153,15 @@ final class PathTest extends TestCase
 				return true;
 			}
 		};
+	}
+
+	public function testCacheSystemPathsRecordsARefusalAndWritesNothing(): void
+	{
+		CompatibilityRecord::reset();
+		drupal_cache_system_paths();
+		$entries = CompatibilityRecord::all();
+		$this->assertSame('drupal_cache_system_paths()', $entries[0]['shim']);
+		$this->assertSame(CompatibilityRecord::REFUSED, $entries[0]['outcome']);
 	}
 
 	/**

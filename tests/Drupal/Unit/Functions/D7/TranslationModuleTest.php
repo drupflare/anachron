@@ -100,6 +100,11 @@ final class TranslationModuleTest extends TestCase
 		);
 	}
 
+	public function testTranslationPathsAreEmptyForAPathThatIsNotANode(): void
+	{
+		$this->assertSame([], translation_path_get_translations('user/1'));
+	}
+
 	/**
 	 * @param array<string, object> $services
 	 */
