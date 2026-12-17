@@ -10,6 +10,7 @@ use Drupflare\Anachron\Drupal\Controller\PageCallbackController;
 use Drupflare\Anachron\Drupal\Routing\HookMenuRegistry;
 use Drupflare\Anachron\Drupal\Routing\HookMenuRoutes;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Routing\Route;
 use Symfony\Component\Routing\RouteCollection;
 
 class HookMenuRoutesTest extends TestCase
@@ -33,7 +34,8 @@ class HookMenuRoutesTest extends TestCase
 		$collection = new RouteCollection();
 		$event = new RouteBuildEvent($collection);
 		$sut->onAlterRoutes($event);
-		self::assertCount(20, $collection);
+		// the tab at examples/menu_example/tabs/default is a default local task, which Drupal 7 routed
+		self::assertCount(21, $collection);
 		$routes = $collection->all();
 		$route = array_shift($routes);
 		self::assertNotFalse($route);
@@ -55,6 +57,54 @@ class HookMenuRoutesTest extends TestCase
 			$route->getDefaults(),
 		);
 		self::assertEquals(['_access' => 'TRUE'], $route->getRequirements());
+	}
+
+	public function testADefaultLocalTaskIsServedWithItsParentsPage(): void
+	{
+		require_once __DIR__ . '/fixtures/default_task_menu.php';
+		$moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+		$moduleHandler
+			->method('invokeAllWith')
+			->willReturnCallback(static function (string $hook, callable $callback): void {
+				if ($hook === 'menu') {
+					$callback('default_task_menu_menu', 'default_task_menu');
+				}
+			});
+		$sut = new HookMenuRoutes(
+			$moduleHandler,
+			new HookMenuRegistry($moduleHandler, new NullBackend('foo')),
+		);
+		$collection = new RouteCollection();
+		$collection->add(
+			'core.parent',
+			(new Route('/admin/config/core-parent'))
+				->setDefault('_form', 'Core\\Form')
+				->setRequirement('_permission', 'administer site configuration'),
+		);
+
+		$sut->onAlterRoutes(new RouteBuildEvent($collection));
+
+		$byPath = [];
+		foreach ($collection->all() as $route) {
+			$byPath[$route->getPath()] = $route;
+		}
+		self::assertArrayHasKey('/admin/config/example/settings', $byPath);
+		self::assertEquals(
+			$byPath['/admin/config/example']->getRequirements(),
+			$byPath['/admin/config/example/settings']->getRequirements(),
+		);
+		self::assertSame(
+			$byPath['/admin/config/example']->getDefault('_menu_callback') ??
+				$byPath['/admin/config/example']->getDefault('_form'),
+			$byPath['/admin/config/example/settings']->getDefault('_menu_callback') ??
+				$byPath['/admin/config/example/settings']->getDefault('_form'),
+		);
+		self::assertArrayHasKey('/admin/config/core-parent/settings', $byPath);
+		self::assertSame(
+			'Core\\Form',
+			$byPath['/admin/config/core-parent/settings']->getDefault('_form'),
+		);
+		self::assertArrayNotHasKey('/orphan', $byPath);
 	}
 
 	public function testAnOptionalPageParameterDoesNotRepeatAPlaceholderTheAccessArgumentsAdded(): void

@@ -27,11 +27,20 @@ final class HookMenuRoutes extends RouteSubscriberBase
 			'hook_menu routes',
 			function () use ($collection): void {
 				// @todo needs to process menu_alter
-				foreach ($this->hookMenuRegistry->get() as $module => $routes) {
+				$registry = $this->hookMenuRegistry->get();
+				foreach ($registry as $module => $routes) {
 					foreach ($routes as $path => $definition) {
-						// May be MENU_DEFAULT_LOCAL_TASK.
 						$pageCallback = $definition['page callback'] ?? '';
 						if ($pageCallback === '') {
+							if (($definition['type'] ?? 0) === MENU_DEFAULT_LOCAL_TASK) {
+								$this->addDefaultLocalTask(
+									$collection,
+									$registry,
+									$module,
+									$path,
+									$definition,
+								);
+							}
 							continue;
 						}
 						$collection->add(
@@ -43,6 +52,69 @@ final class HookMenuRoutes extends RouteSubscriberBase
 			},
 			true,
 		);
+	}
+
+	/**
+	 * Routes the path of a default local task, which Drupal 7 served with its parent's page.
+	 *
+	 * The parent is a hook_menu() item, whose page and access settings the task inherits where it
+	 * sets none, or a route another module already declared, which is copied to the task's path.
+	 *
+	 * @param array<string, array<string, array<string, mixed>>> $registry
+	 *   Every hook_menu() definition, by module and path.
+	 * @param array<string, mixed> $definition
+	 *   The task's definition.
+	 */
+	private function addDefaultLocalTask(
+		RouteCollection $collection,
+		array $registry,
+		string $module,
+		string $path,
+		array $definition,
+	): void {
+		$cut = strrpos($path, '/');
+		if ($cut === false) {
+			return;
+		}
+		$parentPath = substr($path, 0, $cut);
+		foreach ($registry as $parentModule => $routes) {
+			$parent = $routes[$parentPath] ?? null;
+			if ($parent === null || ($parent['page callback'] ?? '') === '') {
+				continue;
+			}
+			$inherited = array_intersect_key(
+				$parent,
+				array_flip([
+					'page callback',
+					'page arguments',
+					'file',
+					'file path',
+					'load arguments',
+				]),
+			);
+			if (!isset($definition['access callback']) && !isset($definition['access arguments'])) {
+				$inherited += array_intersect_key(
+					$parent,
+					array_flip(['access callback', 'access arguments']),
+				);
+			}
+			if (isset($inherited['file']) && !isset($inherited['file path'])) {
+				$inherited['file path'] = $this->moduleHandler->getModule($parentModule)->getPath();
+			}
+			$collection->add(
+				$definition['route_name'],
+				$this->convertToRoute($module, $path, $definition + $inherited),
+			);
+			return;
+		}
+		foreach ($collection->all() as $route) {
+			if ($route->getPath() === '/' . $parentPath) {
+				$copy = clone $route;
+				$copy->setPath('/' . $path);
+				$collection->add($definition['route_name'], $copy);
+				return;
+			}
+		}
 	}
 
 	/**
