@@ -2,7 +2,7 @@
 
 /**
  * @file
- * Config functions from the Drupal 8 alpha releases that Drupal 11 and Drupal 12 core do not define.
+ * Functions from the Drupal 8 alpha releases that Drupal 11 and Drupal 12 core do not define.
  */
 
 declare(strict_types=1);
@@ -44,5 +44,24 @@ if (!function_exists('system_config_form')) {
 	function system_config_form(array $form, &$form_state)
 	{
 		return system_settings_form($form);
+	}
+}
+
+if (!function_exists('entity_get_bundles')) {
+	/**
+	 * Returns the bundles of an entity type, or of every entity type, as Drupal 8 alpha did.
+	 *
+	 * @param string|null $entity_type
+	 *   The entity type, or null for all of them.
+	 *
+	 * @return array
+	 *   The bundle info, keyed by bundle for one type and by type then bundle for all.
+	 */
+	function entity_get_bundles(?string $entity_type = null)
+	{
+		$info = Drupal::service('entity_type.bundle.info');
+		return $entity_type === null
+			? $info->getAllBundleInfo()
+			: $info->getBundleInfo($entity_type);
 	}
 }

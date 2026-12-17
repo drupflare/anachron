@@ -8,6 +8,7 @@ use Drupal;
 use Drupal\Core\Config\Config;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\StorageInterface;
+use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupflare\Anachron\Drupal\Form\ArrayAccessFormState;
 use PHPUnit\Framework\TestCase;
@@ -40,6 +41,22 @@ final class D8AlphaTest extends TestCase
 		self::assertSame('submit', $form['actions']['submit']['#type']);
 		self::assertContains('system_settings_form_submit', $form['#submit']);
 		self::assertSame('system_settings_form', $form['#theme']);
+	}
+
+	public function testEntityGetBundlesAsksTheBundleInfoServiceForOneTypeOrAll(): void
+	{
+		$info = $this->createMock(EntityTypeBundleInfoInterface::class);
+		$info
+			->method('getBundleInfo')
+			->with('node')
+			->willReturn(['page' => ['label' => 'Page']]);
+		$info
+			->method('getAllBundleInfo')
+			->willReturn(['node' => ['page' => ['label' => 'Page']], 'user' => ['user' => []]]);
+		$this->useServices(['entity_type.bundle.info' => $info]);
+
+		self::assertSame(['page' => ['label' => 'Page']], entity_get_bundles('node'));
+		self::assertSame(['node', 'user'], array_keys(entity_get_bundles()));
 	}
 
 	public function testConfigReturnsTheEditableObjectForTheName(): void
