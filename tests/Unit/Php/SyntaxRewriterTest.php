@@ -378,6 +378,111 @@ final class SyntaxRewriterTest extends TestCase
 		$this->assertSame(0, $this->lint($out));
 	}
 
+	/**
+	 * Double quoted create_function bodies that interpolate, with the closure they become.
+	 */
+	public static function createFunctionInterpolations(): array
+	{
+		return [
+			'simple variable, as the chain menu access module wrote it' => [
+				'<?php $f = create_function(\'$p\', "return preg_match(\'#^$path/[^/]*$#\', \\$p);");',
+				'<?php $f = static function ($p) use ($path) {' .
+				'return preg_match(\'#^\' . $path . \'/[^/]*$#\', $p);};',
+			],
+			'braces form' => [
+				'<?php $f = create_function(\'$p\', "return preg_match(\'#^{$path}/#\', \\$p);");',
+				'<?php $f = static function ($p) use ($path) {' .
+				'return preg_match(\'#^\' . $path . \'/#\', $p);};',
+			],
+			'two interpolations, one repeated' => [
+				'<?php $f = create_function(\'$p\', "return \'$a\' . \'$b\' . \'$a\' . \\$p;");',
+				'<?php $f = static function ($p) use ($a, $b) {' .
+				'return \'\' . $a . \'\' . \'\' . $b . \'\' . \'\' . $a . \'\' . $p;};',
+			],
+			'regex escape kept as PHP keeps it' => [
+				'<?php $f = create_function(\'$p\', "return preg_match(\'#\\d+#\', \\$p);");',
+				'<?php $f = static function ($p) {return preg_match(\'#\d+#\', $p);};',
+			],
+			'escaped double quote in a literal' => [
+				'<?php $f = create_function(\'\', "return \'say \\"hi\\"\';");',
+				'<?php $f = static function () {return \'say "hi"\';};',
+			],
+			'variable not interpolated is not captured' => [
+				'<?php $f = create_function(\'\', "return \'$a\' . \\$b;");',
+				'<?php $f = static function () use ($a) {return \'\' . $a . \'\' . $b;};',
+			],
+		];
+	}
+
+	/**
+	 * Calls whose interpolation would be spliced into code, or cannot be captured.
+	 */
+	public static function createFunctionRefusals(): array
+	{
+		return [
+			'interpolation outside a literal' => [
+				'<?php $f = create_function(\'$p\', "return \\$p + $n;");',
+				'a create_function call that interpolates a value outside a single-quoted ' .
+				'literal of its code',
+			],
+			'backslash before an interpolation' => [
+				'<?php $f = create_function(\'\', "return \'\\\\$x\';");',
+				'a create_function call that interpolates a value outside a single-quoted ' .
+				'literal of its code',
+			],
+			'method call' => [
+				'<?php $f = create_function(\'$p\', "return \'{$obj->name()}\' . \\$p;");',
+				'a create_function call whose string interpolates more than a plain variable',
+			],
+			'array element' => [
+				'<?php $f = create_function(\'$p\', "return \'$a[k]\' . \\$p;");',
+				'a create_function call whose string interpolates more than a plain variable',
+			],
+			'this' => [
+				'<?php $f = create_function(\'\', "return \'$this\';");',
+				'a create_function call that interpolates $this, a superglobal or a parameter',
+			],
+			'parameter name' => [
+				'<?php $f = create_function(\'$p\', "return \'$p\';");',
+				'a create_function call that interpolates $this, a superglobal or a parameter',
+			],
+			'operator that binds tighter' => [
+				'<?php $f = create_function(\'$p\', "return -\'{$q}\' . \\$p;");',
+				'a create_function call that interpolates a value beside an operator that ' .
+				'binds tighter than concatenation',
+			],
+			'newline escape in a double quoted body' => [
+				'<?php $f = create_function(\'\', "return 1;\\n");',
+				'a create_function call with an argument that is not a string literal',
+			],
+		];
+	}
+
+	#[DataProvider('createFunctionInterpolations')]
+	public function testCreateFunctionInterpolationsBecomeClosuresThatPassLint(
+		string $source,
+		string $closure,
+	): void {
+		$refused = [];
+		$out = (new SyntaxRewriter())->rewrite($source, $refused);
+
+		$this->assertSame($closure, $out);
+		$this->assertSame([], $refused);
+		$this->assertSame(0, $this->lint($out));
+	}
+
+	#[DataProvider('createFunctionRefusals')]
+	public function testCreateFunctionThatCannotBeSafelyInterpolatedIsRefusedByLine(
+		string $source,
+		string $reason,
+	): void {
+		$refused = [];
+		$out = (new SyntaxRewriter())->rewrite($source, $refused);
+
+		$this->assertSame($source, $out);
+		$this->assertSame([['line' => 1, 'reason' => $reason]], $refused);
+	}
+
 	public function testRequestTimeRewritesPassPhpLintAndKeepTheLineCount(): void
 	{
 		$source =
@@ -423,7 +528,15 @@ final class SyntaxRewriterTest extends TestCase
 			],
 			'method' => [
 				'<?php class C { public function f(array &$state, $x) {} }',
-				'<?php class C { public function f( &$state, $x) {} }',
+				'<?php class C { public function f( $state, $x) {} }',
+			],
+			'method by reference without a type' => [
+				'<?php class C { public function f(&$state) {} }',
+				'<?php class C { public function f($state) {} }',
+			],
+			'method in an interface' => [
+				'<?php interface I { public function f(&$state); }',
+				'<?php interface I { public function f($state); }',
 			],
 			'closure' => [
 				'<?php $f = function (array $state) {};',
@@ -457,6 +570,20 @@ final class SyntaxRewriterTest extends TestCase
 			'variable in a call' => ['<?php g(array(), $state);'],
 			'promoted property' => [
 				'<?php class C { public function __construct(public array $state) {} }',
+			],
+			'free function by reference without a type' => ['<?php function f(&$state) {}'],
+			'closure by reference' => ['<?php $f = function (&$state) {};'],
+			'closure inside a method by reference' => [
+				'<?php class C { public function f() { $g = function (&$state) {}; } }',
+			],
+			'class name check before a conditional function' => [
+				"<?php if (Foo::class) {\n\tfunction f(&\$state) {}\n}\n",
+			],
+			'promoted property by reference' => [
+				'<?php class C { public function __construct(public array &$state) {} }',
+			],
+			'method by reference with another name' => [
+				'<?php class C { public function f(&$other) {} }',
 			],
 		];
 	}

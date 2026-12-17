@@ -23,7 +23,8 @@ final class SyntaxRewriter
 	 * @param array<int, string> $untypedParameters
 	 *   Parameter names, without the dollar sign, whose `array` type is dropped. Code written
 	 *   for an array that a host now passes as an object, one that reads like an array, fails
-	 *   on the type alone.
+	 *   on the type alone. A method's parameter with one of these names also loses its
+	 *   reference marker, because a parent method that takes the value rejects a reference.
 	 * @param DeprecationRewriter|null $deprecations
 	 *   A rewriter to run on the output of the other rewrites. Null skips it.
 	 */
@@ -352,6 +353,7 @@ final class SyntaxRewriter
 		if ($this->untypedParameters === []) {
 			return [];
 		}
+		$methods = $this->methodParameterLists($tokens);
 		$names = array_map(
 			static fn(string $name): string => '$' . $name,
 			$this->untypedParameters,
@@ -360,16 +362,20 @@ final class SyntaxRewriter
 		$parens = [];
 		foreach ($tokens as $index => $token) {
 			if ($token === '(') {
-				$parens[] = $this->opensParameters($tokens, $index);
+				$parens[] = $this->opensParameters($tokens, $index) ? $index : null;
 			} elseif ($token === ')') {
 				array_pop($parens);
 			} elseif (
 				is_array($token) &&
 				$token[0] === T_VARIABLE &&
 				in_array($token[1], $names, true) &&
-				end($parens) === true
+				is_int(end($parens))
 			) {
 				$type = $this->typeBefore($tokens, $index);
+				$amp = $this->referenceMarker($tokens, $index);
+				if ($amp !== null && isset($methods[end($parens)])) {
+					$replace[$amp] = '';
+				}
 				$holdsArray = array_filter(
 					$type,
 					static fn(int $i): bool => is_array($tokens[$i]) && $tokens[$i][0] === T_ARRAY,
@@ -422,6 +428,84 @@ final class SyntaxRewriter
 			$type[] = $k;
 		}
 		return $type;
+	}
+
+	/**
+	 * Finds the parameter lists of the methods declared in a class body.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 *
+	 * @return array<int, true>
+	 *   Index of each parenthesis that opens a method's parameter list.
+	 */
+	private function methodParameterLists(array $tokens): array
+	{
+		$lists = [];
+		$bodies = [];
+		$classHead = false;
+		$inClass = false;
+		foreach ($tokens as $index => $token) {
+			if ($token === '{') {
+				$bodies[] = $classHead;
+				$classHead = false;
+			} elseif ($token === '}') {
+				array_pop($bodies);
+			} elseif ($token === ';') {
+				$classHead = false;
+			} elseif (
+				is_array($token) &&
+				in_array($token[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)
+			) {
+				$bodies[] = false;
+			} elseif (
+				is_array($token) &&
+				in_array($token[0], [T_CLASS, T_INTERFACE, T_TRAIT, T_ENUM], true)
+			) {
+				$prev = $this->previousNonSpace($tokens, $index);
+				$classHead =
+					$prev < 0 || !is_array($tokens[$prev]) || $tokens[$prev][0] !== T_DOUBLE_COLON;
+			} elseif (is_array($token) && in_array($token[0], [T_FUNCTION, T_FN], true)) {
+				$inClass = $token[0] === T_FUNCTION && end($bodies) === true;
+			} elseif ($token === '(' && $inClass && $this->opensParameters($tokens, $index)) {
+				$lists[$index] = true;
+			}
+		}
+		return $lists;
+	}
+
+	/**
+	 * Finds the reference marker of the parameter whose variable sits at an index.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $variable
+	 *   Index of the variable.
+	 *
+	 * @return int|null
+	 *   Index of the ampersand directly before the variable, or null when the parameter is not
+	 *   by reference, is variadic, or is a promoted property (a visibility keyword or `readonly`
+	 *   sits in its declaration).
+	 */
+	private function referenceMarker(array $tokens, int $variable): ?int
+	{
+		$amp = $this->previousNonSpace($tokens, $variable);
+		if (
+			$amp < 0 ||
+			!$this->isReferenceOrSpread($tokens[$amp]) ||
+			(is_array($tokens[$amp]) && $tokens[$amp][0] === T_ELLIPSIS)
+		) {
+			return null;
+		}
+		for ($k = $amp - 1; $k >= 0 && !in_array($tokens[$k], ['(', ','], true); $k--) {
+			if (
+				is_array($tokens[$k]) &&
+				in_array($tokens[$k][0], [T_PUBLIC, T_PROTECTED, T_PRIVATE, T_READONLY], true)
+			) {
+				return null;
+			}
+		}
+		return $amp;
 	}
 
 	/**
@@ -523,11 +607,10 @@ final class SyntaxRewriter
 	}
 
 	/**
-	 * Rewrites `create_function()` calls whose two arguments are string literals into closures.
+	 * Rewrites `create_function()` calls whose arguments are string literals into closures.
 	 *
-	 * The closure keeps the arguments and body as written and is static, because the function
-	 * that create_function() made had no $this. Any other call is refused by line and left
-	 * as written.
+	 * The closure is static, because the function that create_function() made had no $this. A
+	 * call that cannot become one is refused by line and left as written.
 	 *
 	 * @param array<int, string|array{int, string, int}> $tokens
 	 *   The token list.
@@ -565,7 +648,16 @@ final class SyntaxRewriter
 				continue;
 			}
 			$end = $open + 1;
-			while ($end < count($tokens) && $tokens[$end] !== ')') {
+			$depth = 0;
+			while ($end < count($tokens)) {
+				if ($tokens[$end] === '(') {
+					$depth++;
+				} elseif ($tokens[$end] === ')') {
+					if ($depth === 0) {
+						break;
+					}
+					$depth--;
+				}
 				$end++;
 			}
 			$args = [];
@@ -579,28 +671,12 @@ final class SyntaxRewriter
 				$refused[] = ['line' => $token[2], 'reason' => 'an unclosed create_function call'];
 				continue;
 			}
-			$literals = array_values(array_filter($args, static fn($arg): bool => $arg !== ','));
-			$commas = count($args) - count($literals);
-			$codes = array_map(
-				fn($arg): ?string => is_array($arg) && $arg[0] === T_CONSTANT_ENCAPSED_STRING
-					? $this->decodeLiteral($arg[1])
-					: null,
-				$literals,
-			);
-			if (
-				count($literals) < 2 ||
-				count($literals) > 2 ||
-				$commas !== 1 ||
-				in_array(null, $codes, true)
-			) {
-				$refused[] = [
-					'line' => $token[2],
-					'reason' =>
-						'a create_function call with an argument that is not a string literal',
-				];
+			$reason = '';
+			$closure = $this->createFunctionClosure($args, $reason);
+			if ($closure === null) {
+				$refused[] = ['line' => $token[2], 'reason' => $reason];
 				continue;
 			}
-			$closure = 'static function (' . $codes[0] . ') {' . $codes[1] . '}';
 			$original = '';
 			for ($k = $index; $k <= $end; $k++) {
 				$original .= is_array($tokens[$k]) ? $tokens[$k][1] : $tokens[$k];
@@ -615,16 +691,15 @@ final class SyntaxRewriter
 	}
 
 	/**
-	 * Returns the value of a PHP string literal.
+	 * Returns the value of a PHP string literal without interpolation.
 	 *
-	 * Single quoted literals drop the escapes of the single quote only. Double quoted literals
-	 * with an escape or a variable have no value that can be read without evaluating them.
+	 * Single quoted literals drop the escapes of the single quote only.
 	 *
 	 * @param string $raw
 	 *   The literal as written, quotes included.
 	 *
 	 * @return string|null
-	 *   The value, or null for a double quoted string with an escape or a variable in it.
+	 *   The value, or null for a double quoted string with an escape the rewrite does not decode.
 	 */
 	private function decodeLiteral(string $raw): ?string
 	{
@@ -636,7 +711,390 @@ final class SyntaxRewriter
 				$inner,
 			);
 		}
-		return str_contains($inner, '\\') || str_contains($inner, '$') ? null : $inner;
+		return $this->decodeDouble($inner);
+	}
+
+	/**
+	 * Returns the value of the text of a double quoted string, without interpolation.
+	 *
+	 * `\\`, `\$` and `\"` decode. A backslash before any other character stays, as PHP keeps
+	 * it. An escape the rewrite does not decode (`\n`, `\x41`, an octal) has no value here.
+	 *
+	 * @param string $text
+	 *   The text between the quotes, as written.
+	 *
+	 * @return string|null
+	 *   The value, or null for an escape the rewrite does not decode.
+	 */
+	private function decodeDouble(string $text): ?string
+	{
+		$decodable = true;
+		$value = preg_replace_callback(
+			'/\\\\(.?)/s',
+			static function (array $match) use (&$decodable): string {
+				if (in_array($match[1], ['\\', '$', '"'], true)) {
+					return $match[1];
+				}
+				if (preg_match('/^[ntrvef0-7xu]$/', $match[1]) === 1) {
+					$decodable = false;
+				}
+				return '\\' . $match[1];
+			},
+			$text,
+		);
+		return $decodable ? $value : null;
+	}
+
+	// neighbours that bind looser than the dot, so a concatenation cannot regroup them
+	private const CONCAT_BEFORE = [
+		'(',
+		'[',
+		',',
+		';',
+		'{',
+		'}',
+		'=',
+		'.',
+		'.=',
+		'?',
+		':',
+		'=>',
+		'&&',
+		'||',
+		'??',
+		'??=',
+		'==',
+		'===',
+		'!=',
+		'!==',
+		'<>',
+		'<',
+		'>',
+		'<=',
+		'>=',
+		'<=>',
+		'and',
+		'or',
+		'xor',
+		'return',
+		'echo',
+	];
+	private const CONCAT_AFTER = [
+		')',
+		']',
+		',',
+		';',
+		'.',
+		':',
+		'?',
+		'=>',
+		'}',
+		'&&',
+		'||',
+		'??',
+		'==',
+		'===',
+		'!=',
+		'!==',
+		'<>',
+		'<',
+		'>',
+		'<=',
+		'>=',
+		'<=>',
+		'and',
+		'or',
+		'xor',
+	];
+	private const NOT_CAPTURED = [
+		'this',
+		'GLOBALS',
+		'_COOKIE',
+		'_ENV',
+		'_FILES',
+		'_GET',
+		'_POST',
+		'_REQUEST',
+		'_SERVER',
+		'_SESSION',
+	];
+
+	/**
+	 * Builds the closure that the two arguments of a create_function() call become.
+	 *
+	 * The parameters are a literal. The body is a literal, or a double quoted string that
+	 * interpolates simple variables, `$name` or `{$name}`. An interpolation becomes
+	 * ` . $name . ` inside the single-quoted literal of the code it sits in, so the value stays
+	 * a string. PHP 5 spliced the value into the code, so the result differs from it only for a
+	 * value with a quote or a backslash, which broke or injected code there. The variables are
+	 * passed with `use`. A variable that is not interpolated is not captured, as it was not in
+	 * scope in the original either.
+	 *
+	 * @param array<int, string|array{int, string, int}> $args
+	 *   The tokens between the parentheses, without whitespace.
+	 * @param string $reason
+	 *   Receives why the call cannot become a closure.
+	 *
+	 * @return string|null
+	 *   The closure, or null when the call is refused.
+	 */
+	private function createFunctionClosure(array $args, string &$reason): ?string
+	{
+		$reason = 'a create_function call with an argument that is not a string literal';
+		$groups = [[]];
+		foreach ($args as $arg) {
+			if ($arg === ',') {
+				$groups[] = [];
+			} else {
+				$groups[count($groups) - 1][] = $arg;
+			}
+		}
+		if (count($groups) !== 2) {
+			return null;
+		}
+		$params = $this->literalValue($groups[0]);
+		if ($params === null) {
+			return null;
+		}
+		$body = $this->createFunctionBody($groups[1], $reason);
+		if ($body === null) {
+			return null;
+		}
+		preg_match_all('/\$([A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*)/', $params, $declared);
+		if (array_intersect($body['vars'], [...self::NOT_CAPTURED, ...$declared[1]]) !== []) {
+			$reason =
+				'a create_function call that interpolates $this, a superglobal or a parameter';
+			return null;
+		}
+		$uses = array_map(static fn(string $name): string => '$' . $name, $body['vars']);
+		$use = $uses === [] ? '' : ' use (' . implode(', ', $uses) . ')';
+		return 'static function (' . $params . ')' . $use . ' {' . $body['code'] . '}';
+	}
+
+	/**
+	 * Returns the code of a body argument, with each interpolation written as a concatenation.
+	 *
+	 * @param array<int, string|array{int, string, int}> $group
+	 *   The tokens of the argument.
+	 * @param string $reason
+	 *   Receives why the argument cannot be read.
+	 *
+	 * @return array{code: string, vars: array<int, string>}|null
+	 *   The code and the variables it interpolates, or null when refused.
+	 */
+	private function createFunctionBody(array $group, string &$reason): ?array
+	{
+		$literal = $this->literalValue($group);
+		if ($literal !== null) {
+			return ['code' => $literal, 'vars' => []];
+		}
+		$last = count($group) - 1;
+		if ($last < 1 || $group[0] !== '"' || $group[$last] !== '"') {
+			return null;
+		}
+		$text = '';
+		$points = [];
+		$middle = array_slice($group, 1, -1);
+		for ($i = 0; $i < count($middle); $i++) {
+			$token = $middle[$i];
+			if ($this->isToken($token, T_ENCAPSED_AND_WHITESPACE)) {
+				$piece = $this->decodeDouble($token[1]);
+				if ($piece === null) {
+					return null;
+				}
+				$text .= $piece;
+			} elseif (
+				$this->isToken($token, T_VARIABLE) &&
+				!$this->continuesVariable($middle[$i + 1] ?? null)
+			) {
+				$points[] = [strlen($text), substr($token[1], 1)];
+			} elseif (
+				$this->isToken($token, T_CURLY_OPEN) &&
+				$this->isToken($middle[$i + 1] ?? null, T_VARIABLE) &&
+				($middle[$i + 2] ?? null) === '}'
+			) {
+				$points[] = [strlen($text), substr($middle[$i + 1][1], 1)];
+				$i += 2;
+			} else {
+				$reason =
+					'a create_function call whose string interpolates more than a plain variable';
+				return null;
+			}
+		}
+		$refusal = $this->pointsInLiterals($text, $points);
+		if ($refusal !== null) {
+			$reason = $refusal;
+			return null;
+		}
+		$code = '';
+		$from = 0;
+		foreach ($points as [$at, $name]) {
+			$code .= substr($text, $from, $at - $from) . "' . \$" . $name . " . '";
+			$from = $at;
+		}
+		return [
+			'code' => $code . substr($text, $from),
+			'vars' => array_values(array_unique(array_column($points, 1))),
+		];
+	}
+
+	/**
+	 * Returns the value of a group that is a single double or single quoted literal.
+	 *
+	 * @param array<int, string|array{int, string, int}> $group
+	 *   The tokens of the argument.
+	 *
+	 * @return string|null
+	 *   The value, or null when the group is not one literal the rewrite can read.
+	 */
+	private function literalValue(array $group): ?string
+	{
+		if (count($group) !== 1 || !$this->isToken($group[0], T_CONSTANT_ENCAPSED_STRING)) {
+			return null;
+		}
+		return $this->decodeLiteral($group[0][1]);
+	}
+
+	/**
+	 * Checks whether a token is an array of a kind.
+	 *
+	 * @param mixed $token
+	 *   The token, or a character.
+	 * @param int $kind
+	 *   The token kind.
+	 *
+	 * @return bool
+	 *   True when the token is an array of that kind.
+	 */
+	private function isToken(mixed $token, int $kind): bool
+	{
+		return is_array($token) && $token[0] === $kind;
+	}
+
+	/**
+	 * Checks whether the token after a simple variable in a string makes it a longer access.
+	 *
+	 * @param mixed $next
+	 *   The token after the variable, or null.
+	 *
+	 * @return bool
+	 *   True for an offset or a property, which the rewrite refuses.
+	 */
+	private function continuesVariable(mixed $next): bool
+	{
+		return $next === '[' ||
+			$this->isToken($next, T_OBJECT_OPERATOR) ||
+			$this->isToken($next, T_NULLSAFE_OBJECT_OPERATOR);
+	}
+
+	/**
+	 * Checks each interpolation of a body.
+	 *
+	 * An interpolation must sit in a single-quoted literal of the body, and the character before
+	 * it must not be a backslash. The literal's neighbours must not regroup under concatenation.
+	 *
+	 * @param string $text
+	 *   The body, with the interpolations left out.
+	 * @param array<int, array{int, string}> $points
+	 *   The offset in the body and the variable name of each interpolation.
+	 *
+	 * @return string|null
+	 *   The refusal, or null when every interpolation is safe.
+	 */
+	private function pointsInLiterals(string $text, array $points): ?string
+	{
+		$prefix = '<?php ';
+		$tokens = token_get_all($prefix . $text);
+		$spans = [];
+		$at = 0;
+		foreach ($tokens as $token) {
+			$length = strlen(is_array($token) ? $token[1] : $token);
+			$spans[] = [$at, $at + $length];
+			$at += $length;
+		}
+		foreach ($points as [$offset]) {
+			$pos = $offset + strlen($prefix);
+			$k = null;
+			foreach ($spans as $index => [$from, $to]) {
+				if ($from < $pos && $pos < $to) {
+					$k = $index;
+					break;
+				}
+			}
+			$literal = $k === null ? null : $tokens[$k];
+			if (
+				!$this->isToken($literal, T_CONSTANT_ENCAPSED_STRING) ||
+				!str_starts_with($literal[1], "'") ||
+				!str_ends_with($literal[1], "'") ||
+				$text[$offset - 1] === '\\'
+			) {
+				return 'a create_function call that interpolates a value outside a single-quoted ' .
+					'literal of its code';
+			}
+			if (
+				!$this->joinsCleanly($this->nextSignificant($tokens, $k, -1), true) ||
+				!$this->joinsCleanly($this->nextSignificant($tokens, $k, 1), false)
+			) {
+				return 'a create_function call that interpolates a value beside an operator that ' .
+					'binds tighter than concatenation';
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Finds the nearest token that is not whitespace or a comment.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $index
+	 *   The index to start after.
+	 * @param int $step
+	 *   Direction: -1 searches backwards, 1 forwards.
+	 *
+	 * @return array{int, string, int}|string|null
+	 *   The token found, or null at the end of the list.
+	 */
+	private function nextSignificant(array $tokens, int $index, int $step): array|string|null
+	{
+		for ($k = $index + $step; $k >= 0 && $k < count($tokens); $k += $step) {
+			if (
+				!is_array($tokens[$k]) ||
+				!in_array($tokens[$k][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)
+			) {
+				return $tokens[$k];
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Checks whether a neighbour of a concatenated literal keeps the grouping.
+	 *
+	 * @param array{int, string, int}|string|null $neighbour
+	 *   The token next to the literal, or null at the edge of the body.
+	 * @param bool $before
+	 *   True for the token before the literal.
+	 *
+	 * @return bool
+	 *   True when the neighbour binds looser than concatenation, or is a tag.
+	 */
+	private function joinsCleanly(array|string|null $neighbour, bool $before): bool
+	{
+		if ($neighbour === null) {
+			return true;
+		}
+		if (is_array($neighbour)) {
+			if (in_array($neighbour[0], [T_OPEN_TAG, T_CLOSE_TAG], true)) {
+				return true;
+			}
+			$neighbour = $neighbour[1];
+		}
+		return in_array(
+			strtolower($neighbour),
+			$before ? self::CONCAT_BEFORE : self::CONCAT_AFTER,
+			true,
+		);
 	}
 
 	/**
