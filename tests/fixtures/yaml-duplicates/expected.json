@@ -1,0 +1,92 @@
+[
+	{
+		"name": "ubercart shape: MA listed twice in one mapping",
+		"code": "zones:\n  AI: Aisen\n  RM: Metropolitana\n  MA: Magallanes\n",
+		"refused": []
+	},
+	{
+		"name": "three duplicates of one key keep the last",
+		"code": "b: x\nc: y\na: 3\n",
+		"refused": []
+	},
+	{
+		"name": "duplicate with a nested block under the first",
+		"code": "top:\n  MA: Magallanes\n",
+		"refused": []
+	},
+	{
+		"name": "duplicate with a block scalar under the first",
+		"code": "MA: Magallanes\n",
+		"refused": []
+	},
+	{
+		"name": "quoted and unquoted spellings are one key",
+		"code": "MA: c\n",
+		"refused": []
+	},
+	{
+		"name": "same key at different depths is kept",
+		"code": "MA: top\nparent:\n  MA: nested\n",
+		"refused": []
+	},
+	{
+		"name": "same key in two sibling parents is kept",
+		"code": "one:\n  MA: a\ntwo:\n  MA: b\n",
+		"refused": []
+	},
+	{
+		"name": "same key in two sequence items is kept",
+		"code": "items:\n  - MA: a\n  - MA: b\n",
+		"refused": []
+	},
+	{
+		"name": "comments and blank lines between the duplicates stay",
+		"code": "\n# note about Magallanes\nMA: Magallanes\n",
+		"refused": []
+	},
+	{
+		"name": "flow mapping duplicate is refused",
+		"code": "zones: {MA: Maule, MA: Magallanes}\n",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "duplicate key \"MA\" in a flow mapping"
+			}
+		]
+	},
+	{
+		"name": "document with no duplicate is unchanged",
+		"code": "name: Chile\nzones:\n  AI: Aisen\n  RM: Metropolitana\n",
+		"refused": []
+	},
+	{
+		"name": "two documents separated by a marker reset the keys",
+		"code": "---\nMA: b\n---\nMA: d\n",
+		"refused": []
+	},
+	{
+		"name": "windows line endings are kept as written",
+		"code": "MA: b\r\nkeep: c\r\n",
+		"refused": []
+	},
+	{
+		"name": "tab indentation refuses the duplicate",
+		"code": "a:\n\tb: 1\na: 2\n",
+		"refused": [
+			{
+				"line": 1,
+				"reason": "duplicate key \"a\" in a document with tab indentation"
+			}
+		]
+	},
+	{
+		"name": "repeat that opens a sequence item is refused",
+		"code": "top:\n  - a: 1\n    a: 2\n  - a: 3\n",
+		"refused": [
+			{
+				"line": 2,
+				"reason": "duplicate key \"a\" opens a sequence item"
+			}
+		]
+	}
+]

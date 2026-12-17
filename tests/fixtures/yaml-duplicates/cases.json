@@ -1,0 +1,62 @@
+[
+    {
+        "name": "ubercart shape: MA listed twice in one mapping",
+        "code": "zones:\n  AI: Aisen\n  MA: Maule\n  RM: Metropolitana\n  MA: Magallanes\n"
+    },
+    {
+        "name": "three duplicates of one key keep the last",
+        "code": "a: 1\nb: x\na: 2\nc: y\na: 3\n"
+    },
+    {
+        "name": "duplicate with a nested block under the first",
+        "code": "top:\n  MA:\n    code: 1\n    name: Maule\n  MA: Magallanes\n"
+    },
+    {
+        "name": "duplicate with a block scalar under the first",
+        "code": "MA: |\n  first line\n  second line\nMA: Magallanes\n"
+    },
+    {
+        "name": "quoted and unquoted spellings are one key",
+        "code": "'MA': a\n\"MA\": b\nMA: c\n"
+    },
+    {
+        "name": "same key at different depths is kept",
+        "code": "MA: top\nparent:\n  MA: nested\n"
+    },
+    {
+        "name": "same key in two sibling parents is kept",
+        "code": "one:\n  MA: a\ntwo:\n  MA: b\n"
+    },
+    {
+        "name": "same key in two sequence items is kept",
+        "code": "items:\n  - MA: a\n  - MA: b\n"
+    },
+    {
+        "name": "comments and blank lines between the duplicates stay",
+        "code": "MA: Maule\n\n# note about Magallanes\nMA: Magallanes\n"
+    },
+    {
+        "name": "flow mapping duplicate is refused",
+        "code": "zones: {MA: Maule, MA: Magallanes}\n"
+    },
+    {
+        "name": "document with no duplicate is unchanged",
+        "code": "name: Chile\nzones:\n  AI: Aisen\n  RM: Metropolitana\n"
+    },
+    {
+        "name": "two documents separated by a marker reset the keys",
+        "code": "---\nMA: a\nMA: b\n---\nMA: c\nMA: d\n"
+    },
+    {
+        "name": "windows line endings are kept as written",
+        "code": "MA: a\r\nMA: b\r\nkeep: c\r\n"
+    },
+    {
+        "name": "tab indentation refuses the duplicate",
+        "code": "a:\n\tb: 1\na: 2\n"
+    },
+    {
+        "name": "repeat that opens a sequence item is refused",
+        "code": "top:\n  - a: 1\n    a: 2\n  - a: 3\n"
+    }
+]

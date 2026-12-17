@@ -1,0 +1,74 @@
+[
+	{
+		"name": "chain_menu_access: interpolated path in the body",
+		"code": "<?php $child_paths = array_filter(array_keys($items), create_function('$p', \"return preg_match('#^$path/[^/]*$#', \\$p);\"));"
+	},
+	{
+		"name": "two interpolations, one repeated",
+		"code": "<?php $f = create_function('$p', \"return '$a' . '$b' . '$a' . \\$p;\");"
+	},
+	{
+		"name": "{$name} form",
+		"code": "<?php $f = create_function('$p', \"return preg_match('#^{$path}/#', \\$p);\");"
+	},
+	{
+		"name": "interpolation outside a literal is refused",
+		"code": "<?php $f = create_function('$p', \"return \\$p + $n;\");"
+	},
+	{
+		"name": "method call interpolation is refused",
+		"code": "<?php $f = create_function('$p', \"return '{$obj->name()}' . \\$p;\");"
+	},
+	{
+		"name": "array element interpolation is refused",
+		"code": "<?php $f = create_function('$p', \"return '$a[k]' . \\$p;\");"
+	},
+	{
+		"name": "interpolated $this is refused",
+		"code": "<?php $f = create_function('', \"return '$this';\");"
+	},
+	{
+		"name": "interpolated parameter name is refused",
+		"code": "<?php $f = create_function('$p', \"return '$p';\");"
+	},
+	{
+		"name": "interpolation next to a tighter operator is refused",
+		"code": "<?php $f = create_function('$p', \"return -'{$q}' . \\$p;\");"
+	},
+	{
+		"name": "backslash before an interpolation is refused",
+		"code": "<?php $f = create_function('', \"return '\\\\$x';\");"
+	},
+	{
+		"name": "nested single-quoted literal with a double quote",
+		"code": "<?php $f = create_function('', \"return 'say \\\"hi\\\"';\");"
+	},
+	{
+		"name": "regex escape in a literal-only double-quoted body",
+		"code": "<?php $f = create_function('$p', \"return preg_match('#\\d+#', \\$p);\");"
+	},
+	{
+		"name": "newline escape in a double-quoted body is refused",
+		"code": "<?php $f = create_function('', \"return 1;\\n\");"
+	},
+	{
+		"name": "literal-only form",
+		"code": "<?php $f = create_function('$a', 'return $a * 2;');"
+	},
+	{
+		"name": "no create_function at all",
+		"code": "<?php $f = function ($p) { return \"x $p\"; };"
+	},
+	{
+		"name": "interpolation in a call that spans lines keeps the line count",
+		"code": "<?php\n$f = create_function('$p',\n\t\"return preg_match('#^$path/#', \\$p);\");\n"
+	},
+	{
+		"name": "a variable that is not interpolated is not captured",
+		"code": "<?php $f = create_function('', \"return '$a' . \\$b;\");"
+	},
+	{
+		"name": "a run-time argument is refused",
+		"code": "<?php $f = create_function($args, 'return 1;');"
+	}
+]

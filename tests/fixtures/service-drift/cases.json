@@ -1,0 +1,77 @@
+[
+    {
+        "name": "menu_token provider source",
+        "kind": "php",
+        "code": "<?php\n\nuse Symfony\\Component\\DependencyInjection\\ContainerBuilder;\nuse Symfony\\Component\\DependencyInjection\\Reference;\n\nclass MenuTokenServiceProvider\n{\n    public function alter(ContainerBuilder $container)\n    {\n        $definition = $container->getDefinition('menu.link_tree');\n        $definition->setClass('Drupal\\menu_token\\Service\\MenuLinkTreeMenuToken');\n        $definition->setArguments([\n            new Reference('menu.tree_storage'),\n            new Reference('plugin.manager.menu.link'),\n            new Reference('router.route_provider'),\n            new Reference('menu.active_trail'),\n            new Reference('controller_resolver'),\n        ]);\n    }\n}\n"
+    },
+    {
+        "name": "double-quoted ids and argument",
+        "kind": "php",
+        "code": "<?php\n$definition = $container->getDefinition(\"menu.link_tree\");\n$definition->setArguments([new Reference(\"controller_resolver\")]);\n"
+    },
+    {
+        "name": "leading backslash on Reference",
+        "kind": "php",
+        "code": "<?php\n$definition = $container->getDefinition('menu.link_tree');\n$definition->setArguments([new \\Reference('controller_resolver')]);\n"
+    },
+    {
+        "name": "controller_resolver without the service id",
+        "kind": "php",
+        "code": "<?php\n$definition->setArguments([new Reference('controller_resolver')]);\n"
+    },
+    {
+        "name": "another service's reference in a file that names the id",
+        "kind": "php",
+        "code": "<?php\n$helper = new Reference('controller_resolver');\n$container->getDefinition('menu.link_tree');\n"
+    },
+    {
+        "name": "dynamic reference argument in a file that names the id",
+        "kind": "php",
+        "code": "<?php\n$container->getDefinition('menu.link_tree');\n$helper = new Reference($id);\n"
+    },
+    {
+        "name": "other reference in a file that names the id",
+        "kind": "php",
+        "code": "<?php\n$container->getDefinition('menu.link_tree');\n$helper = new Reference('menu.tree_storage');\n"
+    },
+    {
+        "name": "comment containing the reference and the id",
+        "kind": "php",
+        "code": "<?php\n// new Reference('controller_resolver') for 'menu.link_tree'\n$container->getDefinition('menu.link_tree');\n"
+    },
+    {
+        "name": "yaml override in the middle of other services",
+        "kind": "yaml",
+        "code": "services:\n  menu.tree_storage:\n    class: MenuTreeStorage\n    arguments: ['@database', '@plugin.manager.menu.link']\n  menu.link_tree:\n    class: MenuLinkTreeMenuToken\n    arguments: ['@menu.tree_storage', '@plugin.manager.menu.link', '@router.route_provider', '@menu.active_trail', '@controller_resolver']\n  menu.active_trail:\n    class: MenuActiveTrail\n"
+    },
+    {
+        "name": "yaml block list with double quotes",
+        "kind": "yaml",
+        "code": "services:\n  menu.link_tree:\n    class: MenuLinkTreeMenuToken\n    arguments:\n      - \"@menu.tree_storage\"\n      - \"@controller_resolver\"\n"
+    },
+    {
+        "name": "yaml unquoted reference",
+        "kind": "yaml",
+        "code": "services:\n  menu.link_tree:\n    class: MenuLinkTreeMenuToken\n    arguments: [ '@menu.tree_storage', @controller_resolver ]\n"
+    },
+    {
+        "name": "yaml unrelated service using controller_resolver",
+        "kind": "yaml",
+        "code": "services:\n  router.builder:\n    class: RouteBuilder\n    arguments: ['@controller_resolver']\n  menu.link_tree:\n    class: MenuLinkTreeMenuToken\n    arguments: ['@menu.tree_storage']\n"
+    },
+    {
+        "name": "yaml comment inside the service",
+        "kind": "yaml",
+        "code": "services:\n  menu.link_tree:\n    class: MenuLinkTreeMenuToken\n    # arguments: ['@controller_resolver']\n    arguments: ['@menu.tree_storage']\n"
+    },
+    {
+        "name": "yaml reference outside the arguments",
+        "kind": "yaml",
+        "code": "services:\n  menu.link_tree:\n    class: MenuLinkTreeMenuToken\n    factory: ['@controller_resolver', 'create']\n"
+    },
+    {
+        "name": "yaml key after the arguments list",
+        "kind": "yaml",
+        "code": "services:\n  menu.link_tree:\n    arguments: ['@menu.tree_storage']\n    tags: ['@controller_resolver']\n"
+    }
+]

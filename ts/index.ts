@@ -29,3 +29,19 @@ export {
 	type DeprecationRefused,
 	type DeprecationResult
 } from './deprecations';
+export {
+	rewriteCreateFunction,
+	type CreateFunctionRefused,
+	type CreateFunctionResult
+} from './create-function';
+export {
+	dedupeYamlKeys,
+	type YamlDuplicateRefused,
+	type YamlDuplicateResult
+} from './yaml-duplicates';
+export {
+	rewriteServicePhp,
+	rewriteServiceYaml,
+	type ServiceDriftRefused,
+	type ServiceDriftResult
+} from './service-drift';
