@@ -14,13 +14,31 @@
  * must not exist or must be empty. A JSON report goes to standard output: the files seen and
  * changed, and the refused uses. Every file also goes through `DeprecationRewriter`, which
  * rewrites the forms PHP 8.0 to 8.5 deprecate and lists the ones it refuses under `refused`.
+ * The Drupal rewriters run after that: `LegacyIncludeRewriter` drops a require of a Drupal 7 core
+ * include file, whose functions anachron already defines, `LegacyDispatchRewriter` puts the event
+ * first in a `dispatch(name, event)` call, `LegacyImportRewriter` points an import of a removed
+ * Drupal 8 to 10 class at its replacement, and `LegacyServiceRewriter` renames a service argument
+ * that core re-typed. A by-reference `$form_state` parameter of a class method loses its `&` as
+ * well, because Drupal 11 takes the form state by value. YAML files go through
+ * `LegacyYamlRewriter`, which keeps the last of a repeated key as the old parser did, and
+ * `LegacyServiceRewriter` for `*.services.yml`.
  */
 
 declare(strict_types=1);
 
+use Drupflare\Anachron\Drupal\Extension\LegacyDispatchRewriter;
+use Drupflare\Anachron\Drupal\Extension\LegacyImportRewriter;
+use Drupflare\Anachron\Drupal\Extension\LegacyIncludeRewriter;
+use Drupflare\Anachron\Drupal\Extension\LegacyServiceRewriter;
+use Drupflare\Anachron\Drupal\Extension\LegacyYamlRewriter;
 use Drupflare\Anachron\Php\DeprecationRewriter;
 use Drupflare\Anachron\Php\SyntaxRewriter;
 
+require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyDispatchRewriter.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyImportRewriter.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyIncludeRewriter.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyServiceRewriter.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyYamlRewriter.php';
 require_once dirname(__DIR__) . '/src/Php/DeprecationRewriter.php';
 require_once dirname(__DIR__) . '/src/Php/SyntaxRewriter.php';
 
@@ -59,6 +77,11 @@ $rewriter = new SyntaxRewriter(
 	['form_state'],
 	new DeprecationRewriter(),
 );
+$dispatches = new LegacyDispatchRewriter();
+$includes = new LegacyIncludeRewriter();
+$services = new LegacyServiceRewriter();
+$yaml = new LegacyYamlRewriter();
+$imports = new LegacyImportRewriter();
 $changed = [];
 $refused = [];
 $php = 0;
@@ -66,6 +89,22 @@ foreach ($files as $relative) {
 	$target = $to . '/' . $relative;
 	if (!is_dir(dirname($target))) {
 		mkdir(dirname($target), 0777, true);
+	}
+	if (in_array(pathinfo($relative, PATHINFO_EXTENSION), ['yml', 'yaml'], true)) {
+		$source = (string) file_get_contents($from . '/' . $relative);
+		$fileRefused = [];
+		$text = $yaml->rewrite($source, $fileRefused);
+		if (str_ends_with($relative, '.services.yml')) {
+			$text = $services->rewriteYaml($text, $fileRefused);
+		}
+		if ($text !== $source) {
+			$changed[] = $relative;
+		}
+		foreach ($fileRefused as $use) {
+			$refused[] = ['file' => $relative] + $use;
+		}
+		file_put_contents($target, $text);
+		continue;
 	}
 	if (!in_array(pathinfo($relative, PATHINFO_EXTENSION), $extensions, true)) {
 		copy($from . '/' . $relative, $target);
@@ -75,6 +114,10 @@ foreach ($files as $relative) {
 	$source = (string) file_get_contents($from . '/' . $relative);
 	$fileRefused = [];
 	$code = $rewriter->rewrite($source, $fileRefused);
+	$code = $includes->rewrite($code, $fileRefused);
+	$code = $dispatches->rewrite($code, $fileRefused);
+	$code = $services->rewritePhp($code, $fileRefused);
+	$code = $imports->rewrite($code, $fileRefused);
 	if ($code !== $source) {
 		$changed[] = $relative;
 	}
