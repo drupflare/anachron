@@ -116,6 +116,7 @@ function field_example_field_formatter_info() {
     'field_example_simple_text' => array(
       'label' => t('Simple text-based formatter'),
       'field types' => array('field_example_rgb'),
+      'settings' => array('label_text' => 'Colour'),
     ),
     // This formatter changes the background color of the content region.
     'field_example_color_background' => array(
@@ -179,6 +180,56 @@ function field_example_field_formatter_view($entity_type, $entity, $field, $inst
   }
 
   return $element;
+}
+
+/**
+ * Implements hook_field_prepare_view().
+ *
+ * Upper-cases the colour, so a test can see that the formatters get the prepared items.
+ */
+function field_example_field_prepare_view($entity_type, $entities, $field, $instances, $langcode, &$items) {
+  foreach ($items as $entity_id => $entity_items) {
+    foreach ($entity_items as $delta => $item) {
+      if (!empty($item['rgb'])) {
+        $items[$entity_id][$delta]['rgb'] = strtoupper($item['rgb']);
+      }
+    }
+  }
+}
+
+/**
+ * Implements hook_field_formatter_settings_form().
+ */
+function field_example_field_formatter_settings_form($field, $instance, $view_mode, $form, &$form_state) {
+  $settings = isset($instance['display'][$view_mode]['settings']) ? $instance['display'][$view_mode]['settings'] : array();
+  return array(
+    'label_text' => array(
+      '#type' => 'textfield',
+      '#title' => t('Label'),
+      '#default_value' => isset($settings['label_text']) ? $settings['label_text'] : '',
+    ),
+  );
+}
+
+/**
+ * Implements hook_field_formatter_settings_summary().
+ */
+function field_example_field_formatter_settings_summary($field, $instance, $view_mode) {
+  $settings = isset($instance['display'][$view_mode]['settings']) ? $instance['display'][$view_mode]['settings'] : array();
+  return isset($settings['label_text']) ? t('Label: @label', array('@label' => $settings['label_text'])) : '';
+}
+
+/**
+ * Implements hook_field_settings_form().
+ */
+function field_example_field_settings_form($field, $instance, $has_data) {
+  return array(
+    'note' => array(
+      '#type' => 'textfield',
+      '#title' => t('Note'),
+      '#default_value' => isset($field['settings']['note']) ? $field['settings']['note'] : '',
+    ),
+  );
 }
 
 /**

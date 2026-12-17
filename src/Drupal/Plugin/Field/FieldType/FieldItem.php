@@ -6,9 +6,12 @@ namespace Drupflare\Anachron\Drupal\Plugin\Field\FieldType;
 
 use Drupal\Core\Field\FieldItemBase;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\TypedData\DataDefinition;
+use Drupal\field\FieldConfigInterface;
 use Drupal\field\FieldStorageConfigInterface;
+use Drupflare\Anachron\Drupal\Field\LegacyFieldInstance;
 
 /**
  * @FieldType(
@@ -63,6 +66,23 @@ final class FieldItem extends FieldItemBase
 		// @todo find a way to return the main property from schema, without invoking the hook directly.
 		//   maybe the deriver invokes it and sets schema in the plugin definition.
 		return parent::mainPropertyName();
+	}
+
+	public function storageSettingsForm(array &$form, FormStateInterface $form_state, $has_data)
+	{
+		$callable = $this->getPluginDefinition()['provider'] . '_field_settings_form';
+		$definition = $this->getFieldDefinition();
+		$storage =
+			$definition instanceof FieldConfigInterface
+				? $definition->getFieldStorageDefinition()
+				: $definition;
+		if (!is_callable($callable) || !($storage instanceof FieldStorageConfigInterface)) {
+			return [];
+		}
+		$instance =
+			$definition instanceof FieldConfigInterface ? new LegacyFieldInstance($definition) : [];
+		$additions = $callable(anachron_legacy_field($storage), $instance, $has_data);
+		return is_array($additions) ? $additions : [];
 	}
 
 	public function isEmpty(): bool

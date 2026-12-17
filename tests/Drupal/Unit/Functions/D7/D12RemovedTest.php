@@ -210,12 +210,15 @@ final class D12RemovedTest extends TestCase
 				['field_storage_config', $fieldStorages],
 				['field_config', $instances],
 			]);
+		$moduleHandler = $this->createStub(ModuleHandlerInterface::class);
+		$moduleHandler->method('invokeAll')->willReturn([]);
 		$this->container([
 			'entity_type.manager' => $entityTypes,
 			'plugin.manager.field.field_type' => $this->createStub(
 				FieldTypePluginManagerInterface::class,
 			),
 			'entity_display.repository' => $displays,
+			'module_handler' => $moduleHandler,
 		]);
 
 		anachron_node_add_body_field((object) ['type' => 'article']);

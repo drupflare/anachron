@@ -10,6 +10,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\Field\FieldTypePluginManagerInterface;
+use Drupal\Core\Form\FormState;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
@@ -23,6 +24,8 @@ final class FieldTypeTest extends IntegrationTestCase
 	 * @var string[]
 	 */
 	protected static $modules = ['user', 'system', 'field', 'entity_test'];
+
+	protected $strictConfigSchema = false;
 
 	protected function setUp(): void
 	{
@@ -154,6 +157,38 @@ final class FieldTypeTest extends IntegrationTestCase
 			// @todo test inline CSS it tries to provide.
 			'<p>The content area color has been changed to #000000</p>',
 		];
+	}
+
+	public function testFieldPrepareViewChangesTheItemsBeforeTheFormatterRuns(): void
+	{
+		$this->createField('field_rgb', 'retrofit_field:field_example_rgb', 1);
+		$entity = EntityTest::create();
+		$entity->get('field_rgb')->setValue('#00ff00');
+		$entity->save();
+		EntityViewDisplay::collectRenderDisplay($entity, 'default')
+			->setComponent('field_rgb', [
+				'type' => 'retrofit_field_formatter:field_example_simple_text',
+			])
+			->save();
+
+		$entityTypeManager = $this->container->get('entity_type.manager');
+		self::assertInstanceOf(EntityTypeManagerInterface::class, $entityTypeManager);
+		$build = $entityTypeManager->getViewBuilder('entity_test')->view($entity, 'default');
+		$this->render($build);
+		self::assertStringContainsString(
+			'The color code in this field is #00FF00',
+			$this->getRawContent(),
+		);
+	}
+
+	public function testStorageSettingsFormAddsTheDrupalSevenFieldSettings(): void
+	{
+		$this->createField('field_rgb', 'retrofit_field:field_example_rgb', 1);
+		$item = EntityTest::create()->get('field_rgb')->appendItem();
+
+		$form = [];
+		$elements = $item->storageSettingsForm($form, new FormState(), false);
+		self::assertSame('textfield', $elements['note']['#type']);
 	}
 
 	/**

@@ -30,6 +30,7 @@ function field_create_field(array $field): FieldStorageConfigInterface
 	};
 	$field_storage = FieldStorageConfig::create($field + ['entity_type' => 'node']);
 	$field_storage->save();
+	module_invoke_all('field_create_field', anachron_legacy_field($field_storage));
 	return $field_storage;
 }
 
@@ -45,6 +46,7 @@ function field_create_instance(array $instance): FieldConfigInterface
 	anachron_field_storage_for($instance['entity_type'], $instance['field_name']);
 	$field = FieldConfig::create($instance);
 	$field->save();
+	module_invoke_all('field_create_instance', new LegacyFieldInstance($field));
 	return $field;
 }
 
@@ -157,25 +159,35 @@ function field_info_fields(): array
 	$fields = [];
 	foreach ($storages as $storage) {
 		$name = $storage->getName();
-		$fields[$name] ??= [
-			'id' => $storage->id(),
-			'field_name' => $name,
-			'deleted' => false,
-			'type' => $storage->getType(),
-			'module' => $storage->getTypeProvider(),
-			'settings' => $storage->getSettings(),
-			'cardinality' => $storage->getCardinality(),
-			'translatable' => $storage->isTranslatable(),
-			'locked' => $storage->isLocked(),
-			'indexes' => $storage->getIndexes(),
-			'columns' => $storage->getColumns(),
-			'bundles' => [],
-		];
+		$fields[$name] ??= anachron_legacy_field($storage);
 		$fields[$name]['bundles'][$storage->getTargetEntityTypeId()] = array_values(
 			$storage->getBundles(),
 		);
 	}
 	return $fields;
+}
+
+/**
+ * Answers one field storage as the Drupal 7 field array, with no bundles listed.
+ *
+ * @return array<string, mixed>
+ */
+function anachron_legacy_field(FieldStorageConfigInterface $storage): array
+{
+	return [
+		'id' => $storage->id(),
+		'field_name' => $storage->getName(),
+		'deleted' => false,
+		'type' => $storage->getType(),
+		'module' => $storage->getTypeProvider(),
+		'settings' => $storage->getSettings(),
+		'cardinality' => $storage->getCardinality(),
+		'translatable' => $storage->isTranslatable(),
+		'locked' => $storage->isLocked(),
+		'indexes' => $storage->getIndexes(),
+		'columns' => $storage->getColumns(),
+		'bundles' => [],
+	];
 }
 
 function field_info_instance(

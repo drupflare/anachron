@@ -1640,4 +1640,49 @@ final class FieldModuleTest extends TestCase
 
 		field_attach_prepare_view('node', [1 => $entity], 'teaser', 'en');
 	}
+
+	public function testFieldCreateFieldInvokesTheCreateHookWithTheStorage(): void
+	{
+		$storages = $this->createMock(EntityStorageInterface::class);
+		$storages->method('create')->willReturn($this->fieldStorage('field_x', 'text'));
+		$types = $this->createMock(FieldTypePluginManagerInterface::class);
+		$types->method('getDefinitions')->willReturn([]);
+		$calls = [];
+		$this->wire(
+			['field_storage_config' => $storages],
+			[
+				'module_handler' => $this->recordingHandler($calls),
+				'plugin.manager.field.field_type' => $types,
+			],
+		);
+
+		field_create_field(['field_name' => 'field_x', 'type' => 'text']);
+
+		self::assertSame('field_create_field', $calls[0][0]);
+		self::assertSame('field_x', $calls[0][1][0]['field_name']);
+	}
+
+	public function testFieldCreateInstanceInvokesTheCreateInstanceHookAfterTheSave(): void
+	{
+		$config = $this->createMock(FieldConfig::class);
+		$config->expects($this->once())->method('save');
+		$configs = $this->createMock(EntityStorageInterface::class);
+		$configs->method('create')->willReturn($config);
+		$storages = $this->createMock(EntityStorageInterface::class);
+		$storages->method('load')->willReturn($this->fieldStorage());
+		$calls = [];
+		$this->wire(
+			['field_config' => $configs, 'field_storage_config' => $storages],
+			['module_handler' => $this->recordingHandler($calls)],
+		);
+
+		field_create_instance([
+			'field_name' => 'field_x',
+			'entity_type' => 'node',
+			'bundle' => 'page',
+		]);
+
+		self::assertSame('field_create_instance', $calls[0][0]);
+		self::assertSame($config, $calls[0][1][0]->entity());
+	}
 }
