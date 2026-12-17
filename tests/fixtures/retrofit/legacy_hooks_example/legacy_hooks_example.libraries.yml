@@ -1,0 +1,11 @@
+example:
+  version: 1.0
+  js:
+    js/example.js: {}
+  css:
+    base:
+      base/example.css: {}
+    theme:
+      css/example.css: {}
+  dependencies:
+    - core/drupal

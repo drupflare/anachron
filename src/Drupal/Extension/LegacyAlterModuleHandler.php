@@ -16,10 +16,12 @@ use Drupal\Core\Extension\ModuleHandler;
 use Drupal\Core\Hook\ImplementationList;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
+use Drupflare\Anachron\Drupal\Asset\LegacyLibraryAlter;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldTypes;
 use Drupal\views\ViewExecutable;
 use Drupflare\Anachron\Drupal\LegacyGlobals;
 use Drupflare\Anachron\Drupal\Menu\LegacyLocalTasksAlter;
+use Drupflare\Anachron\Drupal\Queue\LegacyQueueWorker;
 use Drupflare\Anachron\Drupal\Views\LegacyViewObject;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Php\PhaseTrace;
@@ -27,8 +29,8 @@ use Drupflare\Anachron\Php\PhaseTrace;
 /**
  * The module handler, with the alters whose Drupal 7 and Drupal 11 arguments differ.
  *
- * Only `menu_local_tasks` and `system_info` are routed away and `element_info` gets stubs for the
- * Drupal 7 types Drupal 11 lacks; every other alter is core's. Entity load and access hooks of types
+ * Only `menu_local_tasks`, `system_info`, `library_info` and `queue_info` are routed away, and
+ * `element_info` gets stubs for the Drupal 7 types Drupal 11 lacks; every other alter is core's. Entity load and access hooks of types
  * Drupal 7 had no such hook for skip procedural functions that only share the name, and the
  * results of an access hook are read as Drupal 11 access results.
  */
@@ -91,6 +93,18 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		'entity_update',
 		'entity_predelete',
 		'entity_delete',
+	];
+
+	/**
+	 * The Drupal 11 events that also run a Drupal 7 hook, by event.
+	 *
+	 * Drupal 11 uninstalls a module where Drupal 7 disabled it, so `modules_disabled` runs on
+	 * uninstall.
+	 */
+	private const LEGACY_EVENTS = [
+		'modules_uninstalled' => 'modules_disabled',
+		'themes_installed' => 'themes_enabled',
+		'themes_uninstalled' => 'themes_disabled',
 	];
 
 	/**
@@ -390,7 +404,36 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		if (is_array($type) && in_array('form_system_modules', $type, true) && is_array($data)) {
 			self::defaultModuleLinks($data);
 		}
+		if ($type === 'library_info' && is_array($data) && $this->isEnabledModule($context1)) {
+			$module = (string) $context1;
+			LegacyLibraryAlter::run(
+				$data,
+				$module,
+				$this->getModule($module)->getPath(),
+				fn(array &$legacy) => $this->alter('library', $legacy, $module),
+			);
+		}
+		if ($type === 'queue_info' && is_array($data)) {
+			$owners = [];
+			$queues = [];
+			$this->invokeAllWith('cron_queue_info', static function (
+				callable $listener,
+				string $module,
+			) use (&$queues, &$owners): void {
+				foreach ((array) $listener() as $name => $queue) {
+					$queues[$name] = $queue;
+					$owners[$name] = $module;
+				}
+			});
+			$this->alter('cron_queue_info', $queues);
+			LegacyQueueWorker::addDefinitions($data, $queues, $owners);
+		}
 		parent::alter($type, $data, $context1, $context2);
+	}
+
+	private function isEnabledModule(mixed $module): bool
+	{
+		return is_string($module) && $this->moduleExists($module);
 	}
 
 	/**
@@ -626,6 +669,9 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				in_array($hook, self::TRACED_HOOKS, true),
 			)
 			: parent::invokeAll($hook, self::asReferences($args));
+		if (isset(self::LEGACY_EVENTS[$hook])) {
+			$this->invokeAll(self::LEGACY_EVENTS[$hook], [$args[0] ?? []]);
+		}
 		if (!str_ends_with($hook, '_access')) {
 			return $results;
 		}

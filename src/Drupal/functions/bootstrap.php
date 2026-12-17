@@ -105,6 +105,7 @@ function drupal_get_schema(?string $table = null, ?bool $rebuild = false): array
 					PersistedSchema::save($signature, $schema);
 				}
 			}
+			drupal_alter('schema', $schema);
 			\Drupal::cache()->set(__FUNCTION__, $schema);
 		}
 	}

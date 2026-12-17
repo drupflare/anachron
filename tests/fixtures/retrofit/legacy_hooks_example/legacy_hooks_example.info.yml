@@ -1,0 +1,5 @@
+name: Legacy hooks example
+description: "Drupal 7 hooks with no Drupal 11 name: modules_disabled, themes, schema, library, cron queues and stream wrappers."
+package: Example modules
+type: module
+core_version_requirement: ^10 || ^11

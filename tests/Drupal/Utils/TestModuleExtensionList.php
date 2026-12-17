@@ -17,6 +17,7 @@ final class TestModuleExtensionList extends ModuleExtensionList
 			'menu_controller_example',
 			'theming_example',
 			'include_hooks_example',
+			'legacy_hooks_example',
 		];
 		foreach ($test_modules as $test_module) {
 			$extensions[$test_module] = new Extension(

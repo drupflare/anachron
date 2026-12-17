@@ -19,6 +19,7 @@ use Drupflare\Anachron\Drupal\DependencyInjection\Compiler\MemoryCacheFactoryPas
 use Drupflare\Anachron\Drupal\Entity\EntityTypeManager;
 use Drupflare\Anachron\Drupal\EventSubscriber\HookExit;
 use Drupflare\Anachron\Drupal\EventSubscriber\HookInit;
+use Drupflare\Anachron\Drupal\EventSubscriber\HookStreamWrappers;
 use Drupflare\Anachron\Drupal\Extension\BuildModules;
 use Drupflare\Anachron\Drupal\Extension\CompatibilityLog;
 use Drupflare\Anachron\Drupal\Extension\DeliveredModules;
@@ -26,6 +27,8 @@ use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
 use Drupflare\Anachron\Drupal\Extension\LegacyModuleExtensionList;
 use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 use Drupflare\Anachron\Drupal\Field\FieldTypePluginManager;
+use Drupflare\Anachron\Drupal\Field\FormatterPluginManager;
+use Drupflare\Anachron\Drupal\Field\WidgetPluginManager;
 use Drupflare\Anachron\Drupal\Filter\FilterPluginManager;
 use Drupflare\Anachron\Drupal\Form\FormBuilder;
 use Drupflare\Anachron\Drupal\Form\FormValidator;
@@ -198,6 +201,19 @@ class Provider extends ServiceProviderBase
 			),
 		);
 
+		foreach (
+			[
+				'plugin.manager.field.formatter' => FormatterPluginManager::class,
+				'plugin.manager.field.widget' => WidgetPluginManager::class,
+			]
+			as $id => $class
+		) {
+			$container->setDefinition(
+				$class,
+				(new ChildDefinition($id))->setClass($class)->setDecoratedService($id),
+			);
+		}
+
 		if ($container->has('plugin.manager.filter')) {
 			$container->setDefinition(
 				FilterPluginManager::class,
@@ -247,6 +263,12 @@ class Provider extends ServiceProviderBase
 			->register(HookInit::class)
 			->addArgument(new Reference('module_handler'))
 			->setAutowired(true)
+			->addTag('event_subscriber');
+
+		$container
+			->register(HookStreamWrappers::class)
+			->addArgument(new Reference('module_handler'))
+			->addArgument(new Reference('stream_wrapper_manager'))
 			->addTag('event_subscriber');
 
 		$container->register(LegacyResponseHeaders::class)->addTag('event_subscriber');

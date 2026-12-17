@@ -1,0 +1,62 @@
+<?php
+
+use Drupal\Core\StreamWrapper\PublicStream;
+use Drupal\Core\StreamWrapper\StreamWrapperInterface;
+
+class LegacyHooksExampleStream extends PublicStream {}
+
+function legacy_hooks_example_modules_disabled($modules) {
+	\Drupal::state()->set('legacy_hooks_example.modules_disabled', $modules);
+}
+
+function legacy_hooks_example_themes_enabled($themes) {
+	\Drupal::state()->set('legacy_hooks_example.themes_enabled', $themes);
+}
+
+function legacy_hooks_example_themes_disabled($themes) {
+	\Drupal::state()->set('legacy_hooks_example.themes_disabled', $themes);
+}
+
+function legacy_hooks_example_schema_alter(&$schema) {
+	$schema['legacy_hooks_example_table'] = [
+		'description' => 'Added by hook_schema_alter().',
+		'fields' => ['id' => ['type' => 'int', 'not null' => TRUE]],
+	];
+}
+
+function legacy_hooks_example_library_alter(&$libraries, $module) {
+	if ($module === 'legacy_hooks_example') {
+		$libraries['example']['version'] = '7.x-9.9';
+		$libraries['example']['js']['sites/legacy_hooks/example.js'] = [];
+	}
+}
+
+function legacy_hooks_example_cron_queue_info() {
+	return [
+		'legacy_hooks_example_queue' => [
+			'worker callback' => 'legacy_hooks_example_worker',
+			'time' => 30,
+		],
+	];
+}
+
+function legacy_hooks_example_worker($item) {
+	\Drupal::state()->set('legacy_hooks_example.worker', $item);
+}
+
+function legacy_hooks_example_stream_wrappers() {
+	return [
+		'legacy-hooks' => [
+			'name' => 'Legacy hooks',
+			'class' => 'LegacyHooksExampleStream',
+			'description' => 'A scheme from hook_stream_wrappers().',
+			'type' => StreamWrapperInterface::LOCAL_NORMAL,
+		],
+		'legacy-hooks-bad' => [
+			'name' => 'Not a wrapper',
+			'class' => 'stdClass',
+			'description' => 'Refused: stdClass is not a stream wrapper.',
+			'type' => StreamWrapperInterface::LOCAL_NORMAL,
+		],
+	];
+}
