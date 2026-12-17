@@ -1,0 +1,5 @@
+name: Field Widget Example
+description: A field with a two-column widget, for the Field API widget bridge
+package: Example modules
+type: module
+core_version_requirement: ^10

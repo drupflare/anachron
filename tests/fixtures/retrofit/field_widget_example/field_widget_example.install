@@ -1,0 +1,17 @@
+<?php
+/**
+ * @file
+ * Install, update, and uninstall functions for the field_widget_example module.
+ */
+
+/**
+ * Implements hook_field_schema().
+ */
+function field_widget_example_field_schema($field) {
+  return array(
+    'columns' => array(
+      'first' => array('type' => 'varchar', 'length' => 64, 'not null' => FALSE),
+      'second' => array('type' => 'varchar', 'length' => 64, 'not null' => FALSE),
+    ),
+  );
+}

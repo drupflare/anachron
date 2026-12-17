@@ -1,0 +1,78 @@
+<?php
+/**
+ * @file
+ * A two-column field with one widget, for the widget bridge tests.
+ */
+
+/**
+ * Implements hook_field_info().
+ */
+function field_widget_example_field_info() {
+  return array(
+    'field_widget_example_pair' => array(
+      'label' => t('Example pair'),
+      'description' => t('A field of two text values.'),
+      'default_widget' => 'field_widget_example_pair',
+    ),
+  );
+}
+
+/**
+ * Implements hook_field_widget_info().
+ */
+function field_widget_example_field_widget_info() {
+  return array(
+    'field_widget_example_pair' => array(
+      'label' => t('Two text fields'),
+      'field types' => array('field_widget_example_pair'),
+      'settings' => array('size' => 20),
+      'behaviors' => array('multiple values' => FIELD_BEHAVIOR_DEFAULT),
+    ),
+  );
+}
+
+/**
+ * Implements hook_field_widget_form().
+ */
+function field_widget_example_field_widget_form(&$form, &$form_state, $field, $instance, $langcode, $items, $delta, $element) {
+  $value = isset($items[$delta]) ? $items[$delta] : array();
+  $size = $instance['widget']['settings']['size'];
+
+  $element += array('#type' => 'fieldset');
+  $element['first'] = array(
+    '#type' => 'textfield',
+    '#title' => t('First'),
+    '#default_value' => isset($value['first']) ? $value['first'] : '',
+    '#size' => $size,
+  );
+  $element['second'] = array(
+    '#type' => 'textfield',
+    '#title' => t('Second'),
+    '#default_value' => isset($value['second']) ? $value['second'] : '',
+    '#size' => $size,
+  );
+  return $element;
+}
+
+/**
+ * Implements hook_field_widget_settings_form().
+ */
+function field_widget_example_field_widget_settings_form($field, $instance) {
+  $form['size'] = array(
+    '#type' => 'textfield',
+    '#title' => t('Size of textfields'),
+    '#default_value' => $instance['widget']['settings']['size'],
+  );
+  return $form;
+}
+
+/**
+ * Implements hook_field_widget_error().
+ */
+function field_widget_example_field_widget_error($element, $error, $form, &$form_state) {
+  switch ($error['error']) {
+    case 'field_widget_example_invalid':
+      form_error($element, $error['message']);
+      break;
+  }
+}
