@@ -15,6 +15,7 @@ use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ModuleHandler;
 use Drupal\Core\Hook\ImplementationList;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupflare\Anachron\Drupal\Cache\LegacyCacheSchema;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Asset\LegacyLibraryAlter;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldTypes;
@@ -142,6 +143,20 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	public function setIncludeHooks(array $hooks): void
 	{
 		$this->includeHooks = $hooks;
+	}
+
+	/**
+	 * Adds the Drupal 11 cache columns to a Drupal 7 cache table in `hook_schema()`.
+	 *
+	 * drupal_get_schema() and drupal_get_module_schema() both read the schema through here.
+	 */
+	public function invoke($module, $hook, array $args = [])
+	{
+		$result = parent::invoke($module, $hook, $args);
+		if ($hook !== 'schema' || !is_array($result)) {
+			return $result;
+		}
+		return LegacyCacheSchema::withBackendColumns($result);
 	}
 
 	/**

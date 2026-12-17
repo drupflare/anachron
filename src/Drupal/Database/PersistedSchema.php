@@ -16,6 +16,11 @@ use Drupflare\Anachron\Php\PhaseTrace;
  */
 final class PersistedSchema
 {
+	/**
+	 * Changes when the schema is altered in a new way, so a stored copy built before it is not read.
+	 */
+	private const VERSION = 2;
+
 	private const COLLECTION = 'anachron.schema';
 
 	private const KEY = 'drupal_get_schema';
@@ -53,7 +58,7 @@ final class PersistedSchema
 			}
 			$parts[] = [$name, $install, $stat['size']];
 		}
-		return hash('sha256', serialize($parts));
+		return hash('sha256', serialize([self::VERSION, $parts]));
 	}
 
 	/**

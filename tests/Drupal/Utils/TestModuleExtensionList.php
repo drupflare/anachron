@@ -18,6 +18,7 @@ final class TestModuleExtensionList extends ModuleExtensionList
 			'theming_example',
 			'include_hooks_example',
 			'legacy_hooks_example',
+			'cache_shape_example',
 		];
 		foreach ($test_modules as $test_module) {
 			$extensions[$test_module] = new Extension(

@@ -1,0 +1,22 @@
+<?php
+
+/**
+ * Implements hook_schema().
+ */
+function cache_shape_example_schema()
+{
+	return [
+		'cache_shape_example' => [
+			'description' => 'Drupal 7 cache table.',
+			'fields' => [
+				'cid' => ['type' => 'varchar', 'length' => 255, 'not null' => true, 'default' => ''],
+				'data' => ['type' => 'blob', 'not null' => false, 'size' => 'big'],
+				'expire' => ['type' => 'int', 'not null' => true, 'default' => 0],
+				'created' => ['type' => 'int', 'not null' => true, 'default' => 0],
+				'serialized' => ['type' => 'int', 'size' => 'small', 'not null' => true, 'default' => 0],
+			],
+			'primary key' => ['cid'],
+			'indexes' => ['expire' => ['expire']],
+		],
+	];
+}
