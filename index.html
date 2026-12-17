@@ -687,7 +687,7 @@ forms to their Drupal 11 equivalents, and lets a site enable extensions that dec
 <blockquote>
 <p>[!IMPORTANT]
 <strong>Requires PHP 8.3 or newer and Drupal 11.3 or newer.</strong> Every class loads against Drupal
-11.4.11 and 12.0.0-beta2. The kernel tests run on Drupal 11.4.</p>
+11.4.11 and 12.0.1. The kernel tests run on Drupal 11.4.</p>
 </blockquote>
 <blockquote>
 <p>[!CAUTION]
@@ -872,7 +872,7 @@ recorded from the PHP class, and <code>bun run gen:check</code> fails when the r
 generated core table no longer match PHP.</p>
 <p><code>php tests/load-classes.php &lt;drupal-root&gt;</code> loads every class against a Drupal checkout, one process
 per class, because a class that extends something core removed passes a lint run and fatals on
-first use. CI runs it against Drupal 11.4.11 and 12.0.0-beta2.</p>
+first use. CI runs it against Drupal 11.4.11 and 12.0.1.</p>
 <hr>
 <h2 id="-documentation">📚 Documentation</h2>
 <ul>
