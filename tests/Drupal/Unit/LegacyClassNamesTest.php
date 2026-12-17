@@ -35,13 +35,19 @@ final class LegacyClassNamesTest extends TestCase
 				'SelectQueryExtender',
 				'PagerDefault',
 				'TableSort',
+				'DrupalStreamWrapperInterface',
+				'DrupalLocalStreamWrapper',
+				'DrupalPublicStreamWrapper',
+				'DrupalPrivateStreamWrapper',
+				'DrupalTemporaryStreamWrapper',
+				'Drupal\Component\EventDispatcher\ContainerAwareEventDispatcher',
 			],
 			array_map(static fn(string $name): array => [$name], $names),
 		);
 	}
 
 	#[DataProvider('names')]
-	public function testEachDrupalSevenDatabaseNameResolves(string $name): void
+	public function testEachLegacyNameResolves(string $name): void
 	{
 		self::assertTrue(class_exists($name) || interface_exists($name), $name);
 	}
@@ -52,5 +58,32 @@ final class LegacyClassNamesTest extends TestCase
 			AlterableInterface;
 
 		self::assertTrue($take($this->createStub(SelectInterface::class)));
+	}
+
+	public function testADrupalSevenLocalStreamWrapperLeavesNoAbstractMethod(): void
+	{
+		$wrapper = new class extends \DrupalLocalStreamWrapper {
+			public function getDirectoryPath()
+			{
+				return 'sites/default/files';
+			}
+
+			public function getExternalUrl()
+			{
+				return '/files';
+			}
+		};
+
+		self::assertSame('sites/default/files', $wrapper->getDirectoryPath());
+		self::assertInstanceOf(\DrupalStreamWrapperInterface::class, $wrapper);
+	}
+
+	public function testADispatcherTypeHintFromDrupalTenTakesTheSymfonyDispatcher(): void
+	{
+		$take = static fn(
+			\Drupal\Component\EventDispatcher\ContainerAwareEventDispatcher $dispatcher,
+		): bool => true;
+
+		self::assertTrue($take(new \Symfony\Component\EventDispatcher\EventDispatcher()));
 	}
 }

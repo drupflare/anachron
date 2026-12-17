@@ -110,6 +110,7 @@ namespace Symfony\Component\DependencyInjection {
 
 namespace {
 	use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
+	use Drupflare\Anachron\Drupal\Extension\LegacyPsr0Autoloader;
 	use Drupflare\Anachron\Php\CompatibilityRecord;
 
 	// entity_get_info() names this class as every type's controller; see docs/claims.md
@@ -325,6 +326,10 @@ namespace {
 			'SelectQueryExtender' => 'Drupal\Core\Database\Query\SelectExtender',
 			'PagerDefault' => 'Drupal\Core\Database\Query\PagerSelectExtender',
 			'TableSort' => 'Drupal\Core\Database\Query\TableSortExtender',
+			'DrupalStreamWrapperInterface' => 'Drupal\Core\StreamWrapper\StreamWrapperInterface',
+			'DrupalPublicStreamWrapper' => 'Drupal\Core\StreamWrapper\PublicStream',
+			'DrupalPrivateStreamWrapper' => 'Drupal\Core\StreamWrapper\PrivateStream',
+			'DrupalTemporaryStreamWrapper' => 'Drupal\Core\StreamWrapper\TemporaryStream',
 		]
 		as $legacy => $current
 	) {
@@ -337,6 +342,32 @@ namespace {
 		}
 	}
 
+	// A Drupal 7 stream wrapper extends this and defines getDirectoryPath() and getExternalUrl();
+	// Drupal 11 also wants a name and a description, which Drupal 7 took from hook_stream_wrappers().
+	if (!class_exists('DrupalLocalStreamWrapper', false)) {
+		abstract class DrupalLocalStreamWrapper extends \Drupal\Core\StreamWrapper\LocalStream
+		{
+			public function getName()
+			{
+				return static::class;
+			}
+
+			public function getDescription()
+			{
+				return '';
+			}
+		}
+	}
+
+	// Drupal 8 to 10 type their parameters with a dispatcher class Drupal 11 no longer has; the
+	// service is Symfony's dispatcher now
+	if (!class_exists('Drupal\Component\EventDispatcher\ContainerAwareEventDispatcher')) {
+		class_alias(
+			\Symfony\Component\EventDispatcher\EventDispatcher::class,
+			'Drupal\Component\EventDispatcher\ContainerAwareEventDispatcher',
+		);
+	}
+
 	// the new class is aliased only when the old name is first asked for, so node is not autoloaded
 	spl_autoload_register(static function (string $class): void {
 		static $moved = ['Drupal\node\NodeForm' => 'Drupal\node\Form\NodeForm'];
@@ -344,6 +375,9 @@ namespace {
 			class_alias($moved[$class], $class);
 		}
 	});
+
+	// PSR-0 classes in lib/ are missed by Drupal 11's module psr-4 entry; this loader runs last
+	LegacyPsr0Autoloader::register();
 
 	// Core's extension discovery builds its own InfoParser before any container exists, so a
 	// decorator cannot reach it and it refuses an info file with no core_version_requirement
