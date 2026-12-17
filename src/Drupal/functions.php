@@ -23,5 +23,6 @@ require_once __DIR__ . '/functions/theme.php';
 require_once __DIR__ . '/functions/user.php';
 require_once __DIR__ . '/functions/variable.php';
 require_once __DIR__ . '/functions/d7/index.php';
+require_once __DIR__ . '/functions/d8-alpha.php';
 require_once __DIR__ . '/legacy-classes.php';
 require_once __DIR__ . '/legacy-entity-api.php';
