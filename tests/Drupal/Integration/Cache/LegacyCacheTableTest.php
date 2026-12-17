@@ -21,10 +21,7 @@ final class LegacyCacheTableTest extends IntegrationTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		db_create_table(
-			'cache_shape_example',
-			drupal_get_schema_unprocessed('cache_shape_example', 'cache_shape_example'),
-		);
+		$this->container->get('module_installer')->install(['cache_shape_example']);
 	}
 
 	public function testTheDatabaseBackendWritesAndReadsADrupalSevenCacheTable(): void

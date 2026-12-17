@@ -2,4 +2,4 @@ name: Cache shape example
 description: Declares a Drupal 7 shaped cache table, which has no tags or checksum column.
 package: Example modules
 type: module
-core_version_requirement: ^10
+core_version_requirement: ^10 || ^11 || ^12

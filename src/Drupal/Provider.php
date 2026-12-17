@@ -24,6 +24,7 @@ use Drupflare\Anachron\Drupal\Extension\BuildModules;
 use Drupflare\Anachron\Drupal\Extension\CompatibilityLog;
 use Drupflare\Anachron\Drupal\Extension\DeliveredModules;
 use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
+use Drupflare\Anachron\Drupal\Extension\LegacyModuleInstaller;
 use Drupflare\Anachron\Drupal\Extension\LegacyModuleExtensionList;
 use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 use Drupflare\Anachron\Drupal\Field\FieldTypePluginManager;
@@ -116,6 +117,13 @@ class Provider extends ServiceProviderBase
 			(new ChildDefinition('module_handler'))
 				->setClass(LegacyAlterModuleHandler::class)
 				->setDecoratedService('module_handler'),
+		);
+
+		$container->setDefinition(
+			LegacyModuleInstaller::class,
+			(new ChildDefinition('module_installer'))
+				->setClass(LegacyModuleInstaller::class)
+				->setDecoratedService('module_installer'),
 		);
 
 		$container->setDefinition(
