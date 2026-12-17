@@ -514,6 +514,125 @@ final class FileTest extends TestCase
 		drupal_page_is_cacheable(true);
 	}
 
+	public function testFileCreateHtaccessDeniesAccessOnlyForPrivateDirectories(): void
+	{
+		$files = $this->createMock(FileSystemInterface::class);
+		$files->method('chmod')->willReturn(true);
+		$this->useServices(['file_system' => $files]);
+		$private = sys_get_temp_dir() . '/' . uniqid('htaccess-private', true);
+		$public = sys_get_temp_dir() . '/' . uniqid('htaccess-public', true);
+		mkdir($private);
+		mkdir($public);
+		file_create_htaccess($private, true);
+		file_create_htaccess($public, false);
+		$private_rules = file_get_contents($private . '/.htaccess');
+		$public_rules = file_get_contents($public . '/.htaccess');
+		$this->assertStringContainsString('Require all denied', $private_rules);
+		$this->assertStringNotContainsString('Require all denied', $public_rules);
+		$this->assertStringContainsString(
+			'SetHandler Drupal_Security_Do_Not_Remove_See_SA_2006_006',
+			$public_rules,
+		);
+		unlink($private . '/.htaccess');
+		unlink($public . '/.htaccess');
+		rmdir($private);
+		rmdir($public);
+	}
+
+	public function testFileValidateExtensionsRejectsANameWithoutAnAllowedExtension(): void
+	{
+		$translation = $this->createMock(TranslationInterface::class);
+		$translation
+			->method('translate')
+			->willReturnCallback(
+				static fn(string $string, array $args = [], array $options = []): string => strtr(
+					$string,
+					$args,
+				),
+			);
+		$this->useServices(['string_translation' => $translation]);
+		$this->assertSame(
+			[],
+			file_validate_extensions((object) ['filename' => 'photo.PNG'], 'png jpg'),
+		);
+		$this->assertCount(
+			1,
+			file_validate_extensions((object) ['filename' => 'photo.exe'], 'png jpg'),
+		);
+	}
+
+	public function testFileValidateRejectsAFileWhenAValidatorFunctionIsMissing(): void
+	{
+		$translation = $this->createMock(TranslationInterface::class);
+		$translation
+			->method('translate')
+			->willReturnCallback(
+				static fn(string $string, array $args = [], array $options = []): string => strtr(
+					$string,
+					$args,
+				),
+			);
+		$this->services([
+			'string_translation' => $translation,
+			'state' => $this->state([]),
+			'module_handler' => $this->moduleHandlerReturningEmpty(),
+		]);
+		$file = (object) ['filename' => 'photo.png', 'filesize' => 10];
+		$this->assertCount(1, file_validate($file, ['no_such_validator_function' => [1]]));
+		$this->assertSame([], file_validate($file, ['file_validate_name_length' => []]));
+	}
+
+	public function testFileValidateSizeComparesTheFileToTheLimit(): void
+	{
+		$translation = $this->createMock(TranslationInterface::class);
+		$translation
+			->method('translate')
+			->willReturnCallback(
+				static fn(string $string, array $args = [], array $options = []): string => strtr(
+					$string,
+					$args,
+				),
+			);
+		$this->useServices(['string_translation' => $translation]);
+		$file = (object) ['filename' => 'big.bin', 'filesize' => 2048];
+		$this->assertCount(1, file_validate_size($file, 1024));
+		$this->assertSame([], file_validate_size($file, 4096));
+		$this->assertSame([], file_validate_size($file, 0));
+	}
+
+	public function testFileValidateNameLengthRejectsEmptyAndOverlongNames(): void
+	{
+		$translation = $this->createMock(TranslationInterface::class);
+		$translation
+			->method('translate')
+			->willReturnCallback(
+				static fn(string $string, array $args = [], array $options = []): string => strtr(
+					$string,
+					$args,
+				),
+			);
+		$this->useServices(['string_translation' => $translation]);
+		$this->assertCount(1, file_validate_name_length((object) ['filename' => '']));
+		$this->assertCount(
+			1,
+			file_validate_name_length((object) ['filename' => str_repeat('a', 241)]),
+		);
+		$this->assertSame([], file_validate_name_length((object) ['filename' => 'ok.txt']));
+	}
+
+	public function testMoveUploadedFileReturnsFalseForAFilePhpDidNotUpload(): void
+	{
+		$files = $this->createMock(FileSystemInterface::class);
+		$files->method('realpath')->willReturn(false);
+		$this->useServices(['file_system' => $files]);
+		$this->assertFalse(
+			drupal_move_uploaded_file(
+				sys_get_temp_dir() . '/not-uploaded',
+				sys_get_temp_dir() . '/dest',
+			),
+		);
+	}
+
 	/**
 	 * @param array<string, object> $services
 	 */

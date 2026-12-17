@@ -882,10 +882,12 @@ if (!function_exists('file_validate')) {
 	{
 		$errors = [];
 		foreach ($validators as $function => $args) {
-			if (function_exists($function)) {
-				array_unshift($args, $file);
-				$errors = array_merge($errors, call_user_func_array($function, $args));
+			if (!function_exists($function)) {
+				$errors[] = t('The file could not be validated, so it was rejected.');
+				continue;
 			}
+			array_unshift($args, $file);
+			$errors = array_merge($errors, call_user_func_array($function, $args));
 		}
 		$errors = array_merge(
 			$errors,
@@ -897,6 +899,131 @@ if (!function_exists('file_validate')) {
 			preg_match('/\.(php|phar|pl|py|cgi|asp|js)(\.|$)/i', $file->filename)
 		) {
 			$errors[] = t('For security reasons, your upload has been rejected.');
+		}
+		return $errors;
+	}
+}
+
+if (!function_exists('file_validate_size')) {
+	/**
+	 * Checks that a file is within the size limits, as Drupal 7's file_validate_size() did.
+	 *
+	 * @return array<int, mixed>
+	 *   The error messages. Empty when the file passes.
+	 */
+	function file_validate_size(object $file, $file_limit = 0, $user_limit = 0)
+	{
+		$errors = [];
+		if ($file_limit && $file->filesize > $file_limit) {
+			$errors[] = t('The file is %filesize exceeding the maximum file size of %maxsize.', [
+				'%filesize' => format_size($file->filesize),
+				'%maxsize' => format_size($file_limit),
+			]);
+		}
+		if ($user_limit) {
+			$uid = \Drupal::currentUser()->id();
+			if (file_space_used($uid) + $file->filesize > $user_limit) {
+				$errors[] = t(
+					'The file is %filesize which would exceed your disk quota of %quota.',
+					[
+						'%filesize' => format_size($file->filesize),
+						'%quota' => format_size($user_limit),
+					],
+				);
+			}
+		}
+		return $errors;
+	}
+}
+
+if (!function_exists('file_validate_name_length')) {
+	/**
+	 * Checks that a file name is not empty and fits the database column, as Drupal 7 did.
+	 *
+	 * @return array<int, mixed>
+	 *   The error messages. Empty when the file passes.
+	 */
+	function file_validate_name_length(object $file)
+	{
+		$errors = [];
+		if (!isset($file->filename) || $file->filename === '') {
+			$errors[] = t("The file's name is empty. Please give a name to the file.");
+		}
+		if (strlen($file->filename ?? '') > 240) {
+			$errors[] = t(
+				"The file's name exceeds the 240 characters limit. Please rename the file and try again.",
+			);
+		}
+		return $errors;
+	}
+}
+
+if (!function_exists('file_validate_is_image')) {
+	/**
+	 * Checks that a file is an image the image toolkit can read, as Drupal 7 did.
+	 *
+	 * @return array<int, mixed>
+	 *   The error messages. Empty when the file passes.
+	 */
+	function file_validate_is_image(object $file)
+	{
+		$errors = [];
+		$image = \Drupal::service('image.factory')->get($file->uri);
+		if (!$image->isValid()) {
+			$errors[] = t('Only JPEG, PNG and GIF images are allowed.');
+		}
+		return $errors;
+	}
+}
+
+if (!function_exists('file_validate_image_resolution')) {
+	/**
+	 * Checks an image against a maximum and minimum resolution, scaling it down when allowed.
+	 *
+	 * @return array<int, mixed>
+	 *   The error messages. Empty when the file passes.
+	 */
+	function file_validate_image_resolution(
+		object $file,
+		$maximum_dimensions = 0,
+		$minimum_dimensions = 0,
+	) {
+		$errors = [];
+		$image = \Drupal::service('image.factory')->get($file->uri);
+		if (!$image->isValid()) {
+			return $errors;
+		}
+		if ($maximum_dimensions) {
+			[$width, $height] = array_map('intval', explode('x', $maximum_dimensions));
+			if ($image->getWidth() > $width || $image->getHeight() > $height) {
+				if ($image->scale($width, $height) && $image->save()) {
+					$file->filesize = $image->getFileSize();
+					$errors = [];
+					\Drupal::messenger()->addStatus(
+						t(
+							'The image was resized to fit within the maximum allowed dimensions of %dimensions pixels.',
+							[
+								'%dimensions' => $maximum_dimensions,
+							],
+						),
+					);
+				} else {
+					$errors[] = t(
+						'The image exceeds the maximum allowed dimensions and an attempt to resize it failed.',
+					);
+				}
+			}
+		}
+		if ($minimum_dimensions) {
+			[$width, $height] = array_map('intval', explode('x', $minimum_dimensions));
+			if ($image->getWidth() < $width || $image->getHeight() < $height) {
+				$errors[] = t(
+					'The image is too small; the minimum dimensions are %dimensions pixels.',
+					[
+						'%dimensions' => $minimum_dimensions,
+					],
+				);
+			}
 		}
 		return $errors;
 	}

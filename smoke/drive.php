@@ -15,6 +15,8 @@ declare(strict_types=1);
 
 use Drupal\Core\DrupalKernel;
 use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
+use Drupflare\Anachron\Drupal\Field\FormatterPluginManager;
+use Drupflare\Anachron\Drupal\Field\WidgetPluginManager;
 use Symfony\Component\HttpFoundation\Request;
 
 $root = realpath($argv[1] ?? '') ?: '';
@@ -99,6 +101,26 @@ $check(
 	'a D7 hook_requirements returns REQUIREMENT_WARNING',
 	($requirements['requirements_example_check']['severity'] ?? null) === 1,
 	json_encode($requirements['requirements_example_check']['severity'] ?? null),
+);
+
+foreach (
+	['formatter' => FormatterPluginManager::class, 'widget' => WidgetPluginManager::class]
+	as $kind => $class
+) {
+	$check(
+		"the field $kind manager is anachron's",
+		\Drupal::service("plugin.manager.field.$kind") instanceof $class,
+	);
+}
+
+$file = (object) ['filename' => 'big.bin', 'filesize' => 2048];
+$check(
+	'file_validate_size rejects a file over the limit',
+	count(file_validate($file, ['file_validate_size' => [1024]])) === 1,
+);
+$check(
+	'file_validate rejects a validator that is not defined',
+	count(file_validate($file, ['no_such_validator' => []])) === 1,
 );
 
 echo $failed === 0 ? "all checks passed\n" : "$failed checks failed\n";
