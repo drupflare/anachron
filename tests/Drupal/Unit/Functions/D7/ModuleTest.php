@@ -39,6 +39,7 @@ use ReflectionProperty;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Drupflare\Anachron\Php\CompatibilityRecord;
 
 final class ModuleTest extends TestCase
 {
@@ -261,6 +262,15 @@ final class ModuleTest extends TestCase
 		Drupal::setContainer($container);
 	}
 
+	public function testModuleImplementsWriteCacheRecordsARefusal(): void
+	{
+		CompatibilityRecord::reset();
+		module_implements_write_cache();
+		$entries = CompatibilityRecord::all();
+		$this->assertSame('module_implements_write_cache()', $entries[0]['shim']);
+		$this->assertSame(CompatibilityRecord::REFUSED, $entries[0]['outcome']);
+	}
+
 	/**
 	 * @param array<string, object> $services
 	 */
@@ -361,5 +371,20 @@ final class ModuleTest extends TestCase
 	protected function tearDownTailSite(): void
 	{
 		\Drupal::unsetContainer();
+	}
+
+	public function testModuleImplementsLeavesOutAModuleWhoseImplementationIsAClassMethod(): void
+	{
+		$handler = $this->createMock(ModuleHandlerInterface::class);
+		$handler
+			->method('invokeAllWith')
+			->willReturnCallback(static function (string $hook, callable $callback): void {
+				$callback(static fn() => null, 'str');
+				$callback(static fn() => null, 'classonly');
+				$callback('strlen', 'named');
+			});
+		$this->useServices(['module_handler' => $handler]);
+
+		self::assertSame(['str', 'named'], module_implements('contains'));
 	}
 }

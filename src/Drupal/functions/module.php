@@ -94,8 +94,12 @@ function module_implements(string $hook, bool $sort = false, bool $reset = false
 	$implementations = [];
 	$module_handler->invokeAllWith($hook, static function (callable $listener, string $module) use (
 		&$implementations,
+		$hook,
 	): void {
-		$implementations[] = $module;
+		// Drupal 7 callers build MODULE_HOOK from each name, so a class-method implementation is left out
+		if (is_string($listener) || function_exists($module . '_' . $hook)) {
+			$implementations[] = $module;
+		}
 	});
 	$implementations = array_values(array_unique($implementations));
 	if ($sort) {
