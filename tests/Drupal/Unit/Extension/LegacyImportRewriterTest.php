@@ -41,6 +41,20 @@ final class LegacyImportRewriterTest extends TestCase
 		$this->assertPhpLints($out);
 	}
 
+	public function testRemovedSymfonyEventClassesAreImportedUnderTheirOldNames(): void
+	{
+		$code =
+			"<?php\nuse Symfony\\Component\\HttpKernel\\Event\\FilterControllerEvent;\nuse Symfony\\Component\\HttpKernel\\Event\\GetResponseEvent;\nfunction f(FilterControllerEvent \$a, GetResponseEvent \$b) {}\n";
+
+		$out = $this->rewrite($code);
+
+		$this->assertSame(
+			"<?php\nuse Symfony\\Component\\HttpKernel\\Event\\ControllerEvent as FilterControllerEvent;\nuse Symfony\\Component\\HttpKernel\\Event\\RequestEvent as GetResponseEvent;\nfunction f(FilterControllerEvent \$a, GetResponseEvent \$b) {}\n",
+			$out,
+		);
+		$this->assertPhpLints($out);
+	}
+
 	public function testImportWithAliasKeepsTheAlias(): void
 	{
 		$code = "<?php\nuse Drupal\\Core\\Form\\ConfigFormBase as Base;\nclass A extends Base {}\n";

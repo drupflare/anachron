@@ -5,16 +5,26 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Drupal\Extension;
 
 /**
- * Points the imports and fully qualified names of two removed Drupal 8 classes at their replacements.
+ * Points the imports and fully qualified names of removed Drupal 8 and Symfony 4 classes at their replacements.
  *
  * An import without an alias gets ` as <ShortName>`, so later references in the file still resolve.
  * Each replacement stays on its line, so the line count does not change.
  */
 final class LegacyImportRewriter
 {
+	private const EVENTS = 'Symfony\Component\HttpKernel\Event\\';
+
 	private const REPLACEMENTS = [
 		'Drupal\Component\Utility\Unicode' => 'Drupflare\Anachron\Drupal\Compat\Unicode',
 		'Drupal\Core\Form\ConfigFormBase' => 'Drupflare\Anachron\Drupal\Form\LegacyConfigFormBase',
+		self::EVENTS . 'FilterControllerEvent' => self::EVENTS . 'ControllerEvent',
+		self::EVENTS . 'FilterControllerArgumentsEvent' =>
+			self::EVENTS . 'ControllerArgumentsEvent',
+		self::EVENTS . 'GetResponseEvent' => self::EVENTS . 'RequestEvent',
+		self::EVENTS . 'FilterResponseEvent' => self::EVENTS . 'ResponseEvent',
+		self::EVENTS . 'GetResponseForControllerResultEvent' => self::EVENTS . 'ViewEvent',
+		self::EVENTS . 'GetResponseForExceptionEvent' => self::EVENTS . 'ExceptionEvent',
+		self::EVENTS . 'PostResponseEvent' => self::EVENTS . 'TerminateEvent',
 	];
 
 	/**
