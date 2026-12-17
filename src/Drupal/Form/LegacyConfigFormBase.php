@@ -23,4 +23,17 @@ abstract class LegacyConfigFormBase extends ConfigFormBase
 			$typedConfigManager ?? Drupal::service('config.typed'),
 		);
 	}
+
+	/**
+	 * Drupal 8 alpha forms named no editable config, so a form that does not override this has none.
+	 *
+	 * Core declares no return type, and an old form that overrides this declares none either.
+	 *
+	 * @return array
+	 *   The names, always empty here.
+	 */
+	protected function getEditableConfigNames()
+	{
+		return [];
+	}
 }

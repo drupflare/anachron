@@ -48,6 +48,51 @@ final class LegacyConfigFormBaseTest extends TestCase
 		);
 	}
 
+	public function testAFormThatNamesNoEditableConfigHasNone(): void
+	{
+		$form = new class (
+			$this->createMock(ConfigFactoryInterface::class),
+			$this->createMock(TypedConfigManagerInterface::class),
+		) extends LegacyConfigFormBase {
+			public function getFormId(): string
+			{
+				return 'bare';
+			}
+
+			public function buildForm(array $form, FormStateInterface $form_state): array
+			{
+				return $form;
+			}
+
+			public function names(): array
+			{
+				return $this->getEditableConfigNames();
+			}
+		};
+		$overridden = new class (
+			$this->createMock(ConfigFactoryInterface::class),
+			$this->createMock(TypedConfigManagerInterface::class),
+		) extends LegacyConfigFormBase {
+			public function getFormId(): string
+			{
+				return 'overridden';
+			}
+
+			public function buildForm(array $form, FormStateInterface $form_state): array
+			{
+				return $form;
+			}
+
+			public function getEditableConfigNames()
+			{
+				return ['x.settings'];
+			}
+		};
+		$this->assertSame(['x.settings'], $overridden->getEditableConfigNames());
+
+		$this->assertSame([], $form->names());
+	}
+
 	public function testOneArgumentTakesTypedConfigFromContainer(): void
 	{
 		$typed = $this->createMock(TypedConfigManagerInterface::class);
