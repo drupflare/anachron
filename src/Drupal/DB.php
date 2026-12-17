@@ -7,12 +7,14 @@ namespace Drupflare\Anachron\Drupal;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Database as CoreDb;
 use Drupal\Core\Database\Statement\FetchAs;
+use Drupal\Core\Database\StatementInterface;
 use Drupal\Core\Database\SupportsTemporaryTablesInterface;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\Cache\LegacyTables;
 use Drupflare\Anachron\Drupal\Cache\QueryTables;
 use Drupflare\Anachron\Drupal\Cache\TrackedQuery;
 use Drupflare\Anachron\Drupal\Database\Mirrors;
+use Drupflare\Anachron\Drupal\Database\RawSelectStatement;
 use Drupflare\Anachron\Drupal\Extension\SystemTable;
 use Drupflare\Anachron\Drupal\Extension\SystemTableQuery;
 
@@ -124,7 +126,7 @@ final class DB
 		array $options,
 	): mixed {
 		if (!QueryTables::isWrite($query)) {
-			return $connection->query($query, $args, $options);
+			return self::selected($connection, $connection->query($query, $args, $options));
 		}
 		$options += [
 			'fetch' => FetchAs::Object,
@@ -142,6 +144,14 @@ final class DB
 			$result = false;
 		}
 		return $result ? $statement : null;
+	}
+
+	/**
+	 * Wraps a select's statement so rowCount() returns its rows, as Drupal 7 did.
+	 */
+	public static function selected(Connection $connection, ?StatementInterface $statement): mixed
+	{
+		return $statement ? new RawSelectStatement($statement, $connection) : $statement;
 	}
 
 	public static function raw(string $query, array $options, callable $run): mixed

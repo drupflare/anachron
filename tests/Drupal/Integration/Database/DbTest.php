@@ -3,6 +3,8 @@
 namespace Drupflare\Anachron\Tests\Drupal\Integration\Database;
 
 use Drupal\Core\Database\Query\Merge;
+use Drupal\Core\Database\RowCountException;
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -96,6 +98,45 @@ class DbTest extends KernelTestBase
 				->execute()
 				->rowCount(),
 		);
+	}
+
+	public function testSelectReportsItsRowCountBeforeAndAfterReading(): void
+	{
+		$result = db_query('SELECT sample FROM {test_table} ORDER BY id');
+		self::assertSame(3, $result->rowCount());
+		self::assertSame(3, $result->rowCount());
+		self::assertSame(['foo', 'bar', 'baz'], $result->fetchCol());
+
+		$rows = [];
+		foreach (db_query('SELECT sample FROM {test_table} ORDER BY id') as $row) {
+			$rows[] = $row->sample;
+		}
+		self::assertSame(['foo', 'bar', 'baz'], $rows);
+	}
+
+	public function testSelectRowCountReplaysTheRowsInTheFetchModeSet(): void
+	{
+		$result = db_query('SELECT id, sample FROM {test_table} ORDER BY id');
+		$result->setFetchMode(FetchAs::Associative);
+		self::assertSame(3, $result->rowCount());
+		$row = $result->fetchAssoc();
+		self::assertEquals(1, $row['id']);
+		self::assertSame('foo', $row['sample']);
+	}
+
+	public function testSelectRowCountAfterARowWasReadIsRefused(): void
+	{
+		$result = db_query('SELECT sample FROM {test_table} ORDER BY id');
+		self::assertSame('foo', $result->fetchField());
+		$this->expectException(RowCountException::class);
+		$result->rowCount();
+	}
+
+	public function testDbQueryRangeCountsTheRowsInTheRange(): void
+	{
+		$result = db_query_range('SELECT sample FROM {test_table} ORDER BY id', 0, 2);
+		self::assertSame(2, $result->rowCount());
+		self::assertSame(['foo', 'bar'], $result->fetchCol());
 	}
 
 	public function testDbQuery(): void

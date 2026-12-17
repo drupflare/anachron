@@ -110,7 +110,7 @@ final class LegacyEntityTablesTest extends IntegrationTestCase
 			':n' => $this->nid,
 		]);
 
-		self::assertSame(1, $changed);
+		self::assertSame(1, $changed->rowCount());
 		self::assertFalse(Node::load($this->nid)->isPublished());
 	}
 
@@ -125,7 +125,7 @@ final class LegacyEntityTablesTest extends IntegrationTestCase
 		self::assertSame(1, $builder->execute());
 		self::assertFalse(Node::load($this->nid)->isPublished());
 
-		self::assertSame(1, db_query('UPDATE {node} SET status = 1'));
+		self::assertSame(1, db_query('UPDATE {node} SET status = 1')->rowCount());
 		self::assertTrue(Node::load($this->nid)->isPublished());
 		self::assertNotContains(
 			CompatibilityRecord::REFUSED,

@@ -346,7 +346,7 @@ final class RoleTableTest extends TestCase
 
 		$deleted = db_query('DELETE FROM {role_permission} WHERE rid = :rid', [':rid' => 'editor']);
 
-		self::assertSame(1, $deleted);
+		self::assertSame(1, $deleted->rowCount());
 		self::assertSame([], $role->getPermissions());
 	}
 

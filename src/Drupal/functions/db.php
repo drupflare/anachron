@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Drupflare\Anachron\Drupal\Cache\LegacyCondition;
 use Drupflare\Anachron\Drupal\DB;
+use Drupflare\Anachron\Drupal\Database\AffectedRows;
 use Drupflare\Anachron\Drupal\Database\EntityTable\EntityTableWrite;
 use Drupflare\Anachron\Drupal\Database\LegacyEntityTables;
 use Drupflare\Anachron\Drupal\Path\UrlAlias;
@@ -26,11 +27,12 @@ function db_query(string $query, array $args = [], array $options = [])
 {
 	[$query, $args] = DB::expandArrays(UrlAlias::rewrite($query), $args);
 	if (LegacyEntityTables::writesTo($query)) {
-		return EntityTableWrite::raw($query, $args);
+		return new AffectedRows(EntityTableWrite::raw($query, $args));
 	}
 	$query = LegacyEntityTables::rewrite($query);
 	if (RoleTableSql::mentions($query)) {
-		return RoleTableSql::run($query, $args);
+		$result = RoleTableSql::run($query, $args);
+		return is_int($result) ? new AffectedRows($result) : $result;
 	}
 	return DB::raw(
 		$query,
@@ -49,17 +51,15 @@ function db_query_range(
 	[$query, $args] = DB::expandArrays(UrlAlias::rewrite($query), $args);
 	$query = LegacyEntityTables::rewrite($query);
 	if (RoleTableSql::mentions($query)) {
-		return RoleTableSql::run($query, $args, [(int) $from, (int) $count]);
+		$result = RoleTableSql::run($query, $args, [(int) $from, (int) $count]);
+		return is_int($result) ? new AffectedRows($result) : $result;
 	}
 	return DB::raw(
 		$query,
 		$options,
-		static fn($connection, $options) => $connection->queryRange(
-			$query,
-			(int) $from,
-			(int) $count,
-			$args,
-			$options,
+		static fn($connection, $options) => DB::selected(
+			$connection,
+			$connection->queryRange($query, (int) $from, (int) $count, $args, $options),
 		),
 	);
 }

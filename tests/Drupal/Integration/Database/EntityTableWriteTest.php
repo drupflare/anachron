@@ -135,6 +135,17 @@ final class EntityTableWriteTest extends IntegrationTestCase
 		self::assertFalse(Node::load($this->nid)->isPublished());
 	}
 
+	public function testADbQueryRawUpdateCountsTheEntitiesChanged(): void
+	{
+		self::assertSame(
+			1,
+			db_query('UPDATE {node} SET status = 0 WHERE nid = :nid', [
+				':nid' => $this->nid,
+			])->rowCount(),
+		);
+		self::assertFalse(Node::load($this->nid)->isPublished());
+	}
+
 	public function testAnUnsupportedRawShapeIsRefusedAndChangesNothing(): void
 	{
 		CompatibilityRecord::reset();
