@@ -108,7 +108,7 @@ final class IncludeHooks
 				$depth--;
 			} elseif (is_array($token) && $token[0] === T_FUNCTION && $depth === 0) {
 				$name = self::nameAfter($tokens, $index);
-				if ($name !== null) {
+				if ($name !== null && !self::hasLegacyHookAttribute($tokens, $index)) {
 					$functions[] = $name;
 				}
 			}
@@ -165,6 +165,63 @@ final class IncludeHooks
 		};
 		$walk($directory);
 		return $files;
+	}
+
+	/**
+	 * Tells whether a function carries the `LegacyHook` attribute.
+	 *
+	 * Core skips such a function when a class implements the hook, so listing it would give the
+	 * module two implementations and `ModuleHandler::invoke()` refuses that.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $function
+	 *   Index of the `function` token.
+	 */
+	private static function hasLegacyHookAttribute(array $tokens, int $function): bool
+	{
+		$i = $function - 1;
+		while ($i >= 0) {
+			$token = $tokens[$i];
+			if (
+				is_array($token) &&
+				in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)
+			) {
+				$i--;
+				continue;
+			}
+			if ($token !== ']') {
+				return false;
+			}
+			$depth = 0;
+			$names = [];
+			for (; $i >= 0; $i--) {
+				$part = $tokens[$i];
+				if ($part === ']') {
+					$depth++;
+				} elseif ($part === '[' || (is_array($part) && $part[0] === T_ATTRIBUTE)) {
+					$depth--;
+					if ($depth === 0) {
+						break;
+					}
+				} elseif (
+					is_array($part) &&
+					in_array($part[0], [T_STRING, T_NAME_QUALIFIED, T_NAME_FULLY_QUALIFIED], true)
+				) {
+					$names[] = $part[1];
+				}
+			}
+			if ($i < 0 || !is_array($tokens[$i]) || $tokens[$i][0] !== T_ATTRIBUTE) {
+				return false;
+			}
+			foreach ($names as $name) {
+				if ($name === 'LegacyHook' || str_ends_with($name, '\LegacyHook')) {
+					return true;
+				}
+			}
+			$i--;
+		}
+		return false;
 	}
 
 	/**

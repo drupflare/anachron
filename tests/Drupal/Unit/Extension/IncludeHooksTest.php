@@ -86,4 +86,23 @@ final class IncludeHooksTest extends TestCase
 		self::assertSame(['top_one', 'top_two'], IncludeHooks::functions($code));
 		self::assertSame([], IncludeHooks::functions('<?php echo 1;'));
 	}
+
+	public function testAFunctionWithTheLegacyHookAttributeIsLeftToCore(): void
+	{
+		$code = <<<'CODE'
+		<?php
+		#[LegacyHook]
+		function kept_out_one() {}
+		#[\Drupal\Core\Hook\Attribute\LegacyHook]
+		function kept_out_two() {}
+		#[LegacyHook, Another(1)]
+		#[Other]
+		function kept_out_three() {}
+		#[Other([1, 2])]
+		function listed_one() {}
+		function listed_two() {}
+		CODE;
+
+		self::assertSame(['listed_one', 'listed_two'], IncludeHooks::functions($code));
+	}
 }
