@@ -108,7 +108,23 @@ namespace Symfony\Component\DependencyInjection {
 	}
 }
 
+namespace Drupal\field {
+	use Drupflare\Anachron\Drupal\Field\LegacyFieldInfo;
+
+	// the static entry point the Drupal 8 alpha releases had before the field info service moved
+	if (!class_exists(Field::class)) {
+		final class Field
+		{
+			public static function fieldInfo(): LegacyFieldInfo
+			{
+				return new LegacyFieldInfo();
+			}
+		}
+	}
+}
+
 namespace {
+	use Drupal\Core\Database\Database as CoreDatabase;
 	use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 	use Drupflare\Anachron\Drupal\Extension\LegacyPsr0Autoloader;
 	use Drupflare\Anachron\Php\CompatibilityRecord;
@@ -357,6 +373,11 @@ namespace {
 				return '';
 			}
 		}
+	}
+
+	// Drupal 7 code calls Database::getConnection() by the global name
+	if (!class_exists('Database', false)) {
+		class_alias(CoreDatabase::class, 'Database');
 	}
 
 	// Drupal 8 to 10 type their parameters with a dispatcher class Drupal 11 no longer has; the

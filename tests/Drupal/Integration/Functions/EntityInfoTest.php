@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Tests\Drupal\Integration\Functions;
 
 use Drupal\field\Entity\FieldConfig;
+use Drupal\field\Field;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\filter\Entity\FilterFormat;
 use Drupal\node\Entity\Node;
@@ -259,6 +260,19 @@ final class EntityInfoTest extends IntegrationTestCase
 		self::assertFalse($field['deleted']);
 		self::assertSame(['node' => ['page']], $field['bundles']);
 		self::assertNull(field_info_field('no_such_field'));
+	}
+
+	public function testTheDrupalEightAlphaFieldInfoServiceFindsAFieldByItsIntegerId(): void
+	{
+		$this->addNoteField();
+
+		$info = Field::fieldInfo();
+		$field = $info->getFieldById(LegacyFieldIds::storageId('field_note'));
+		self::assertSame('field_note', $field->field_name);
+		self::assertSame('core', $field->module);
+		self::assertSame('field_note', $info->getField('field_note')->field_name);
+		self::assertNull($info->getFieldById(9999));
+		self::assertNull($info->getField('no_such_field'));
 	}
 
 	public function testTheTypeListsHaveTheDrupalSevenShape(): void
