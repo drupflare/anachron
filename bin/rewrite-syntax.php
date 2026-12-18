@@ -19,27 +19,37 @@
  * first in a `dispatch(name, event)` call, `LegacyImportRewriter` points an import of a removed
  * Drupal 8 to 10 class at its replacement, and `LegacyServiceRewriter` renames a service argument
  * that core re-typed. A by-reference `$form_state` parameter of a class method loses its `&` as
- * well, because Drupal 11 takes the form state by value. YAML files go through
+ * well, because Drupal 11 takes the form state by value. `ParameterTypeRewriter` runs last over
+ * the whole tree and drops the type of a parameter that a parent in the tree leaves untyped, and
+ * `LegacyConfigExportRewriter` gives a configuration entity annotation its `config_export` key from
+ * the module's config schema. `LegacyDisplayRewriter` writes a hidden base field display option as
+ * a hidden region. YAML files go through
  * `LegacyYamlRewriter`, which keeps the last of a repeated key as the old parser did, and
  * `LegacyServiceRewriter` for `*.services.yml`.
  */
 
 declare(strict_types=1);
 
+use Drupflare\Anachron\Drupal\Extension\LegacyConfigExportRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyDispatchRewriter;
+use Drupflare\Anachron\Drupal\Extension\LegacyDisplayRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyImportRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyIncludeRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyServiceRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyYamlRewriter;
 use Drupflare\Anachron\Php\DeprecationRewriter;
+use Drupflare\Anachron\Php\ParameterTypeRewriter;
 use Drupflare\Anachron\Php\SyntaxRewriter;
 
+require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyConfigExportRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyDispatchRewriter.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyDisplayRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyImportRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyIncludeRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyServiceRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyYamlRewriter.php';
 require_once dirname(__DIR__) . '/src/Php/DeprecationRewriter.php';
+require_once dirname(__DIR__) . '/src/Php/ParameterTypeRewriter.php';
 require_once dirname(__DIR__) . '/src/Php/SyntaxRewriter.php';
 
 $extensions = ['php', 'module', 'inc', 'install', 'theme', 'engine', 'profile'];
@@ -82,6 +92,11 @@ $includes = new LegacyIncludeRewriter();
 $services = new LegacyServiceRewriter();
 $yaml = new LegacyYamlRewriter();
 $imports = new LegacyImportRewriter();
+$parameters = new ParameterTypeRewriter();
+$configExport = new LegacyConfigExportRewriter();
+$displays = new LegacyDisplayRewriter();
+$pending = [];
+$sources = [];
 $changed = [];
 $refused = [];
 $php = 0;
@@ -118,14 +133,47 @@ foreach ($files as $relative) {
 	$code = $dispatches->rewrite($code, $fileRefused);
 	$code = $services->rewritePhp($code, $fileRefused);
 	$code = $imports->rewrite($code, $fileRefused);
-	if ($code !== $source) {
-		$changed[] = $relative;
-	}
+	$code = $displays->rewrite($code);
 	foreach ($fileRefused as $use) {
 		$refused[] = ['file' => $relative] + $use;
 	}
-	file_put_contents($target, $code);
+	$sources[$relative] = $source;
+	$pending[$relative] = $code;
 }
+
+$tree = [];
+foreach ($pending as $code) {
+	$tree += $parameters->index($code);
+}
+$schemas = [];
+foreach ($files as $relative) {
+	if (preg_match('#^(.*/)?config/schema/[^/]+\.yml$#', $relative, $match)) {
+		$schemas[$match[1]] =
+			($schemas[$match[1]] ?? '') . file_get_contents($from . '/' . $relative) . "\n";
+	}
+}
+foreach ($pending as $relative => $code) {
+	$code = $parameters->rewrite($code, $tree);
+	if (
+		str_contains($code, '@ConfigEntityType(') &&
+		preg_match('/^namespace Drupal\\\\([a-z0-9_]+)\\\\/m', $code, $module)
+	) {
+		foreach ($files as $info) {
+			if (basename($info) === $module[1] . '.info.yml') {
+				$code = $configExport->rewrite(
+					$code,
+					$schemas[dirname($info) === '.' ? '' : dirname($info) . '/'] ?? '',
+				);
+				break;
+			}
+		}
+	}
+	if ($code !== $sources[$relative]) {
+		$changed[] = $relative;
+	}
+	file_put_contents($to . '/' . $relative, $code);
+}
+sort($changed);
 
 echo json_encode(
 	['files' => count($files), 'php' => $php, 'changed' => $changed, 'refused' => $refused],
