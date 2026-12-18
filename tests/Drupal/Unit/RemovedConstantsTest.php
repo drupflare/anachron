@@ -38,6 +38,16 @@ final class RemovedConstantsTest extends TestCase
 		self::assertSame(Drupal::VERSION, VERSION);
 	}
 
+	public function testTheSystemModuleConstantsKeepTheirDrupalSevenValues(): void
+	{
+		self::assertSame(0, DRUPAL_USER_TIMEZONE_DEFAULT);
+		self::assertSame(1, DRUPAL_USER_TIMEZONE_EMPTY);
+		self::assertSame(2, DRUPAL_USER_TIMEZONE_SELECT);
+		self::assertSame(21600, DRUPAL_MAXIMUM_TEMP_FILE_AGE);
+		self::assertSame(10800, DRUPAL_CRON_DEFAULT_THRESHOLD);
+		self::assertSame(100, DRUPAL_WEIGHT_SELECT_MAX);
+	}
+
 	/**
 	 * @return array<string, array{int, class-string<\Throwable>}>
 	 */
