@@ -11,7 +11,7 @@
  *
  * @module
  */
-import { type PhpToken, tokenize } from './php-tokens';
+import { type PhpToken, tokenize } from './php-tokens.js';
 
 /** one call that was left as written, with the line it is on and why */
 export type CreateFunctionRefused = { line: number; reason: string };

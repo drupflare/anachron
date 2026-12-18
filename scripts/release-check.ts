@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
@@ -32,6 +32,20 @@ export function checkRelease(root: string, tags: string[]): string[] {
 			problems.push(
 				'src/Drupal holds copied Retrofit files and NOTICE does not attribute them'
 			);
+		}
+	}
+
+	const sources = join(root, 'ts');
+	if (existsSync(sources)) {
+		for (const file of readdirSync(sources).filter((f) => f.endsWith('.ts'))) {
+			for (const m of readFileSync(join(sources, file), 'utf8').matchAll(
+				/from '(\.\.?\/[^']+)'/g
+			)) {
+				if (!(m[1] as string).endsWith('.js'))
+					problems.push(
+						`ts/${file} imports ${m[1]} with no .js; node ESM cannot load the published package`
+					);
+			}
 		}
 	}
 	return problems;

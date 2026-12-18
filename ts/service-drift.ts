@@ -10,7 +10,7 @@
  *
  * @module
  */
-import { type PhpToken, tokenize } from './php-tokens';
+import { type PhpToken, tokenize } from './php-tokens.js';
 
 /** one reference that was left as written, with the line it is on and why */
 export type ServiceDriftRefused = { line: number; reason: string };

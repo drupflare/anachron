@@ -10,8 +10,8 @@
  *
  * @module
  */
-import { CORE_PARENTS, CORE_RETURN_TYPES } from './generated/core-return-types';
-import { type PhpToken, tokenize } from './php-tokens';
+import { CORE_PARENTS, CORE_RETURN_TYPES } from './generated/core-return-types.js';
+import { type PhpToken, tokenize } from './php-tokens.js';
 
 /** a class's parent and interfaces, with names resolved and no leading backslash */
 export type ClassInfo = { extends: string | null; implements: string[] };

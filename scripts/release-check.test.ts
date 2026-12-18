@@ -50,3 +50,13 @@ test('copied Retrofit files without attribution block the release', () => {
 	});
 	expect(checkRelease(ok, [])).toEqual([]);
 });
+
+test('a relative import with no .js extension in ts is reported', () => {
+	const root = repo({
+		'ts/a.ts': "import { x } from './b';\n",
+		'ts/b.ts': "import { y } from './c.js';\n"
+	});
+	expect(checkRelease(root, [])).toEqual([
+		'ts/a.ts imports ./b with no .js; node ESM cannot load the published package'
+	]);
+});
