@@ -7,11 +7,18 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Functions;
 use Drupal;
 use Drupal\Core\Config\Config;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\StorageInterface;
+use Drupal\Core\Entity\Display\EntityFormDisplayInterface;
+use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
+use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
+use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupflare\Anachron\Drupal\Form\ArrayAccessFormState;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -57,6 +64,44 @@ final class D8AlphaTest extends TestCase
 
 		self::assertSame(['page' => ['label' => 'Page']], entity_get_bundles('node'));
 		self::assertSame(['node', 'user'], array_keys(entity_get_bundles()));
+	}
+
+	public function testEntityDisplaysComeFromTheDisplayRepository(): void
+	{
+		$view = $this->createMock(EntityViewDisplayInterface::class);
+		$form = $this->createMock(EntityFormDisplayInterface::class);
+		$repository = $this->createMock(EntityDisplayRepositoryInterface::class);
+		$repository->method('getViewDisplay')->with('node', 'page', 'teaser')->willReturn($view);
+		$repository->method('getFormDisplay')->with('node', 'page', 'default')->willReturn($form);
+		$this->useServices(['entity_display.repository' => $repository]);
+
+		self::assertSame($view, entity_get_display('node', 'page', 'teaser'));
+		self::assertSame($form, entity_get_form_display('node', 'page', 'default'));
+	}
+
+	public function testEntityDeleteMultipleLoadsTheIdsAndDeletesThem(): void
+	{
+		$entities = [1 => new stdClass(), 2 => new stdClass()];
+		$storage = $this->createMock(EntityStorageInterface::class);
+		$storage
+			->expects(self::once())
+			->method('loadMultiple')
+			->with([1, 2])
+			->willReturn($entities);
+		$storage->expects(self::once())->method('delete')->with($entities);
+		$manager = $this->createMock(EntityTypeManagerInterface::class);
+		$manager->method('getStorage')->with('node')->willReturn($storage);
+		$this->useServices(['entity_type.manager' => $manager]);
+
+		entity_delete_multiple('node', [1, 2]);
+	}
+
+	public function testCacheReturnsTheBackendOfTheBin(): void
+	{
+		$backend = $this->createMock(CacheBackendInterface::class);
+		$this->useServices(['cache.menu' => $backend]);
+
+		self::assertSame($backend, cache('menu'));
 	}
 
 	public function testConfigReturnsTheEditableObjectForTheName(): void
