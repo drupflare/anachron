@@ -1,0 +1,8 @@
+name: Needs body example
+description: Ships a content type whose body field needs the node body storage a Drupal 8 standard profile supplied.
+package: Example modules
+type: module
+core_version_requirement: ^10 || ^11 || ^12
+dependencies:
+  - drupal:node
+  - drupal:text

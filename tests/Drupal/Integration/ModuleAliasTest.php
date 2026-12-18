@@ -54,6 +54,27 @@ final class ModuleAliasTest extends IntegrationTestCase
 		);
 	}
 
+	public function testTheInstallerRunsTheKeptSchemaOfARenamedModule(): void
+	{
+		$GLOBALS['conf'][Switches::RENAME_CORE_COLLISIONS] = true;
+
+		$this->container->get('module_installer')->install(['anachron_link']);
+
+		self::assertTrue(\Drupal::database()->schema()->tableExists('anachron_link_probe'));
+	}
+
+	public function testTheInstallerDoesNotRunTheKeptSchemaForTheCoreModuleOfThatName(): void
+	{
+		$GLOBALS['conf'][Switches::RENAME_CORE_COLLISIONS] = true;
+		$this->enableModules(['anachron_link']);
+		\Drupal::moduleHandler()->loadInclude('anachron_link', 'install');
+
+		self::assertTrue(function_exists('link_schema'));
+		$this->container->get('module_installer')->install(['link']);
+
+		self::assertFalse(\Drupal::database()->schema()->tableExists('anachron_link_probe'));
+	}
+
 	public function testAnAliasedNameIsNotReachedWhileTheRenameSwitchIsOff(): void
 	{
 		$this->enableModules(['anachron_link']);

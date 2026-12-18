@@ -2,4 +2,4 @@ name: Link alias example
 description: Installs under the alias of the Drupal 7 link module and keeps one Drupal 7 implementation.
 package: Example modules
 type: module
-core_version_requirement: ^10
+core_version_requirement: ^10 || ^11 || ^12

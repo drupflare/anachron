@@ -1,0 +1,13 @@
+<?php
+
+/**
+ * Drupal 7 schema kept under its own name, as a non-colliding function is.
+ */
+function link_schema() {
+  return [
+    'anachron_link_probe' => [
+      'fields' => ['id' => ['type' => 'int', 'not null' => TRUE]],
+      'primary key' => ['id'],
+    ],
+  ];
+}
