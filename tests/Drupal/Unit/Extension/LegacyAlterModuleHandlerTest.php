@@ -91,6 +91,27 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertSame(['views_anachron_fixture_hook'], $list->listeners);
 	}
 
+	public function testGetImplementationsListsTheModulesThatImplementAHook(): void
+	{
+		$function = 'anachron_legacy_anachron_listed_hook';
+		mkdir($this->root . '/modules/anachron_legacy', 0777, true);
+		file_put_contents(
+			$this->root . '/modules/anachron_legacy/anachron_legacy.info.yml',
+			"name: Legacy\ntype: module\n",
+		);
+		file_put_contents(
+			$this->root . '/modules/anachron_legacy/anachron_legacy.module',
+			"<?php\nfunction $function() {}\n",
+		);
+		$handler = $this->handler(
+			'anachron_listed_hook',
+			[$function => 'anachron_legacy'],
+			'anachron_legacy',
+		);
+
+		self::assertSame(['anachron_legacy'], $handler->getImplementations('anachron_listed_hook'));
+	}
+
 	public function testNothingChangesWhileTheSwitchIsOff(): void
 	{
 		$this->module('views_anachron_off_hook', 'anachron_views');

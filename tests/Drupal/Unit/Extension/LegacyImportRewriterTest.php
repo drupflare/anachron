@@ -55,6 +55,19 @@ final class LegacyImportRewriterTest extends TestCase
 		$this->assertPhpLints($out);
 	}
 
+	public function testTheRenamedConfigurablePluginInterfaceIsImportedUnderItsOldName(): void
+	{
+		$code =
+			"<?php\nuse Drupal\\Component\\Plugin\\ConfigurablePluginInterface;\nclass A implements ConfigurablePluginInterface {}\n";
+
+		$out = $this->rewrite($code);
+
+		$this->assertSame(
+			"<?php\nuse Drupal\\Component\\Plugin\\ConfigurableInterface as ConfigurablePluginInterface;\nclass A implements ConfigurablePluginInterface {}\n",
+			$out,
+		);
+	}
+
 	public function testImportWithAliasKeepsTheAlias(): void
 	{
 		$code = "<?php\nuse Drupal\\Core\\Form\\ConfigFormBase as Base;\nclass A extends Base {}\n";

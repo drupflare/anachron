@@ -364,6 +364,20 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	}
 
 	/**
+	 * Lists the modules that implement a hook, as Drupal 8 to 10 did.
+	 *
+	 * @param string $hook
+	 *   The hook name.
+	 *
+	 * @return string[]
+	 *   The module names, in hook order.
+	 */
+	public function getImplementations($hook)
+	{
+		return array_values(array_unique($this->getHookImplementationList($hook)->modules));
+	}
+
+	/**
 	 * Alters data, giving legacy local task implementations the Drupal 7 arguments.
 	 *
 	 * @param string|string[] $type

@@ -16,6 +16,8 @@ final class LegacyImportRewriter
 
 	private const REPLACEMENTS = [
 		'Drupal\Component\Utility\Unicode' => 'Drupflare\Anachron\Drupal\Compat\Unicode',
+		'Drupal\Component\Plugin\ConfigurablePluginInterface' =>
+			'Drupal\Component\Plugin\ConfigurableInterface',
 		'Drupal\Core\Form\ConfigFormBase' => 'Drupflare\Anachron\Drupal\Form\LegacyConfigFormBase',
 		self::EVENTS . 'FilterControllerEvent' => self::EVENTS . 'ControllerEvent',
 		self::EVENTS . 'FilterControllerArgumentsEvent' =>
