@@ -282,5 +282,24 @@
 		"name": "a declaration in a conditional block",
 		"files": { "m.module": "<?php\nif (!function_exists('views_theme')) {\n\tfunction views_theme() {}\n}\nswitch ($a) {\n\tcase 1:\n\t\tviews_theme();\n}\n" },
 		"names": ["views_theme"]
+	},
+	{
+		"name": "a prefix literal that builds a renamed name",
+		"files": {
+			"m.install": "<?php\nfunction views_schema_6000() {}\nfunction views_schema() {\n  if (function_exists('views_schema_' . $i)) {}\n  $f = 'views_schema_' . $n;\n  return $f();\n}\n"
+		},
+		"names": [
+			"views_schema_6000",
+			"views_schema"
+		]
+	},
+	{
+		"name": "prefix literals that stay as written",
+		"files": {
+			"m.module": "<?php\nfunction views_schema_6000() {}\n$a = 'views_' . $x;\n$b = 'views_schema_';\n$c = 'other_thing_' . $x;\n$d = 'views_schema_' + 1;\n"
+		},
+		"names": [
+			"views_schema_6000"
+		]
 	}
 ]

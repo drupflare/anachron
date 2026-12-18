@@ -294,6 +294,32 @@ final class CollisionRenamerTest extends TestCase
 		$this->assertSame(substr_count($source, "\n"), substr_count($out, "\n"));
 	}
 
+	public function testRenamesAConcatenatedPrefixThatStartsARenamedName(): void
+	{
+		[$out, $renamed] = $this->renameOne(
+			"<?php\nfunction views_schema_6000() {}\nif (function_exists('views_schema_' . \$i)) {}\n\$f = 'views_schema_' . \$n;\n",
+			['views_schema_6000'],
+		);
+		$this->assertStringContainsString("function_exists('anachron_views_schema_' . \$i)", $out);
+		$this->assertStringContainsString("\$f = 'anachron_views_schema_' . \$n;", $out);
+		$this->assertSame(['declaration', 'string', 'string'], array_column($renamed, 'kind'));
+	}
+
+	public function testLeavesPrefixesThatAreTooShortBareOrNotConcatenated(): void
+	{
+		$source =
+			"<?php\nfunction views_schema_6000() {}\n\$a = 'views_' . \$x;\n\$b = 'views_schema_';\n\$c = 'other_thing_' . \$x;\n\$d = 'views_schema_' + 1;\n";
+		[$out] = $this->renameOne($source, ['views_schema_6000']);
+		$this->assertSame(
+			str_replace(
+				'function views_schema_6000',
+				'function anachron_views_schema_6000',
+				$source,
+			),
+			$out,
+		);
+	}
+
 	public function testReturnsTheSourceUnchangedWhenNothingMatches(): void
 	{
 		$source = "<?php\necho 'hello';\n";

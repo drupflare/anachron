@@ -220,7 +220,10 @@ final class CollisionRenamer
 			}
 			$quote = $token[1][0];
 			$bare = substr($token[1], 1, -1);
-			if (!isset($targets[strtolower($bare)])) {
+			if (
+				!isset($targets[strtolower($bare)]) &&
+				!$this->prefixesTarget($tokens, $index, $bare, $targets)
+			) {
 				continue;
 			}
 			if ($this->inDispatcherCall($tokens, $index)) {
@@ -241,6 +244,43 @@ final class CollisionRenamer
 				'kind' => 'string',
 			];
 		}
+	}
+
+	/**
+	 * Tells whether a string is the left side of a concatenation that builds a renamed function name.
+	 *
+	 * Drupal 7 code builds names such as `'views_schema_' . $version` and tests them with
+	 * `function_exists()`. The literal must end in an underscore, have at least two underscores,
+	 * and be the start of a renamed name.
+	 *
+	 * @param array<int, mixed> $tokens
+	 *   Tokens from token_get_all().
+	 * @param int $index
+	 *   Index of the string token.
+	 * @param string $bare
+	 *   The literal without its quotes.
+	 * @param array<string, true> $targets
+	 *   Lowercased names to rename.
+	 *
+	 * @return bool
+	 *   True when the literal is a concatenated prefix of a renamed function.
+	 */
+	private function prefixesTarget(array $tokens, int $index, string $bare, array $targets): bool
+	{
+		$lower = strtolower($bare);
+		if (!str_ends_with($lower, '_') || substr_count($lower, '_') < 2) {
+			return false;
+		}
+		$next = $this->neighbour($tokens, $index, 1);
+		if ($next === null || $this->text($tokens[$next]) !== '.') {
+			return false;
+		}
+		foreach ($targets as $name => $unused) {
+			if (str_starts_with($name, $lower)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

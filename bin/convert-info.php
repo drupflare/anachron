@@ -215,6 +215,15 @@ foreach ($files as $relative) {
 	];
 }
 
+$declared = [];
+foreach ($aliasDirs as $newDir => $alias) {
+	$declared = array_merge(
+		$declared,
+		CollisionIngest::declared($to . '/' . $newDir, $alias['modules']),
+	);
+}
+$names = array_values(array_unique(array_merge($names, $declared)));
+
 $coreCollisions = [];
 foreach ($aliasDirs as $newDir => $alias) {
 	$report = CollisionIngest::apply($to . '/' . $newDir, $names);
@@ -227,6 +236,12 @@ foreach ($aliasDirs as $newDir => $alias) {
 	];
 }
 
+$callers = ['renamed' => 0, 'refused' => []];
+if ($aliasDirs !== []) {
+	$pass = CollisionIngest::apply($to, $names, array_keys($aliasDirs));
+	$callers = ['renamed' => count($pass['renamed']), 'refused' => $pass['refused']];
+}
+
 echo json_encode(
 	[
 		'files' => count($files),
@@ -235,6 +250,7 @@ echo json_encode(
 		'movedModules' => $movedModules,
 		'sharedDirectory' => $sharedDirectory,
 		'coreCollisions' => $coreCollisions,
+		'coreCollisionCallers' => $callers,
 		'coreCollisionSkipped' => $collisionSkipped,
 	],
 	JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,

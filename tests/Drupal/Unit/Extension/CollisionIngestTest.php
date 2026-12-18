@@ -46,6 +46,32 @@ final class CollisionIngestTest extends TestCase
 		self::assertSame([], $report['refused']);
 	}
 
+	public function testDeclaredListsTheModulesOwnFunctionsAndNotNestedModulesOrMethods(): void
+	{
+		mkdir($this->dir . '/modules/nested', 0777, true);
+		file_put_contents($this->dir . '/modules/nested/views_nested.info', "name = Nested\n");
+		file_put_contents(
+			$this->dir . '/modules/nested/views_nested.module',
+			"<?php\nfunction views_nested_menu() {}\n",
+		);
+		file_put_contents(
+			$this->dir . '/anachron_views.install',
+			"<?php\nfunction views_schema() {}\nfunction views_ui_menu() {}\nfunction image_views_data() {}\nclass views_thing {\n\tfunction views_method() {}\n}\n",
+		);
+		try {
+			$declared = CollisionIngest::declared($this->dir, ['views', 'views_ui']);
+		} finally {
+			unlink($this->dir . '/modules/nested/views_nested.info');
+			unlink($this->dir . '/modules/nested/views_nested.module');
+			rmdir($this->dir . '/modules/nested');
+			rmdir($this->dir . '/modules');
+			unlink($this->dir . '/anachron_views.install');
+		}
+		sort($declared);
+
+		self::assertSame(['views_schema', 'views_theme', 'views_ui_menu'], $declared);
+	}
+
 	public function testAModuleWithNoCollidingNameIsNotChanged(): void
 	{
 		$before = file_get_contents($this->dir . '/anachron_views.module');

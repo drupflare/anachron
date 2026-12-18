@@ -11,7 +11,7 @@
  *
  * @module
  */
-import { type PhpToken, tokenize } from './php-tokens';
+import { type PhpToken, tokenize } from './php-tokens.js';
 
 /** the functions whose string arguments name a hook, so a string passed to them is never renamed */
 export const HOOK_DISPATCHERS: readonly string[] = [
@@ -78,6 +78,24 @@ function afterAmpersandFunction(tokens: PhpToken[], index: number): boolean {
 		before = neighbour(tokens, before, -1);
 	}
 	return before !== null && (tokens[before] as PhpToken).t === 'T_FUNCTION';
+}
+
+/**
+ * Whether a string is the left side of a concatenation that builds a renamed function name, such as
+ * `'views_schema_' . $version`. It must end in an underscore, hold at least two, and start a name.
+ */
+function prefixesTarget(
+	tokens: PhpToken[],
+	index: number,
+	bare: string,
+	targets: ReadonlySet<string>
+): boolean {
+	const text = lower(bare);
+	if (!text.endsWith('_') || text.split('_').length - 1 < 2) return false;
+	const next = neighbour(tokens, index, 1);
+	if (next === null || (tokens[next] as PhpToken).s !== '.') return false;
+	for (const name of targets) if (name.startsWith(text)) return true;
+	return false;
 }
 
 /**
@@ -173,7 +191,7 @@ function renameFile(
 		if (token.t !== 'T_CONSTANT_ENCAPSED_STRING') continue;
 		const quote = token.s[0] as string;
 		const bare = token.s.slice(1, -1);
-		if (!targets.has(lower(bare))) continue;
+		if (!targets.has(lower(bare)) && !prefixesTarget(tokens, index, bare, targets)) continue;
 		if (inDispatcherCall(tokens, index, dispatchers)) {
 			refused.push({
 				file: path,

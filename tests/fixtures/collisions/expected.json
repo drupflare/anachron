@@ -1268,5 +1268,58 @@
 			}
 		],
 		"refused": []
+	},
+	{
+		"name": "a prefix literal that builds a renamed name",
+		"files": {
+			"m.install": "<?php\nfunction anachron_views_schema_6000() {}\nfunction anachron_views_schema() {\n  if (function_exists('anachron_views_schema_' . $i)) {}\n  $f = 'anachron_views_schema_' . $n;\n  return $f();\n}\n"
+		},
+		"renamed": [
+			{
+				"file": "m.install",
+				"line": 2,
+				"from": "views_schema_6000",
+				"to": "anachron_views_schema_6000",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.install",
+				"line": 3,
+				"from": "views_schema",
+				"to": "anachron_views_schema",
+				"kind": "declaration"
+			},
+			{
+				"file": "m.install",
+				"line": 4,
+				"from": "'views_schema_'",
+				"to": "'anachron_views_schema_'",
+				"kind": "string"
+			},
+			{
+				"file": "m.install",
+				"line": 5,
+				"from": "'views_schema_'",
+				"to": "'anachron_views_schema_'",
+				"kind": "string"
+			}
+		],
+		"refused": []
+	},
+	{
+		"name": "prefix literals that stay as written",
+		"files": {
+			"m.module": "<?php\nfunction anachron_views_schema_6000() {}\n$a = 'views_' . $x;\n$b = 'views_schema_';\n$c = 'other_thing_' . $x;\n$d = 'views_schema_' + 1;\n"
+		},
+		"renamed": [
+			{
+				"file": "m.module",
+				"line": 2,
+				"from": "views_schema_6000",
+				"to": "anachron_views_schema_6000",
+				"kind": "declaration"
+			}
+		],
+		"refused": []
 	}
 ]
