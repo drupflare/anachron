@@ -154,6 +154,21 @@ final class LegacyCacheTagsTest extends IntegrationTestCase
 		self::assertFalse(\Drupal::cache()->get('page-t'));
 	}
 
+	public function testAnInsertTakesAnotherLegacyTablesSelectThroughFrom(): void
+	{
+		$schema = \Drupal::database()->schema();
+		$schema->createTable('legacy_src', ['fields' => ['a' => ['type' => 'int']]]);
+		$schema->createTable('legacy_dst', ['fields' => ['a' => ['type' => 'int']]]);
+		db_insert('legacy_src')
+			->fields(['a' => 7])
+			->execute();
+
+		$select = db_select('legacy_src', 's')->fields('s', ['a']);
+		db_insert('legacy_dst')->from($select)->execute();
+
+		self::assertSame(['7'], db_query('SELECT a FROM {legacy_dst}')->fetchCol());
+	}
+
 	public function testASelectBuilderIsTaggedWithItsJoinedTablesOnExecute(): void
 	{
 		$select = db_select('node_field_data', 'n');

@@ -85,6 +85,13 @@ final class TrackedQuery
 				? new CountedStatement($statement, $this->inner)
 				: $statement;
 		}
+		// a builder handed to another builder, such as insert()->from(), must be the real one
+		$arguments = array_map(
+			static fn(mixed $argument): mixed => $argument instanceof self
+				? $argument->inner
+				: $argument,
+			$arguments,
+		);
 		$result = $this->inner->$method(...$arguments);
 		if ($result === $this->inner) {
 			return $this;
