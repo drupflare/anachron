@@ -17,6 +17,7 @@ use Drupflare\Anachron\Drupal\DependencyInjection\Compiler\FilesAutoloaderPass;
 use Drupflare\Anachron\Drupal\DependencyInjection\Compiler\IncludeHooksPass;
 use Drupflare\Anachron\Drupal\DependencyInjection\Compiler\MemoryCacheFactoryPass;
 use Drupflare\Anachron\Drupal\Entity\EntityTypeManager;
+use Drupflare\Anachron\Drupal\Entity\LegacyQueryFactory;
 use Drupflare\Anachron\Drupal\EventSubscriber\HookExit;
 use Drupflare\Anachron\Drupal\EventSubscriber\HookInit;
 use Drupflare\Anachron\Drupal\EventSubscriber\HookStreamWrappers;
@@ -125,6 +126,11 @@ class Provider extends ServiceProviderBase
 				->setClass(LegacyModuleInstaller::class)
 				->setDecoratedService('module_installer'),
 		);
+
+		$container
+			->register(LegacyQueryFactory::class, LegacyQueryFactory::class)
+			->setDecoratedService('entity.query.sql')
+			->addArgument(new Reference(LegacyQueryFactory::class . '.inner'));
 
 		$container->setDefinition(
 			MenuLinkManager::class,
