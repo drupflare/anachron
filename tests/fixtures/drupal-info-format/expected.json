@@ -1,0 +1,57 @@
+[
+	{
+		"name": "plain, double-quoted, single-quoted and unquoted values",
+		"json": "{\"name\":\"Foo\",\"description\":\"A quoted, value\",\"package\":\"Single quoted\",\"version\":\"7.x-1.0\"}",
+		"yaml": "name: 'Foo'\ndescription: 'A quoted, value'\npackage: 'Single quoted'\nversion: '7.x-1.0'\n"
+	},
+	{
+		"name": "list and map syntax nests keys",
+		"json": "{\"dependencies\":[\"views\",\"ctools\"],\"files\":{\"foo\":\"foo.module\"},\"libraries\":{\"x\":{\"y\":\"z\"}}}",
+		"yaml": "dependencies:\n  - 'views'\n  - 'ctools'\nfiles:\n  foo: 'foo.module'\nlibraries:\n  x:\n    y: 'z'\n"
+	},
+	{
+		"name": "an integer key is an integer, and an empty key takes the count",
+		"json": "{\"a\":{\"0\":\"x\",\"5\":\"y\",\"2\":\"z\"},\"b\":{\"7\":\"q\"}}",
+		"yaml": "a:\n  '0': 'x'\n  '5': 'y'\n  '2': 'z'\nb:\n  '7': 'q'\n"
+	},
+	{
+		"name": "true, false and null in any case become booleans and null, other words stay strings",
+		"json": "{\"hidden\":true,\"flag\":false,\"nothing\":null,\"mix\":true,\"word\":\"Views\"}",
+		"yaml": "hidden: true\nflag: false\nnothing: ''\nmix: true\nword: 'Views'\n"
+	},
+	{
+		"name": "backslashes escape the next byte in quoted values",
+		"json": "{\"esc\":\"say \\\"hi\\\" and back\\\\slash\",\"single\":\"it's\",\"zero\":\"a\\u0000b\"}",
+		"yaml": "esc: 'say \"hi\" and back\\slash'\nsingle: 'it''s'\nzero: 'a\u0000b'\n"
+	},
+	{
+		"name": "a quoted value may span lines",
+		"json": "{\"text\":\"line one\\nline two\",\"after\":\"yes\"}",
+		"yaml": "text: 'line one line two'\nafter: 'yes'\n"
+	},
+	{
+		"name": "lines without an equals sign are skipped, and CRLF ends a line",
+		"json": "{\"name\":\"spaced value\",\"version\":\"1\"}",
+		"yaml": "name: 'spaced value'\nversion: '1'\n"
+	},
+	{
+		"name": "a value may hold equals signs",
+		"json": "{\"url\":\"http://example.org/?a=b&c=d\"}",
+		"yaml": "url: 'http://example.org/?a=b&c=d'\n"
+	},
+	{
+		"name": "an empty value is an empty string",
+		"json": "{\"empty\":\"name = after\"}",
+		"yaml": "empty: 'name = after'\n"
+	},
+	{
+		"name": "a repeated key replaces the earlier value in place",
+		"json": "{\"name\":\"second\",\"version\":\"1\"}",
+		"yaml": "name: 'second'\nversion: '1'\n"
+	},
+	{
+		"name": "a key with brackets in its middle is split at the bracket",
+		"json": "{\"a\":{\"b]c\":\"x\"}}",
+		"yaml": "a:\n  'b]c': 'x'\n"
+	}
+]

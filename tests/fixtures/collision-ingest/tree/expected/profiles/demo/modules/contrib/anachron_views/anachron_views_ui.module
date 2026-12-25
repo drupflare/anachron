@@ -1,0 +1,12 @@
+<?php
+
+function anachron_views_ui_build() {
+	return anachron_views_foo();
+}
+
+function anachron_views_ui_edit_form($form) {
+	if ($form['module'] == 'views_ui') {
+		return 'views';
+	}
+	return $form;
+}

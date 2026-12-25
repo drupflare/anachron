@@ -1,0 +1,33 @@
+<?php
+
+/**
+ * @file
+ * Demo views module.
+ */
+
+function views_foo() {
+	return 'views_foo';
+}
+
+function views_schema_helper() {
+	$name = 'views_schema_' . $version;
+	if (function_exists($name)) {
+		return views_foo();
+	}
+	return views_nested_helper();
+}
+
+function template_preprocess_views_exposed_form(&$vars) {
+	$vars['form'] = views_foo();
+	if ($module_dir == 'views') {
+		module_invoke_all('views_foo');
+	}
+	$ui = \views_ui_build();
+	return $ui;
+}
+
+class ViewsDemo {
+	public function views_foo() {
+		return views_foo();
+	}
+}

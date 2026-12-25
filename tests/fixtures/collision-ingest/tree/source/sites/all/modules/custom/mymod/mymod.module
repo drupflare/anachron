@@ -1,0 +1,9 @@
+<?php
+
+function mymod_menu() {
+	return views_foo() + views_ui_build();
+}
+
+function mymod_views_api() {
+	return array('api' => 3);
+}

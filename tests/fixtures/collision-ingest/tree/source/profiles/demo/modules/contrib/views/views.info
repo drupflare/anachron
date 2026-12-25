@@ -1,0 +1,6 @@
+name = Views
+description = Demo views
+core = 7.x
+package = Views
+dependencies[] = ctools
+dependencies[] = link

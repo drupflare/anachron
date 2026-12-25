@@ -227,6 +227,10 @@ $names = array_values(array_unique(array_merge($names, $declared)));
 $coreCollisions = [];
 foreach ($aliasDirs as $newDir => $alias) {
 	$report = CollisionIngest::apply($to . '/' . $newDir, $names);
+	CollisionIngest::aliasModuleLiterals($to . '/' . $newDir);
+	CollisionIngest::rowLoads($to . '/' . $newDir);
+	CollisionIngest::themeHooks($to . '/' . $newDir);
+	CollisionIngest::searchTypes($to . '/' . $newDir);
 	$coreCollisions[] = [
 		'module' => $alias['alias'],
 		'from' => $alias['legacy'],

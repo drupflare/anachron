@@ -1,0 +1,9 @@
+<?php
+
+function mymod_menu() {
+	return anachron_views_foo() + anachron_views_ui_build();
+}
+
+function mymod_views_api() {
+	return array('api' => 3);
+}

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Tests\Drupal\Unit\Extension;
 
+use Drupflare\Anachron\Drupal\Extension\BuildModules;
 use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
-use Drupflare\Anachron\Drupal\Switches;
 use PHPUnit\Framework\TestCase;
 
 final class ModuleAliasesTest extends TestCase
@@ -21,25 +21,28 @@ final class ModuleAliasesTest extends TestCase
 
 	protected function tearDown(): void
 	{
-		unset($GLOBALS['conf'][Switches::RENAME_CORE_COLLISIONS]);
+		BuildModules::reset();
 		foreach (glob($this->dir . '/*') ?: [] as $file) {
 			unlink($file);
 		}
 		rmdir($this->dir);
 	}
 
-	public function testTheNameIsKeptWhileTheSwitchIsOff(): void
+	public function testTheNameIsKeptWhenTheCoreModuleIsEnabledButTheAliasIsNot(): void
 	{
+		BuildModules::record(['views' => []]);
 		self::assertSame('views', ModuleAliases::resolve('views'));
+		self::assertFalse(ModuleAliases::enabled());
 	}
 
-	public function testEachCoreNameResolvesToItsAliasWhenTheSwitchIsOn(): void
+	public function testEachCoreNameResolvesToItsAliasWhenTheAliasIsInstalled(): void
 	{
 		$this->enable();
 		self::assertSame('anachron_views', ModuleAliases::resolve('views'));
 		self::assertSame('anachron_views_ui', ModuleAliases::resolve('views_ui'));
 		self::assertSame('anachron_media', ModuleAliases::resolve('media'));
 		self::assertSame('anachron_link', ModuleAliases::resolve('link'));
+		self::assertSame('anachron_migrate', ModuleAliases::resolve('migrate'));
 	}
 
 	public function testAnUnaliasedOrAlreadyResolvedNameIsKept(): void
@@ -47,6 +50,49 @@ final class ModuleAliasesTest extends TestCase
 		$this->enable();
 		self::assertSame('ctools', ModuleAliases::resolve('ctools'));
 		self::assertSame('anachron_views', ModuleAliases::resolve('anachron_views'));
+	}
+
+	public function testARenamedFunctionIsFoundUnderTheAliasWhileTheAliasIsInstalled(): void
+	{
+		$module = $this->write(
+			'anachron_views_ui_lane8.module',
+			"<?php\nfunction anachron_views_ui_lane8_cache_load() {}\n",
+		);
+		require_once $module;
+		$this->enable();
+		self::assertSame(
+			'anachron_views_ui_lane8_cache_load',
+			ModuleAliases::renamedFunction('views_ui_lane8_cache_load'),
+		);
+		self::assertNull(ModuleAliases::renamedFunction('views_ui_lane8_missing'));
+		self::assertNull(ModuleAliases::renamedFunction('lane8_cache_load'));
+	}
+
+	public function testARenamedFunctionIsNotLookedUpWhileTheAliasIsNotInstalled(): void
+	{
+		$module = $this->write(
+			'anachron_views_ui_lane9.module',
+			"<?php\nfunction anachron_views_ui_lane9_cache_load() {}\n",
+		);
+		require_once $module;
+		self::assertNull(ModuleAliases::renamedFunction('views_ui_lane9_cache_load'));
+	}
+
+	public function testAnAliasedImplementationIsFoundUnderItsAliasWhenCoreListsItForAPrefixModule(): void
+	{
+		$module = $this->write(
+			'anachron_lane7_ui.module',
+			"<?php\nfunction anachron_lane7_ui_menu() {}\n",
+		);
+		require_once $module;
+		self::assertNull(ModuleAliases::keptImplementation('lane7', 'menu', $this->dir));
+		self::assertSame(
+			'anachron_lane7_ui_menu',
+			ModuleAliases::aliasedImplementation('lane7', 'anachron_lane7_ui', 'menu', $this->dir),
+		);
+		self::assertNull(
+			ModuleAliases::aliasedImplementation('lane7', 'anachron_lane7_ui', 'theme', $this->dir),
+		);
 	}
 
 	public function testAKeptImplementationDeclaredInTheModuleIsFound(): void
@@ -86,7 +132,7 @@ final class ModuleAliasesTest extends TestCase
 
 	private function enable(): void
 	{
-		$GLOBALS['conf'][Switches::RENAME_CORE_COLLISIONS] = true;
+		BuildModules::record(array_fill_keys(array_values(ModuleAliases::TABLE), []));
 	}
 
 	private function write(string $name, string $source): string

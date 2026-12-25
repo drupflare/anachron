@@ -1,0 +1,5 @@
+type: 'theme'
+name: 'My theme'
+regions:
+  content: 'Content'
+base theme: false

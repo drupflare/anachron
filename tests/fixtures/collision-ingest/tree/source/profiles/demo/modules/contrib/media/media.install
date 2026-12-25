@@ -1,0 +1,5 @@
+<?php
+
+function media_install() {
+	return views_foo();
+}

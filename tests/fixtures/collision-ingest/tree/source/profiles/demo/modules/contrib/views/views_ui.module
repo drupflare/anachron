@@ -1,0 +1,12 @@
+<?php
+
+function views_ui_build() {
+	return views_foo();
+}
+
+function views_ui_edit_form($form) {
+	if ($form['module'] == 'views_ui') {
+		return 'views';
+	}
+	return $form;
+}

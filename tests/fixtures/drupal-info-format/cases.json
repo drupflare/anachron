@@ -1,0 +1,46 @@
+[
+	{
+		"name": "plain, double-quoted, single-quoted and unquoted values",
+		"text": "name = Foo\ndescription = \"A quoted, value\"\npackage = 'Single quoted'\nversion = 7.x-1.0\n"
+	},
+	{
+		"name": "list and map syntax nests keys",
+		"text": "dependencies[] = views\ndependencies[] = ctools\nfiles[foo] = foo.module\nlibraries[x][y] = z\n"
+	},
+	{
+		"name": "an integer key is an integer, and an empty key takes the count",
+		"text": "a[0] = x\na[5] = y\na[] = z\nb[7] = q\n"
+	},
+	{
+		"name": "true, false and null in any case become booleans and null, other words stay strings",
+		"text": "hidden = true\nflag = FALSE\nnothing = NULL\nmix = tRuE\nword = Views\n"
+	},
+	{
+		"name": "backslashes escape the next byte in quoted values",
+		"text": "esc = \"say \\\"hi\\\" and back\\\\slash\"\nsingle = 'it\\'s'\nzero = \"a\\0b\"\n"
+	},
+	{
+		"name": "a quoted value may span lines",
+		"text": "text = \"line one\nline two\"\nafter = yes\n"
+	},
+	{
+		"name": "lines without an equals sign are skipped, and CRLF ends a line",
+		"text": "; a comment line\n\n   name   =   spaced value   \r\nversion=1\r\nnoequals\n"
+	},
+	{
+		"name": "a value may hold equals signs",
+		"text": "url = http://example.org/?a=b&c=d\n"
+	},
+	{
+		"name": "an empty value is an empty string",
+		"text": "empty = \nname = after\n"
+	},
+	{
+		"name": "a repeated key replaces the earlier value in place",
+		"text": "name = first\nversion = 1\nname = second\n"
+	},
+	{
+		"name": "a key with brackets in its middle is split at the bracket",
+		"text": "a[b]c = x\n"
+	}
+]

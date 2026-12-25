@@ -72,6 +72,123 @@ final class CollisionIngestTest extends TestCase
 		self::assertSame(['views_schema', 'views_theme', 'views_ui_menu'], $declared);
 	}
 
+	public function testACtoolsHookNameFunctionKeepsItsDrupalSevenNameBecauseCtoolsLooksItUpByOwner(): void
+	{
+		file_put_contents(
+			$this->dir . '/anachron_views.inc',
+			"<?php\nfunction views_ctools_plugin_api_hook_name() {}\nfunction views_schema() {}\n",
+		);
+		try {
+			$declared = CollisionIngest::declared($this->dir, ['views']);
+		} finally {
+			unlink($this->dir . '/anachron_views.inc');
+		}
+
+		self::assertContains('views_schema', $declared);
+		self::assertNotContains('views_ctools_plugin_api_hook_name', $declared);
+	}
+
+	public function testAModuleNameComparedWithAModuleVariableBecomesTheAliasAndNothingElseDoes(): void
+	{
+		file_put_contents(
+			$this->dir . '/anachron_views.inc',
+			"<?php\nif (\$module_dir == 'views') {}\nif ('views' !== \$module) {}\n" .
+				"if (\$module_dir == 'node') {}\nif (arg(2) == 'views') {}\n" .
+				"if (\$handler->table != 'views') {}\nif (\$name == 'views') {}\n" .
+				"if (\$module->name == 'views') {}\n",
+		);
+		try {
+			CollisionIngest::aliasModuleLiterals($this->dir);
+			$code = file_get_contents($this->dir . '/anachron_views.inc');
+		} finally {
+			unlink($this->dir . '/anachron_views.inc');
+		}
+
+		self::assertSame(
+			"<?php\nif (\$module_dir == 'anachron_views') {}\nif ('anachron_views' !== \$module) {}\n" .
+				"if (\$module_dir == 'node') {}\nif (arg(2) == 'views') {}\n" .
+				"if (\$handler->table != 'views') {}\nif (\$name == 'views') {}\n" .
+				"if (\$module->name == 'views') {}\n",
+			$code,
+		);
+	}
+
+	public function testAGetResultEntitiesLoadBecomesTheRowLoaderAndNothingElseDoes(): void
+	{
+		$before =
+			"<?php\nclass views_plugin_query_default {\n\tpublic function get_result_entities(\$results) {\n" .
+			"\t\t\$loaded = entity_load(\$type, \$ids);\n\t\treturn \$this->entity_load(\$type);\n\t}\n" .
+			"\tpublic function other() {\n\t\treturn entity_load(\$type);\n\t}\n}\n";
+		file_put_contents($this->dir . '/anachron_views.inc', $before);
+		try {
+			CollisionIngest::rowLoads($this->dir);
+			$code = file_get_contents($this->dir . '/anachron_views.inc');
+		} finally {
+			unlink($this->dir . '/anachron_views.inc');
+		}
+
+		self::assertSame(
+			str_replace(
+				"\$loaded = entity_load(",
+				"\$loaded = anachron_load_row_entities(",
+				$before,
+			),
+			$code,
+		);
+	}
+
+	public function testAThemeHookNamedInAThemeKeyBecomesTheAliasAndNothingElseDoes(): void
+	{
+		$before =
+			"<?php\n\$a['#theme'] = 'views_ui_build_group_filter_form';\n" .
+			"\$b = ['#theme' => 'views_view', '#type' => 'x'];\n" .
+			"\$c = ['#theme' => 'node'];\n\$d = ['#theme' => 'views'];\n" .
+			"\$e = ['#theme' => 'views_ui_x' . \$y];\n\$f = ['#theme' => \$hook];\n" .
+			"theme('views_view', \$x);\n";
+		file_put_contents($this->dir . '/anachron_views.inc', $before);
+		try {
+			CollisionIngest::themeHooks($this->dir);
+			$code = file_get_contents($this->dir . '/anachron_views.inc');
+		} finally {
+			unlink($this->dir . '/anachron_views.inc');
+		}
+
+		self::assertSame(
+			"<?php\n\$a['#theme'] = 'anachron_views_ui_build_group_filter_form';\n" .
+				"\$b = ['#theme' => 'anachron_views_view', '#type' => 'x'];\n" .
+				"\$c = ['#theme' => 'node'];\n\$d = ['#theme' => 'views'];\n" .
+				"\$e = ['#theme' => 'views_ui_x' . \$y];\n\$f = ['#theme' => \$hook];\n" .
+				"theme('views_view', \$x);\n",
+			$code,
+		);
+	}
+
+	public function testOnlyTheSearchTypeArgumentIsWrappedInAnachronSearchType(): void
+	{
+		$before =
+			"<?php\n\$q->searchExpression(\$input, \$this->view->base_table);\n" .
+			"\$s->condition(\"\$search_index.type\", \$base_table);\n" .
+			"\$s->condition(\"\$other.type\", \$base_table);\n" .
+			"\$or->condition(\"\$search_index.word\", \$word);\n" .
+			"\$q->searchExpression(\$input);\n";
+		file_put_contents($this->dir . '/anachron_views.inc', $before);
+		try {
+			CollisionIngest::searchTypes($this->dir);
+			$code = file_get_contents($this->dir . '/anachron_views.inc');
+		} finally {
+			unlink($this->dir . '/anachron_views.inc');
+		}
+
+		self::assertSame(
+			"<?php\n\$q->searchExpression(\$input, anachron_search_type(\$this->view->base_table));\n" .
+				"\$s->condition(\"\$search_index.type\", anachron_search_type(\$base_table));\n" .
+				"\$s->condition(\"\$other.type\", \$base_table);\n" .
+				"\$or->condition(\"\$search_index.word\", \$word);\n" .
+				"\$q->searchExpression(\$input);\n",
+			$code,
+		);
+	}
+
 	public function testAModuleWithNoCollidingNameIsNotChanged(): void
 	{
 		$before = file_get_contents($this->dir . '/anachron_views.module');

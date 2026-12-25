@@ -1,0 +1,128 @@
+[
+	{
+		"name": "a module keeps its kept keys, copies its own keys and drops an empty one",
+		"kind": "module",
+		"yaml": "type: 'module'\nname: 'Foo'\ndescription: 'Does foo things'\npackage: 'Other'\nversion: '7.x-1.0'\nproject: 'foo'\nhidden: true\nfiles:\n  - 'foo.module'\n  - 'foo.install'\nfeatures:\n  - 'a'\n  - 'b'\n",
+		"dropped": [],
+		"info": "{\"type\":\"module\",\"name\":\"Foo\",\"description\":\"Does foo things\",\"package\":\"Other\",\"version\":\"7.x-1.0\",\"project\":\"foo\",\"hidden\":true,\"files\":[\"foo.module\",\"foo.install\"],\"features\":[\"a\",\"b\"]}"
+	},
+	{
+		"name": "a theme with no base theme gets base theme false and drops its stylesheets",
+		"kind": "theme",
+		"yaml": "type: 'theme'\nname: 'Plain'\nregions:\n  content: 'Content'\n  header: 'Header'\nbase theme: false\n",
+		"dropped": [
+			"stylesheets"
+		],
+		"info": "{\"type\":\"theme\",\"name\":\"Plain\",\"regions\":{\"content\":\"Content\",\"header\":\"Header\"},\"base theme\":false}"
+	},
+	{
+		"name": "a theme with a base theme keeps the key in kept order",
+		"kind": "theme",
+		"yaml": "type: 'theme'\nname: 'Sub'\nbase theme: 'omega'\nengine: 'phptemplate'\n",
+		"dropped": [],
+		"info": "{\"type\":\"theme\",\"name\":\"Sub\",\"base theme\":\"omega\",\"engine\":\"phptemplate\"}"
+	},
+	{
+		"name": "a theme with a null base theme keeps the null",
+		"kind": "module",
+		"yaml": "type: 'theme'\nname: 'Nulled'\nbase theme: ''\n",
+		"dropped": [],
+		"info": "{\"type\":\"theme\",\"name\":\"Nulled\",\"base theme\":null}"
+	},
+	{
+		"name": "dependencies are renamed, cut of their version, deduplicated, and removed ones are reported",
+		"kind": "module",
+		"yaml": "type: 'module'\nname: 'Deps'\ndependencies:\n  - 'options'\n  - 'menu_ui'\n  - 'views'\n  - 'sub'\n  - 'ctools'\n  - 'c'\n",
+		"dropped": [
+			"dependencies: blog",
+			"dependencies: number"
+		],
+		"info": "{\"type\":\"module\",\"name\":\"Deps\",\"dependencies\":[\"options\",\"menu_ui\",\"views\",\"sub\",\"ctools\",\"c\"]}"
+	},
+	{
+		"name": "an alias maps a dependency and the entry files of the moved module",
+		"kind": "module",
+		"yaml": "type: 'module'\nname: 'Views'\nfiles:\n  - 'anachron_views.module'\n  - 'anachron_views.install'\n  - 'views.inc'\n  - 'sub/views.module'\ndependencies:\n  - 'anachron_views_ui'\n  - 'ctools'\n  - 'history'\n",
+		"dropped": [],
+		"info": "{\"type\":\"module\",\"name\":\"Views\",\"files\":[\"anachron_views.module\",\"anachron_views.install\",\"views.inc\",\"sub/views.module\"],\"dependencies\":[\"anachron_views_ui\",\"ctools\",\"history\"]}"
+	},
+	{
+		"name": "a files map keeps its keys when its entries are aliased",
+		"kind": "module",
+		"yaml": "type: 'module'\nname: 'Views'\nfiles:\n  main: 'anachron_views.module'\n  other: 'other.inc'\ndependencies:\n  - 'history'\n",
+		"dropped": [],
+		"info": "{\"type\":\"module\",\"name\":\"Views\",\"files\":{\"main\":\"anachron_views.module\",\"other\":\"other.inc\"},\"dependencies\":[\"history\"]}"
+	},
+	{
+		"name": "files stay as they are when the machine name is not aliased",
+		"kind": "module",
+		"yaml": "type: 'module'\nname: 'Node'\nfiles:\n  - 'node.module'\n",
+		"dropped": [],
+		"info": "{\"type\":\"module\",\"name\":\"Node\",\"files\":[\"node.module\"]}"
+	},
+	{
+		"name": "a missing name is added at the end of the array",
+		"kind": "module",
+		"yaml": "type: 'module'\nversion: '1'\nfeatures:\n  - 'x'\nname: 'Converted extension'\n",
+		"dropped": [],
+		"info": "{\"type\":\"module\",\"version\":\"1\",\"features\":[\"x\"],\"name\":\"Converted extension\"}"
+	},
+	{
+		"name": "a null name is kept as null and not replaced",
+		"kind": "module",
+		"yaml": "type: 'module'\nname: ''\n",
+		"dropped": [],
+		"info": "{\"type\":\"module\",\"name\":null}"
+	},
+	{
+		"name": "keys Drupal 11 reads with another meaning are set aside",
+		"kind": "module",
+		"yaml": "type: 'module'\ndescription: 'Kept'\nname: 'Converted extension'\n",
+		"dropped": [],
+		"info": "{\"type\":\"module\",\"description\":\"Kept\",\"name\":\"Converted extension\"}"
+	},
+	{
+		"name": "nested maps and lists are written as YAML at each depth",
+		"kind": "theme",
+		"yaml": "type: 'module'\nname: 'Nested'\nconfigure: 'admin/config/nested'\nhidden: false\nregions:\n  header: 'Header'\n  footer: 'Footer'\n",
+		"dropped": [
+			"scripts"
+		],
+		"info": "{\"type\":\"module\",\"name\":\"Nested\",\"configure\":\"admin/config/nested\",\"hidden\":false,\"regions\":{\"header\":\"Header\",\"footer\":\"Footer\"}}"
+	},
+	{
+		"name": "a string is single quoted with its quotes doubled and its line breaks as spaces",
+		"kind": "module",
+		"yaml": "type: 'module'\nname: 'It''s \"quoted\"'\ndescription: 'line one line two  line three'\n",
+		"dropped": [],
+		"info": "{\"type\":\"module\",\"name\":\"It's \\\"quoted\\\"\",\"description\":\"line one\\nline two\\r\\nline three\"}"
+	},
+	{
+		"name": "integers and booleans are written plain",
+		"kind": "module",
+		"yaml": "type: 'module'\nname: 'Numbers'\nhidden: true\nweight: 3\n",
+		"dropped": [],
+		"info": "{\"type\":\"module\",\"name\":\"Numbers\",\"hidden\":true,\"weight\":3}"
+	},
+	{
+		"name": "a profile is named by its profile file, before any module file",
+		"kind": "profile",
+		"yaml": "type: 'profile'\nname: 'Prof'\n",
+		"dropped": [],
+		"info": "{\"type\":\"profile\",\"name\":\"Prof\"}"
+	},
+	{
+		"name": "a theme named by its regions is a theme, and a plain info file is a module",
+		"kind": "theme",
+		"yaml": "type: 'theme'\nregions:\n  content: 'Content'\nname: 'Converted extension'\nbase theme: false\n",
+		"dropped": [],
+		"info": "{\"type\":\"theme\",\"regions\":{\"content\":\"Content\"},\"name\":\"Converted extension\",\"base theme\":false}"
+	},
+	{
+		"name": "an info file with nothing in it is a module with a default name",
+		"kind": "module",
+		"yaml": "type: 'module'\nname: 'Converted extension'\n",
+		"dropped": [],
+		"info": "{\"type\":\"module\",\"name\":\"Converted extension\"}"
+	}
+]

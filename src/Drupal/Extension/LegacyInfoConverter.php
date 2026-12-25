@@ -20,6 +20,13 @@ final class LegacyInfoConverter
 	public const RENAMED = ['list' => 'options', 'menu' => 'menu_ui'];
 
 	/**
+	 * Drupal 11 modules a Drupal 7 module needs that its `.info` file does not name.
+	 *
+	 * Views' node data joins the `history` table, which only the history module creates.
+	 */
+	private const ADDED_DEPENDENCIES = ['views' => ['history']];
+
+	/**
 	 * Drupal 7 core modules with no Drupal 11 module of the same job.
 	 */
 	public const REMOVED = [
@@ -136,8 +143,12 @@ final class LegacyInfoConverter
 			}
 		}
 		$out += ['name' => 'Converted extension'];
+		// Drupal 7 allowed a theme with no base theme and no key; Drupal 11 refuses the missing key
+		if ($type === 'theme') {
+			$out += ['base theme' => false];
+		}
+		$dependencies = [];
 		if (isset($info['dependencies']) && is_array($info['dependencies'])) {
-			$dependencies = [];
 			foreach ($info['dependencies'] as $dependency) {
 				$name = self::dependencyName((string) $dependency);
 				if (in_array($name, self::REMOVED, true)) {
@@ -150,9 +161,14 @@ final class LegacyInfoConverter
 					$dependencies[] = $name;
 				}
 			}
-			if ($dependencies !== []) {
-				$out['dependencies'] = $dependencies;
+		}
+		foreach (self::ADDED_DEPENDENCIES[$machineName] ?? [] as $name) {
+			if (!in_array($name, $dependencies, true)) {
+				$dependencies[] = $name;
 			}
+		}
+		if ($dependencies !== []) {
+			$out['dependencies'] = $dependencies;
 		}
 		if (isset($aliases[$machineName], $out['files']) && is_array($out['files'])) {
 			$out['files'] = array_map(
@@ -221,14 +237,27 @@ final class LegacyInfoConverter
 		$out = '';
 		foreach ($value as $key => $item) {
 			if (is_array($item)) {
-				$out .= $pad . self::scalar((string) $key) . ":\n" . self::emit($item, $depth + 1);
+				$out .= $pad . self::key((string) $key) . ":\n" . self::emit($item, $depth + 1);
 				continue;
 			}
 			$out .= $list
 				? $pad . '- ' . self::scalar($item) . "\n"
-				: $pad . self::scalar((string) $key) . ': ' . self::scalar($item) . "\n";
+				: $pad . self::key((string) $key) . ': ' . self::scalar($item) . "\n";
 		}
 		return $out;
+	}
+
+	/**
+	 * Writes a mapping key, plain when YAML reads it back as the same string.
+	 *
+	 * Core finds an extension by matching an unquoted `type:` line, so a quoted key hides it.
+	 */
+	private static function key(string $key): string
+	{
+		$plain =
+			preg_match('/^[A-Za-z_](?:[A-Za-z0-9_ .-]*[A-Za-z0-9_.-])?$/', $key) === 1 &&
+			!in_array(strtolower($key), ['true', 'false', 'null', 'yes', 'no', 'on', 'off'], true);
+		return $plain ? $key : self::scalar($key);
 	}
 
 	/**

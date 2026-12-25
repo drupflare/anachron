@@ -1,0 +1,5 @@
+<?php
+
+function drupal_flush_all_caches() {}
+
+function mod_helper() {}

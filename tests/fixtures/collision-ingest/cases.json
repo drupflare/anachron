@@ -1,0 +1,114 @@
+[
+	{
+		"name": "declared names of a module, with skips",
+		"files": {
+			"views.module": "<?php\nfunction views_foo() {}\nfunction views_ui_bar() {}\nfunction views_foo_hook_name() {}\nfunction other_fn() {}\nclass Views {\n\tfunction views_method() {}\n}\n$f = function () {};\n$g = new class {\n\tfunction views_anon() {}\n};\n",
+			"views.install": "<?php\nfunction VIEWS_upper() {}\nfunction &views_ref() {}\n",
+			"views.info": "name = Views\n"
+		},
+		"legacy": ["views", "views_ui"],
+		"names": []
+	},
+	{
+		"name": "declared skips a nested module but not a legacy-named one",
+		"files": {
+			"views.module": "<?php\nfunction views_top() {}\n",
+			"includes/views.inc": "<?php\nfunction views_inc() {}\n",
+			"nested/nested.info": "name = Nested\n",
+			"nested/nested.module": "<?php\nfunction views_nested() {}\n",
+			"views_sub/views_sub.info.yml": "name: Sub\n",
+			"views_sub/views_sub.module": "<?php\nfunction views_sub_fn() {}\n",
+			"legacy_sub/views.info": "name = Views\n",
+			"legacy_sub/views.module": "<?php\nfunction views_legacy_sub() {}\n"
+		},
+		"legacy": ["views"],
+		"names": []
+	},
+	{
+		"name": "declared and apply leave tests, fixtures and api files alone",
+		"files": {
+			"tests/views_t.module": "<?php\nfunction views_t() {}\n",
+			"fixtures/x.inc": "<?php\nfunction views_fx() {}\n",
+			"views.api.php": "<?php\nfunction views_hook_api() {}\n",
+			"views.module": "<?php\nfunction views_real() {}\n",
+			"views.theme": "<?php\nfunction views_theme_fn() {}\n",
+			"views.txt": "views_txt()\n"
+		},
+		"legacy": ["views"],
+		"names": ["views_t", "views_fx", "views_hook_api"]
+	},
+	{
+		"name": "declared ignores functions in a class, a method body and after a class constant",
+		"files": {
+			"views.module": "<?php\nclass A {\n\tfunction f() {\n\t\tfunction views_inner() {}\n\t}\n}\nfunction views_outer() {}\ninterface I {\n\tconst X = 1;\n}\n$n = Views::class;\nif (1) {\n\tfunction views_in_if() {}\n}\nfunction views_last() {}\n"
+		},
+		"legacy": ["views"],
+		"names": []
+	},
+	{
+		"name": "apply renames declarations, calls, strings and prefixes, and refuses hook names and imports",
+		"files": {
+			"views.module": "<?php\nfunction views_foo($a) {\n\treturn views_foo($a) + \\views_foo(1);\n}\n$x->views_foo();\nA::views_foo();\n$y = new views_foo();\n$s = 'views_foo';\n$t = \"views_foo\";\nmodule_invoke_all('views_foo');\n$p = 'views_schema_' . $v;\nif (function_exists($p)) {}\nuse function views_foo;\n$q = views_foo_other();\nfunction &views_ref() {}\necho views_ref();\n"
+		},
+		"legacy": [],
+		"names": ["views_foo", "views_ref", "views_schema_1"]
+	},
+	{
+		"name": "apply keeps method names and renames a call inside a method",
+		"files": {
+			"views.module": "<?php\nclass Views {\n\tpublic function views_foo() { return views_foo(); }\n}\ninterface IViews {\n\tfunction views_foo();\n}\n"
+		},
+		"legacy": [],
+		"names": ["views_foo"]
+	},
+	{
+		"name": "apply leaves a skipped directory alone",
+		"files": {
+			"views.module": "<?php\nfunction views_foo() {}\n",
+			"sub/a.module": "<?php\nfunction views_foo() {}\n"
+		},
+		"legacy": [],
+		"names": ["views_foo"],
+		"skip": ["sub"]
+	},
+	{
+		"name": "apply matches names in any case and renames the string too",
+		"files": {
+			"views.module": "<?php\nfunction VIEWS_FOO() {}\n$a = views_foo();\n$b = 'VIEWS_FOO';\n"
+		},
+		"legacy": [],
+		"names": ["Views_Foo"]
+	},
+	{
+		"name": "literals: a module literal beside a module variable is renamed, others are not",
+		"files": {
+			"views.module": "<?php\nif ($module_dir == 'views') {}\nif ('views_ui' === $module) {}\nif ($views_module != \"views\") {}\nif ($module['x'] == 'views') {}\nif ($foo == 'views') {}\nif ($module == 'nodes') {}\nif ('link' !== $module_name) {}\nif ($module_name <> 'media') {}\nif ($module->name == 'views') {}\nif ($module(1) == 'views') {}\nif ($module == 'views' && $x) {}\n"
+		},
+		"legacy": [],
+		"names": []
+	},
+	{
+		"name": "row loads: entity_load inside get_result_entities becomes the row loader, nothing else does",
+		"files": {
+			"views_plugin.inc": "<?php\nclass views_plugin_query_default {\n\tpublic function get_result_entities($results) {\n\t\t$loaded = entity_load('node', $ids);\n\t\t$more = $this->entity_load('node');\n\t\treturn $loaded;\n\t}\n\tpublic function other() {\n\t\treturn entity_load('node');\n\t}\n}\nfunction &get_result_entities($x) {\n\treturn entity_load($x);\n}\nfunction entity_load_header() {}\n"
+		},
+		"legacy": [],
+		"names": []
+	},
+	{
+		"name": "theme hooks: a '#theme' string naming a renamed module's hook takes the alias, a concatenated one does not",
+		"files": {
+			"views.inc": "<?php\n$a['#theme'] = 'views_ui_build_group_filter_form';\n$b = ['#theme' => 'views_view', '#type' => 'x'];\n$c = ['#theme' => 'node'];\n$d = ['#theme' => 'views'];\n$e = ['#theme' => 'views_ui_x' . $y];\ntheme('views_view', $x);\n"
+		},
+		"legacy": [],
+		"names": []
+	},
+	{
+		"name": "search types: the searchExpression base table and a search_index type condition are wrapped, nothing else is",
+		"files": {
+			"views.inc": "<?php\n$q->searchExpression($input, $this->view->base_table);\n$s->condition(\"$search_index.type\", $base_table);\n$s->condition(\"$other.type\", $base_table);\n$or->condition(\"$search_index.word\", $word);\n$q->searchExpression($input);\n"
+		},
+		"legacy": [],
+		"names": []
+	}
+]

@@ -1,0 +1,5 @@
+<?php
+
+function views_foo() {
+	return 'test copy';
+}

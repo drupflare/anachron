@@ -1,0 +1,4 @@
+type: 'module'
+name: 'Views UI'
+dependencies:
+  - 'anachron_views'

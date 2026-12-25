@@ -1,0 +1,200 @@
+[
+	{
+		"name": "a module keeps its kept keys, copies its own keys and drops an empty one",
+		"info": {
+			"name": "Foo",
+			"description": "Does foo things",
+			"package": "Other",
+			"version": "7.x-1.0",
+			"project": "foo",
+			"hidden": true,
+			"files": ["foo.module", "foo.install"],
+			"features": ["a", "b"],
+			"empty": []
+		},
+		"extensions": ["info", "module", "install"],
+		"type": "module",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "a theme with no base theme gets base theme false and drops its stylesheets",
+		"info": {
+			"name": "Plain",
+			"regions": { "content": "Content", "header": "Header" },
+			"stylesheets": { "all": { "style.css": "" } }
+		},
+		"extensions": ["info"],
+		"type": "theme",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "a theme with a base theme keeps the key in kept order",
+		"info": {
+			"engine": "phptemplate",
+			"name": "Sub",
+			"base theme": "omega"
+		},
+		"extensions": ["info"],
+		"type": "theme",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "a theme with a null base theme keeps the null",
+		"info": {
+			"name": "Nulled",
+			"base theme": null
+		},
+		"extensions": ["info"],
+		"type": "theme",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "dependencies are renamed, cut of their version, deduplicated, and removed ones are reported",
+		"info": {
+			"name": "Deps",
+			"dependencies": ["list", "menu", "blog (>=1.0)", "views (>=3.0)", "number", "list", "views:sub", " ctools (>=2) ", "a:b:c"]
+		},
+		"extensions": ["info", "module"],
+		"type": "module",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "an alias maps a dependency and the entry files of the moved module",
+		"info": {
+			"name": "Views",
+			"files": ["views.module", "views.install", "views.inc", "sub/views.module"],
+			"dependencies": ["views_ui", "ctools"]
+		},
+		"extensions": ["info", "module", "install"],
+		"type": "module",
+		"aliases": { "views": "anachron_views", "views_ui": "anachron_views_ui" },
+		"machineName": "views"
+	},
+	{
+		"name": "a files map keeps its keys when its entries are aliased",
+		"info": {
+			"name": "Views",
+			"files": { "main": "views.module", "other": "other.inc" }
+		},
+		"extensions": ["info", "module"],
+		"type": "module",
+		"aliases": { "views": "anachron_views" },
+		"machineName": "views"
+	},
+	{
+		"name": "files stay as they are when the machine name is not aliased",
+		"info": {
+			"name": "Node",
+			"files": ["node.module"]
+		},
+		"extensions": ["info", "module"],
+		"type": "module",
+		"aliases": { "views": "anachron_views" },
+		"machineName": "node"
+	},
+	{
+		"name": "a missing name is added at the end of the array",
+		"info": {
+			"version": "1",
+			"features": ["x"]
+		},
+		"extensions": ["info"],
+		"type": "module",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "a null name is kept as null and not replaced",
+		"info": {
+			"name": null
+		},
+		"extensions": ["info"],
+		"type": "module",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "keys Drupal 11 reads with another meaning are set aside",
+		"info": {
+			"core": "7.x",
+			"core_version_requirement": "^10",
+			"lifecycle": "stable",
+			"libraries": { "x": "y" },
+			"libraries-override": { "x": "y" },
+			"stylesheets-remove": ["a.css"],
+			"type": "module",
+			"description": "Kept"
+		},
+		"extensions": ["info", "module"],
+		"type": "module",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "nested maps and lists are written as YAML at each depth",
+		"info": {
+			"name": "Nested",
+			"configure": "admin/config/nested",
+			"hidden": false,
+			"regions": { "header": "Header", "footer": "Footer" },
+			"scripts": ["a.js"],
+			"libraries": { "x": { "y": "z" } }
+		},
+		"extensions": ["info"],
+		"type": "module",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "a string is single quoted with its quotes doubled and its line breaks as spaces",
+		"info": {
+			"name": "It's \"quoted\"",
+			"description": "line one\nline two\r\nline three"
+		},
+		"extensions": ["info"],
+		"type": "module",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "integers and booleans are written plain",
+		"info": {
+			"name": "Numbers",
+			"weight": 3,
+			"hidden": true
+		},
+		"extensions": ["info"],
+		"type": "module",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "a profile is named by its profile file, before any module file",
+		"info": { "name": "Prof" },
+		"extensions": ["info", "profile", "module"],
+		"type": "profile",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "a theme named by its regions is a theme, and a plain info file is a module",
+		"info": { "regions": { "content": "Content" } },
+		"extensions": ["info"],
+		"type": "theme",
+		"aliases": {},
+		"machineName": ""
+	},
+	{
+		"name": "an info file with nothing in it is a module with a default name",
+		"info": {},
+		"extensions": ["info"],
+		"type": "module",
+		"aliases": {},
+		"machineName": ""
+	}
+]

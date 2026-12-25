@@ -1,0 +1,8 @@
+type: 'module'
+name: 'Views'
+description: 'Demo views'
+package: 'Views'
+dependencies:
+  - 'ctools'
+  - 'anachron_link'
+  - 'history'

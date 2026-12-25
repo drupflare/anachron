@@ -1,0 +1,270 @@
+{
+	"info": {
+		"files": 18,
+		"hookInfoWrapped": [],
+		"converted": [
+			{
+				"name": "link",
+				"path": ".",
+				"type": "module",
+				"dependencies": [],
+				"dropped": []
+			},
+			{
+				"name": "link",
+				"path": "profiles/demo/modules/contrib/link",
+				"type": "module",
+				"dependencies": [],
+				"dropped": []
+			},
+			{
+				"name": "media",
+				"path": "profiles/demo/modules/contrib/media",
+				"type": "module",
+				"dependencies": [],
+				"dropped": []
+			},
+			{
+				"name": "views",
+				"path": "profiles/demo/modules/contrib/views",
+				"type": "module",
+				"dependencies": [
+					"ctools",
+					"anachron_link",
+					"history"
+				],
+				"dropped": []
+			},
+			{
+				"name": "views_nested",
+				"path": "profiles/demo/modules/contrib/views/views_nested",
+				"type": "module",
+				"dependencies": [],
+				"dropped": []
+			},
+			{
+				"name": "views_ui",
+				"path": "profiles/demo/modules/contrib/views",
+				"type": "module",
+				"dependencies": [
+					"anachron_views"
+				],
+				"dropped": []
+			},
+			{
+				"name": "mymod",
+				"path": "sites/all/modules/custom/mymod",
+				"type": "module",
+				"dependencies": [],
+				"dropped": []
+			},
+			{
+				"name": "mytheme",
+				"path": "sites/all/themes/mytheme",
+				"type": "theme",
+				"dependencies": [],
+				"dropped": [
+					"stylesheets"
+				]
+			}
+		],
+		"movedModules": [
+			{
+				"from": "link",
+				"module": "anachron_link",
+				"path": "profiles/demo/modules/contrib/anachron_link"
+			},
+			{
+				"from": "media",
+				"module": "anachron_media",
+				"path": "profiles/demo/modules/contrib/anachron_media"
+			},
+			{
+				"from": "views",
+				"module": "anachron_views",
+				"path": "profiles/demo/modules/contrib/anachron_views"
+			},
+			{
+				"from": "views_ui",
+				"module": "anachron_views_ui",
+				"path": "profiles/demo/modules/contrib/anachron_views"
+			}
+		],
+		"sharedDirectory": [
+			{
+				"path": "profiles/demo/modules/contrib/views",
+				"modules": [
+					"views",
+					"views_ui"
+				],
+				"alias": "anachron_views",
+				"aliasFrom": "directory name"
+			}
+		],
+		"coreCollisions": [
+			{
+				"module": "anachron_link",
+				"from": "link",
+				"path": "profiles/demo/modules/contrib/anachron_link",
+				"renamed": [
+					{
+						"file": "anachron_link.module",
+						"line": 3,
+						"from": "link_build_list",
+						"to": "anachron_link_build_list",
+						"kind": "declaration"
+					}
+				],
+				"refused": []
+			},
+			{
+				"module": "anachron_media",
+				"from": "media",
+				"path": "profiles/demo/modules/contrib/anachron_media",
+				"renamed": [
+					{
+						"file": "anachron_media.install",
+						"line": 3,
+						"from": "media_install",
+						"to": "anachron_media_install",
+						"kind": "declaration"
+					},
+					{
+						"file": "anachron_media.install",
+						"line": 4,
+						"from": "views_foo",
+						"to": "anachron_views_foo",
+						"kind": "call"
+					}
+				],
+				"refused": []
+			},
+			{
+				"module": "anachron_views",
+				"from": "views",
+				"path": "profiles/demo/modules/contrib/anachron_views",
+				"renamed": [
+					{
+						"file": "anachron_views.module",
+						"line": 8,
+						"from": "views_foo",
+						"to": "anachron_views_foo",
+						"kind": "declaration"
+					},
+					{
+						"file": "anachron_views.module",
+						"line": 12,
+						"from": "views_schema_helper",
+						"to": "anachron_views_schema_helper",
+						"kind": "declaration"
+					},
+					{
+						"file": "anachron_views.module",
+						"line": 15,
+						"from": "views_foo",
+						"to": "anachron_views_foo",
+						"kind": "call"
+					},
+					{
+						"file": "anachron_views.module",
+						"line": 20,
+						"from": "template_preprocess_views_exposed_form",
+						"to": "anachron_template_preprocess_views_exposed_form",
+						"kind": "declaration"
+					},
+					{
+						"file": "anachron_views.module",
+						"line": 21,
+						"from": "views_foo",
+						"to": "anachron_views_foo",
+						"kind": "call"
+					},
+					{
+						"file": "anachron_views.module",
+						"line": 25,
+						"from": "\\views_ui_build",
+						"to": "\\anachron_views_ui_build",
+						"kind": "call"
+					},
+					{
+						"file": "anachron_views.module",
+						"line": 31,
+						"from": "views_foo",
+						"to": "anachron_views_foo",
+						"kind": "call"
+					},
+					{
+						"file": "anachron_views.module",
+						"line": 9,
+						"from": "'views_foo'",
+						"to": "'anachron_views_foo'",
+						"kind": "string"
+					},
+					{
+						"file": "anachron_views.module",
+						"line": 13,
+						"from": "'views_schema_'",
+						"to": "'anachron_views_schema_'",
+						"kind": "string"
+					},
+					{
+						"file": "anachron_views_ui.module",
+						"line": 3,
+						"from": "views_ui_build",
+						"to": "anachron_views_ui_build",
+						"kind": "declaration"
+					},
+					{
+						"file": "anachron_views_ui.module",
+						"line": 4,
+						"from": "views_foo",
+						"to": "anachron_views_foo",
+						"kind": "call"
+					},
+					{
+						"file": "anachron_views_ui.module",
+						"line": 7,
+						"from": "views_ui_edit_form",
+						"to": "anachron_views_ui_edit_form",
+						"kind": "declaration"
+					},
+					{
+						"file": "theme/theme.inc",
+						"line": 3,
+						"from": "template_preprocess_views_exposed_form",
+						"to": "anachron_template_preprocess_views_exposed_form",
+						"kind": "declaration"
+					}
+				],
+				"refused": [
+					{
+						"file": "anachron_views.module",
+						"line": 23,
+						"reason": "hook name passed to a hook dispatcher"
+					}
+				]
+			}
+		],
+		"coreCollisionCallers": {
+			"renamed": 2,
+			"refused": []
+		},
+		"coreCollisionSkipped": [
+			{
+				"path": ".",
+				"modules": [
+					"link"
+				],
+				"reason": "module at the source root"
+			}
+		]
+	},
+	"syntax": {
+		"files": 27,
+		"php": 10,
+		"changed": [
+			"profiles/demo/modules/contrib/anachron_views/anachron_views.module"
+		],
+		"refused": []
+	}
+}

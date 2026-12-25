@@ -1,0 +1,9 @@
+<?php
+
+function link_build_list() {
+	return 'link';
+}
+
+function link_foo_hook_name() {
+	return 1;
+}

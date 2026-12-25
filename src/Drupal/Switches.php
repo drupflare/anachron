@@ -17,9 +17,9 @@ final class Switches
 {
 	public const IGNORE_CORE_REQUIREMENT = 'anachron_ignore_core_requirement';
 
-	public const LEGACY_FIELD_ACCESS = 'anachron_legacy_field_access';
+	public const IGNORE_NEWER_EQUIVALENT_UPDATES = 'anachron_ignore_newer_equivalent_updates';
 
-	public const RENAME_CORE_COLLISIONS = 'anachron_rename_core_collisions';
+	public const LEGACY_FIELD_ACCESS = 'anachron_legacy_field_access';
 
 	/**
 	 * Which shim outcomes reach the log: `off`, `refused` (the default) or `all`.

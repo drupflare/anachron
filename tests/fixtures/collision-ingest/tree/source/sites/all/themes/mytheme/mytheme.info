@@ -1,0 +1,4 @@
+name = My theme
+core = 7.x
+stylesheets[all][] = style.css
+regions[content] = Content

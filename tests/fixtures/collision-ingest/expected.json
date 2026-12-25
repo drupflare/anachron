@@ -1,0 +1,263 @@
+{
+	"aliases": {
+		"link": "anachron_link",
+		"media": "anachron_media",
+		"migrate": "anachron_migrate",
+		"views": "anachron_views",
+		"views_ui": "anachron_views_ui"
+	},
+	"dispatchers": [
+		"drupal_alter",
+		"module_hook",
+		"module_implements",
+		"module_invoke",
+		"module_invoke_all"
+	],
+	"cases": [
+		{
+			"name": "declared names of a module, with skips",
+			"declared": [
+				"VIEWS_upper",
+				"views_ref",
+				"views_foo",
+				"views_ui_bar"
+			],
+			"renamed": [],
+			"refused": [],
+			"files": {
+				"views.info": "name = Views\n",
+				"views.install": "<?php\nfunction VIEWS_upper() {}\nfunction &views_ref() {}\n",
+				"views.module": "<?php\nfunction views_foo() {}\nfunction views_ui_bar() {}\nfunction views_foo_hook_name() {}\nfunction other_fn() {}\nclass Views {\n\tfunction views_method() {}\n}\n$f = function () {};\n$g = new class {\n\tfunction views_anon() {}\n};\n"
+			}
+		},
+		{
+			"name": "declared skips a nested module but not a legacy-named one",
+			"declared": [
+				"views_inc",
+				"views_legacy_sub",
+				"views_top"
+			],
+			"renamed": [],
+			"refused": [],
+			"files": {
+				"includes/views.inc": "<?php\nfunction views_inc() {}\n",
+				"legacy_sub/views.info": "name = Views\n",
+				"legacy_sub/views.module": "<?php\nfunction views_legacy_sub() {}\n",
+				"nested/nested.info": "name = Nested\n",
+				"nested/nested.module": "<?php\nfunction views_nested() {}\n",
+				"views.module": "<?php\nfunction views_top() {}\n",
+				"views_sub/views_sub.info.yml": "name: Sub\n",
+				"views_sub/views_sub.module": "<?php\nfunction views_sub_fn() {}\n"
+			}
+		},
+		{
+			"name": "declared and apply leave tests, fixtures and api files alone",
+			"declared": [
+				"views_real",
+				"views_theme_fn"
+			],
+			"renamed": [],
+			"refused": [],
+			"files": {
+				"fixtures/x.inc": "<?php\nfunction views_fx() {}\n",
+				"tests/views_t.module": "<?php\nfunction views_t() {}\n",
+				"views.api.php": "<?php\nfunction views_hook_api() {}\n",
+				"views.module": "<?php\nfunction views_real() {}\n",
+				"views.theme": "<?php\nfunction views_theme_fn() {}\n",
+				"views.txt": "views_txt()\n"
+			}
+		},
+		{
+			"name": "declared ignores functions in a class, a method body and after a class constant",
+			"declared": [
+				"views_outer",
+				"views_in_if",
+				"views_last"
+			],
+			"renamed": [],
+			"refused": [],
+			"files": {
+				"views.module": "<?php\nclass A {\n\tfunction f() {\n\t\tfunction views_inner() {}\n\t}\n}\nfunction views_outer() {}\ninterface I {\n\tconst X = 1;\n}\n$n = Views::class;\nif (1) {\n\tfunction views_in_if() {}\n}\nfunction views_last() {}\n"
+			}
+		},
+		{
+			"name": "apply renames declarations, calls, strings and prefixes, and refuses hook names and imports",
+			"declared": [],
+			"renamed": [
+				{
+					"file": "views.module",
+					"line": 2,
+					"from": "views_foo",
+					"to": "anachron_views_foo",
+					"kind": "declaration"
+				},
+				{
+					"file": "views.module",
+					"line": 3,
+					"from": "views_foo",
+					"to": "anachron_views_foo",
+					"kind": "call"
+				},
+				{
+					"file": "views.module",
+					"line": 3,
+					"from": "\\views_foo",
+					"to": "\\anachron_views_foo",
+					"kind": "call"
+				},
+				{
+					"file": "views.module",
+					"line": 15,
+					"from": "views_ref",
+					"to": "anachron_views_ref",
+					"kind": "declaration"
+				},
+				{
+					"file": "views.module",
+					"line": 16,
+					"from": "views_ref",
+					"to": "anachron_views_ref",
+					"kind": "call"
+				},
+				{
+					"file": "views.module",
+					"line": 8,
+					"from": "'views_foo'",
+					"to": "'anachron_views_foo'",
+					"kind": "string"
+				},
+				{
+					"file": "views.module",
+					"line": 9,
+					"from": "\"views_foo\"",
+					"to": "\"anachron_views_foo\"",
+					"kind": "string"
+				},
+				{
+					"file": "views.module",
+					"line": 11,
+					"from": "'views_schema_'",
+					"to": "'anachron_views_schema_'",
+					"kind": "string"
+				}
+			],
+			"refused": [
+				{
+					"file": "views.module",
+					"line": 13,
+					"reason": "import of a renamed function"
+				},
+				{
+					"file": "views.module",
+					"line": 10,
+					"reason": "hook name passed to a hook dispatcher"
+				}
+			],
+			"files": {
+				"views.module": "<?php\nfunction anachron_views_foo($a) {\n\treturn anachron_views_foo($a) + \\anachron_views_foo(1);\n}\n$x->views_foo();\nA::views_foo();\n$y = new views_foo();\n$s = 'anachron_views_foo';\n$t = \"anachron_views_foo\";\nmodule_invoke_all('views_foo');\n$p = 'anachron_views_schema_' . $v;\nif (function_exists($p)) {}\nuse function views_foo;\n$q = views_foo_other();\nfunction &anachron_views_ref() {}\necho anachron_views_ref();\n"
+			}
+		},
+		{
+			"name": "apply keeps method names and renames a call inside a method",
+			"declared": [],
+			"renamed": [
+				{
+					"file": "views.module",
+					"line": 3,
+					"from": "views_foo",
+					"to": "anachron_views_foo",
+					"kind": "call"
+				}
+			],
+			"refused": [],
+			"files": {
+				"views.module": "<?php\nclass Views {\n\tpublic function views_foo() { return anachron_views_foo(); }\n}\ninterface IViews {\n\tfunction views_foo();\n}\n"
+			}
+		},
+		{
+			"name": "apply leaves a skipped directory alone",
+			"declared": [],
+			"renamed": [
+				{
+					"file": "views.module",
+					"line": 2,
+					"from": "views_foo",
+					"to": "anachron_views_foo",
+					"kind": "declaration"
+				}
+			],
+			"refused": [],
+			"files": {
+				"sub/a.module": "<?php\nfunction views_foo() {}\n",
+				"views.module": "<?php\nfunction anachron_views_foo() {}\n"
+			}
+		},
+		{
+			"name": "apply matches names in any case and renames the string too",
+			"declared": [],
+			"renamed": [
+				{
+					"file": "views.module",
+					"line": 2,
+					"from": "VIEWS_FOO",
+					"to": "anachron_VIEWS_FOO",
+					"kind": "declaration"
+				},
+				{
+					"file": "views.module",
+					"line": 3,
+					"from": "views_foo",
+					"to": "anachron_views_foo",
+					"kind": "call"
+				},
+				{
+					"file": "views.module",
+					"line": 4,
+					"from": "'VIEWS_FOO'",
+					"to": "'anachron_VIEWS_FOO'",
+					"kind": "string"
+				}
+			],
+			"refused": [],
+			"files": {
+				"views.module": "<?php\nfunction anachron_VIEWS_FOO() {}\n$a = anachron_views_foo();\n$b = 'anachron_VIEWS_FOO';\n"
+			}
+		},
+		{
+			"name": "literals: a module literal beside a module variable is renamed, others are not",
+			"declared": [],
+			"renamed": [],
+			"refused": [],
+			"files": {
+				"views.module": "<?php\nif ($module_dir == 'anachron_views') {}\nif ('anachron_views_ui' === $module) {}\nif ($views_module != \"anachron_views\") {}\nif ($module['x'] == 'views') {}\nif ($foo == 'views') {}\nif ($module == 'nodes') {}\nif ('anachron_link' !== $module_name) {}\nif ($module_name <> 'anachron_media') {}\nif ($module->name == 'views') {}\nif ($module(1) == 'views') {}\nif ($module == 'anachron_views' && $x) {}\n"
+			}
+		},
+		{
+			"name": "row loads: entity_load inside get_result_entities becomes the row loader, nothing else does",
+			"declared": [],
+			"renamed": [],
+			"refused": [],
+			"files": {
+				"views_plugin.inc": "<?php\nclass views_plugin_query_default {\n\tpublic function get_result_entities($results) {\n\t\t$loaded = anachron_load_row_entities('node', $ids);\n\t\t$more = $this->entity_load('node');\n\t\treturn $loaded;\n\t}\n\tpublic function other() {\n\t\treturn entity_load('node');\n\t}\n}\nfunction &get_result_entities($x) {\n\treturn anachron_load_row_entities($x);\n}\nfunction entity_load_header() {}\n"
+			}
+		},
+		{
+			"name": "theme hooks: a '#theme' string naming a renamed module's hook takes the alias, a concatenated one does not",
+			"declared": [],
+			"renamed": [],
+			"refused": [],
+			"files": {
+				"views.inc": "<?php\n$a['#theme'] = 'anachron_views_ui_build_group_filter_form';\n$b = ['#theme' => 'anachron_views_view', '#type' => 'x'];\n$c = ['#theme' => 'node'];\n$d = ['#theme' => 'views'];\n$e = ['#theme' => 'views_ui_x' . $y];\ntheme('views_view', $x);\n"
+			}
+		},
+		{
+			"name": "search types: the searchExpression base table and a search_index type condition are wrapped, nothing else is",
+			"declared": [],
+			"renamed": [],
+			"refused": [],
+			"files": {
+				"views.inc": "<?php\n$q->searchExpression($input, anachron_search_type($this->view->base_table));\n$s->condition(\"$search_index.type\", anachron_search_type($base_table));\n$s->condition(\"$other.type\", $base_table);\n$or->condition(\"$search_index.word\", $word);\n$q->searchExpression($input);\n"
+			}
+		}
+	]
+}

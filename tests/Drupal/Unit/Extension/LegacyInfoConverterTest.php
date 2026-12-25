@@ -97,6 +97,35 @@ final class LegacyInfoConverterTest extends TestCase
 		self::assertSame(['includes/a.inc', 'm.test'], $result['info']['files']);
 	}
 
+	public function testAThemeWithNoBaseThemeSaysSoBecauseDrupalElevenRequiresTheKey(): void
+	{
+		$none = LegacyInfoConverter::convert(['name' => 'T'], 'theme')['info'];
+		$based = LegacyInfoConverter::convert(['base theme' => 'omega'], 'theme')['info'];
+
+		self::assertFalse($none['base theme']);
+		self::assertFalse(Yaml::decode(LegacyInfoConverter::toYaml($none))['base theme']);
+		self::assertSame('omega', $based['base theme']);
+		self::assertArrayNotHasKey(
+			'base theme',
+			LegacyInfoConverter::convert(['name' => 'M'], 'module')['info'],
+		);
+	}
+
+	public function testKeysArePlainBecauseCoreDiscoveryOnlyReadsAnUnquotedTypeKey(): void
+	{
+		$converted = LegacyInfoConverter::convert(
+			['name' => 'M', 'true' => 'x', 'a:b' => 'y'],
+			'module',
+		);
+		$yaml = LegacyInfoConverter::toYaml($converted['info']);
+
+		// the expression ExtensionDiscovery reads the type with
+		self::assertMatchesRegularExpression('@^type:\s*(\'|")?(\w+)\1?\s*(?:\#.*)?$@m', $yaml);
+		self::assertStringContainsString("'true': 'x'\n", $yaml);
+		self::assertStringContainsString("'a:b': 'y'\n", $yaml);
+		self::assertSame('y', Yaml::decode($yaml)['a:b']);
+	}
+
 	public function testKeysAModuleReadsBackSurviveAndCoreOnlyKeysDoNot(): void
 	{
 		$features = ['ctools' => ['panels_mini:panels_mini:1'], 'user_role' => ['editor']];
@@ -143,6 +172,20 @@ final class LegacyInfoConverterTest extends TestCase
 			['anachron_views_ui.module', 'views.module', 'a/views_ui.inc'],
 			$result['info']['files'],
 		);
+	}
+
+	public function testAModuleThatReadsATableOnlyAnotherModuleCreatesGetsThatModuleAsADependency(): void
+	{
+		$views = LegacyInfoConverter::convert(
+			['name' => 'Views', 'dependencies' => ['ctools']],
+			'module',
+			ModuleAliases::TABLE,
+			'views',
+		)['info'];
+		self::assertSame(['ctools', 'history'], $views['dependencies']);
+
+		$node = LegacyInfoConverter::convert(['name' => 'Node'], 'module', [], 'node')['info'];
+		self::assertArrayNotHasKey('dependencies', $node);
 	}
 
 	public function testANameWithoutOneGetsAPlaceholderSoCoreCanReadTheFile(): void
@@ -348,7 +391,7 @@ final class LegacyInfoConverterTest extends TestCase
 			[
 				'type' => 'module',
 				'name' => 'Views',
-				'dependencies' => ['ctools'],
+				'dependencies' => ['ctools', 'history'],
 			],
 			Yaml::decode(
 				(string) file_get_contents("$base/out/anachron_views/anachron_views.info.yml"),
@@ -367,5 +410,123 @@ final class LegacyInfoConverterTest extends TestCase
 		);
 		$other = Yaml::decode((string) file_get_contents("$base/out/other/other.info.yml"));
 		self::assertSame(['link'], $other['dependencies']);
+	}
+
+	public function testTheMigrateModuleMovesWithItsSubmoduleAndItsDependantsFollowTheAlias(): void
+	{
+		$base = sys_get_temp_dir() . '/anachron-convert-migrate-' . bin2hex(random_bytes(4));
+		mkdir("$base/in/migrate/migrate_ui", 0777, true);
+		mkdir("$base/in/migrate_extras", 0777, true);
+		file_put_contents(
+			"$base/in/migrate/migrate.info",
+			"name = Migrate\ncore = 7.x\nfiles[] = includes/migration.inc\n",
+		);
+		file_put_contents(
+			"$base/in/migrate/migrate.module",
+			"<?php\nfunction migrate_help() {}\nfunction migrate_overview() {\n" .
+				"\tmodule_invoke_all('migrate_overview');\n}\n",
+		);
+		file_put_contents(
+			"$base/in/migrate/migrate_ui/migrate_ui.info",
+			"name = Migrate UI\ncore = 7.x\ndependencies[] = migrate\nfiles[] = migrate_ui.wizard.inc\n",
+		);
+		file_put_contents(
+			"$base/in/migrate_extras/migrate_extras.info",
+			"name = Migrate Extras\ncore = 7.x\ndependencies[] = migrate\n",
+		);
+		file_put_contents("$base/migrate.tsv", "kind\tname\tlocation\n");
+
+		[$report, $status] = $this->runScript('convert-info.php', [
+			"$base/in",
+			"$base/out",
+			'--rename-core-collisions',
+			"--collisions=migrate=$base/migrate.tsv",
+		]);
+
+		self::assertSame(0, $status);
+		self::assertSame(['anachron_migrate'], array_column($report['coreCollisions'], 'module'));
+		self::assertFileDoesNotExist("$base/out/migrate");
+		self::assertSame(
+			"<?php\nfunction anachron_migrate_help() {}\nfunction anachron_migrate_overview() {\n" .
+				"\tmodule_invoke_all('migrate_overview');\n}\n",
+			file_get_contents("$base/out/anachron_migrate/anachron_migrate.module"),
+		);
+		self::assertSame(
+			['type' => 'module', 'name' => 'Migrate', 'files' => ['includes/migration.inc']],
+			Yaml::decode(
+				(string) file_get_contents("$base/out/anachron_migrate/anachron_migrate.info.yml"),
+			),
+		);
+		self::assertSame(
+			['anachron_migrate'],
+			Yaml::decode(
+				(string) file_get_contents(
+					"$base/out/anachron_migrate/migrate_ui/migrate_ui.info.yml",
+				),
+			)['dependencies'],
+		);
+		self::assertSame(
+			['anachron_migrate'],
+			Yaml::decode(
+				(string) file_get_contents("$base/out/migrate_extras/migrate_extras.info.yml"),
+			)['dependencies'],
+		);
+	}
+
+	public function testADrupal8ModuleThatUsesCoreMigrateIsCopiedUnchanged(): void
+	{
+		$base = sys_get_temp_dir() . '/anachron-convert-d9-migrate-' . bin2hex(random_bytes(4));
+		mkdir("$base/in/d9_migrate_user", 0777, true);
+		mkdir("$base/in/migrate", 0777, true);
+		file_put_contents("$base/in/migrate/migrate.info", "name = Migrate\ncore = 7.x\n");
+		file_put_contents("$base/migrate.tsv", "kind\tname\tlocation\n");
+		$info =
+			"name: 'D9 migrate user'\ntype: module\ncore_version_requirement: ^10 || ^11\n" .
+			"dependencies:\n  - migrate\n";
+		$code =
+			"<?php\n\ndeclare(strict_types=1);\n\n" .
+			"function d9_migrate_user_migrate_prepare_row() {\n" .
+			"  if (\\Drupal::moduleHandler()->moduleExists('migrate') || \$module === 'migrate') {\n" .
+			"    \\Drupal::service('plugin.manager.migration')->getDefinitions();\n  }\n}\n";
+		file_put_contents("$base/in/d9_migrate_user/d9_migrate_user.info.yml", $info);
+		file_put_contents("$base/in/d9_migrate_user/d9_migrate_user.module", $code);
+
+		[, $status] = $this->runScript('convert-info.php', [
+			"$base/in",
+			"$base/out",
+			'--rename-core-collisions',
+			"--collisions=migrate=$base/migrate.tsv",
+		]);
+		[, $rewriteStatus] = $this->runScript('rewrite-syntax.php', [
+			"$base/out",
+			"$base/rewritten",
+		]);
+		$copied = "$base/rewritten/d9_migrate_user";
+
+		self::assertSame(0, $status);
+		self::assertSame(0, $rewriteStatus);
+		self::assertSame($info, file_get_contents("$copied/d9_migrate_user.info.yml"));
+		self::assertSame($code, file_get_contents("$copied/d9_migrate_user.module"));
+	}
+
+	/**
+	 * Runs a bin script and decodes its JSON report from standard output.
+	 *
+	 * @param list<string> $args
+	 *   The arguments, unescaped.
+	 *
+	 * @return array{0: array<string, mixed>, 1: int}
+	 *   The decoded report and the exit status.
+	 */
+	private function runScript(string $script, array $args): array
+	{
+		$bin = dirname(__DIR__, 4) . '/bin/' . $script;
+		$escaped = array_map('escapeshellarg', $args);
+		exec(
+			escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($bin) . ' ' . implode(' ', $escaped),
+			$output,
+			$status,
+		);
+		return [json_decode(implode("\n", $output), true) ?? [], $status];
 	}
 }

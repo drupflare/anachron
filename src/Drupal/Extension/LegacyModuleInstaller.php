@@ -8,6 +8,7 @@ use Drupal\Core\Config\UnmetDependenciesException;
 use Drupal\Core\Extension\ModuleInstaller;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheSchema;
+use Drupflare\Anachron\Drupal\Database\LegacyPrimaryKey;
 use ReflectionFunction;
 use Throwable;
 
@@ -72,7 +73,7 @@ class LegacyModuleInstaller extends ModuleInstaller
 		if ($hook !== 'schema' || !is_array($result)) {
 			return $result;
 		}
-		return LegacyCacheSchema::withBackendColumns($result);
+		return LegacyCacheSchema::withBackendColumns(LegacyPrimaryKey::forSqlite($result));
 	}
 
 	/**
@@ -121,7 +122,7 @@ class LegacyModuleInstaller extends ModuleInstaller
 	private function keptInvoke(string $module, string $hook, array $args): mixed
 	{
 		$legacy = array_search($module, ModuleAliases::TABLE, true);
-		if ($legacy === false || !ModuleAliases::enabled() || function_exists("{$module}_$hook")) {
+		if ($legacy === false || function_exists("{$module}_$hook")) {
 			return null;
 		}
 		$function = ModuleAliases::keptImplementation(
