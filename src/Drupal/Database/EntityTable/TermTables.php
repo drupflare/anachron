@@ -61,6 +61,8 @@ final class TermTables implements EntityTableViewInterface
 		$select->addField('ttfd', 'description__value', 'description');
 		$select->addField('ttfd', 'description__format', 'format');
 		$select->addField('ttfd', 'weight');
+		$select->innerJoin('taxonomy_term_data', 'ttd', 'ttd.tid = ttfd.tid');
+		$select->addField('ttd', 'uuid');
 		$select->where('ttfd.default_langcode = 1');
 		return $select;
 	}

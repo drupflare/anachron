@@ -21,6 +21,7 @@ final class Mirrors
 		BlockTables::class,
 		LanguagesTable::class,
 		VocabularyTable::class,
+		FilterFormatTable::class,
 	];
 
 	/**

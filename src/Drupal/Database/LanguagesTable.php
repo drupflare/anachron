@@ -7,8 +7,8 @@ namespace Drupflare\Anachron\Drupal\Database;
 use Drupal;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Language\LanguageInterface;
-use Drupal\language\Entity\ConfigurableLanguage;
 use function _legacy_language_object;
+use function _legacy_languages;
 
 /**
  * The Drupal 7 languages table, kept in step with the configurable language entities.
@@ -158,11 +158,11 @@ final class LanguagesTable
 	private static function rows(): array
 	{
 		$rows = [];
-		foreach (ConfigurableLanguage::loadMultiple() as $language) {
-			if (in_array($language->id(), self::SPECIAL, true)) {
+		foreach (_legacy_languages() as $language) {
+			$row = (array) _legacy_language_object($language);
+			if (in_array($row['language'], self::SPECIAL, true)) {
 				continue;
 			}
-			$row = (array) _legacy_language_object($language);
 			$rows[$row['language']] = $row;
 		}
 		return $rows;

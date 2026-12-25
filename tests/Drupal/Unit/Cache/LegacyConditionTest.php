@@ -44,6 +44,14 @@ final class LegacyConditionTest extends TestCase
 		(new TrackedQuery($select, 'node', false))->condition('nid', [1, 2]);
 	}
 
+	public function testAWrappedSelectCastsToTheSqlItWraps(): void
+	{
+		$select = $this->createStub(SelectInterface::class);
+		$select->method('__toString')->willReturn('SELECT 1');
+
+		self::assertSame('SELECT 1', (string) new TrackedQuery($select, 'node', false));
+	}
+
 	public function testAConditionGroupFromASelectWrapperReadsArraysAsIn(): void
 	{
 		$select = $this->createStub(SelectInterface::class);

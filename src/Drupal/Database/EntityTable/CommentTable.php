@@ -54,6 +54,8 @@ final class CommentTable implements EntityTableViewInterface
 		$select->addField('cfd', 'mail');
 		$select->addField('cfd', 'homepage');
 		$select->addField('cfd', 'langcode', 'language');
+		$select->innerJoin('comment', 'c', 'c.cid = cfd.cid');
+		$select->addField('c', 'uuid');
 		$select->where("cfd.entity_type = 'node' AND cfd.default_langcode = 1");
 		return $select;
 	}

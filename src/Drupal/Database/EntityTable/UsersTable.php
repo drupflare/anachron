@@ -56,6 +56,8 @@ final class UsersTable implements EntityTableViewInterface
 		}
 		$select->addField('ufd', 'init');
 		$select->addExpression('NULL', 'data');
+		$select->innerJoin('users', 'u', 'u.uid = ufd.uid');
+		$select->addField('u', 'uuid');
 		$select->where('ufd.default_langcode = 1');
 		return $select;
 	}

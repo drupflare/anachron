@@ -6,6 +6,7 @@ use Drupal\Core\Database\Query\Merge;
 use Drupal\Core\Database\RowCountException;
 use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\KernelTests\KernelTestBase;
+use Drupflare\Anachron\Drupal\Extension\LegacyAddIndexRewriter;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class DbTest extends KernelTestBase
@@ -297,6 +298,17 @@ class DbTest extends KernelTestBase
 
 		self::assertTrue(db_drop_index(self::TABLE_NAME, 'sample_idx'));
 		self::assertFalse(db_index_exists(self::TABLE_NAME, 'sample_idx'));
+	}
+
+	public function testD7ThreeArgumentSchemaAddIndexAddsAnIndex(): void
+	{
+		$schema = $this->container->get('database')->schema();
+		$code = (new LegacyAddIndexRewriter())->rewrite(
+			'<?php $schema->addIndex(self::TABLE_NAME, "d7_idx", ["sample"]);',
+		);
+		// the source is a literal in this test, so eval only runs the rewritten call
+		eval(substr($code, strlen('<?php')));
+		self::assertTrue($schema->indexExists(self::TABLE_NAME, 'd7_idx'));
 	}
 
 	public function testDbUniqueKeysAndFieldsChangeTheTable(): void

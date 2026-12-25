@@ -23,8 +23,9 @@ final class DB
 	public static function get(array &$options = [])
 	{
 		$target = $options['target'] ?? 'default';
-		unset($options['target']);
-		return CoreDb::getConnection($target);
+		$key = $options['key'] ?? null;
+		unset($options['target'], $options['key']);
+		return CoreDb::getConnection($target, $key);
 	}
 
 	/**

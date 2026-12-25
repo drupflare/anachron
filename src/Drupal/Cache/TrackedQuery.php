@@ -32,6 +32,14 @@ final class TrackedQuery
 	) {}
 
 	/**
+	 * Gives the SQL of the wrapped builder. Drupal 7 views prints it, so it must be a string.
+	 */
+	public function __toString(): string
+	{
+		return (string) $this->inner;
+	}
+
+	/**
 	 * Forwards a call to the builder and tags or invalidates when it executes.
 	 *
 	 * @param string $method
@@ -73,17 +81,23 @@ final class TrackedQuery
 			return new LegacyCondition($arguments[0] ?? 'AND');
 		}
 		if ($method === 'execute') {
-			if ($this->write) {
-				$result = $this->inner->execute(...$arguments);
-				LegacyTables::write([$this->table]);
-				Mirrors::written(\Drupal::database(), $this->table);
-				return $result;
+			try {
+				if ($this->write) {
+					$result = $this->inner->execute(...$arguments);
+					LegacyTables::write([$this->table]);
+					Mirrors::written(\Drupal::database(), $this->table);
+					return $result;
+				}
+				$this->tagReads($this->inner);
+				$statement = $this->inner->execute(...$arguments);
+				return $statement !== null && $this->inner instanceof SelectInterface
+					? new CountedStatement($statement, $this->inner)
+					: $statement;
+			} catch (\Throwable $e) {
+				// views catches a failed query and shows nothing; the database channel keeps it
+				\Drupal::logger('database')->error($e->getMessage());
+				throw $e;
 			}
-			$this->tagReads($this->inner);
-			$statement = $this->inner->execute(...$arguments);
-			return $statement !== null && $this->inner instanceof SelectInterface
-				? new CountedStatement($statement, $this->inner)
-				: $statement;
 		}
 		// a builder handed to another builder, such as insert()->from(), must be the real one
 		$arguments = array_map(

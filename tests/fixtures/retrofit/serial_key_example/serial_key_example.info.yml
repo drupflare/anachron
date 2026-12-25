@@ -1,0 +1,5 @@
+name: Serial key example
+description: A Drupal 7 table whose serial column is not its primary key, as defaultconfig declares one.
+package: Example modules
+type: module
+core_version_requirement: ^10 || ^11 || ^12

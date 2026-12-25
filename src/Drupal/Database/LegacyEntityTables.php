@@ -10,6 +10,7 @@ use Drupal\Core\Database\Query\SelectInterface;
 use Drupflare\Anachron\Drupal\Database\EntityTable\CommentTable;
 use Drupflare\Anachron\Drupal\Database\EntityTable\NodeRevisionTable;
 use Drupflare\Anachron\Drupal\Database\EntityTable\NodeTable;
+use Drupflare\Anachron\Drupal\Database\EntityTable\SessionsTable;
 use Drupflare\Anachron\Drupal\Database\EntityTable\TermTables;
 use Drupflare\Anachron\Drupal\Database\EntityTable\UsersTable;
 use LogicException;
@@ -30,6 +31,7 @@ final class LegacyEntityTables
 		NodeRevisionTable::class,
 		CommentTable::class,
 		TermTables::class,
+		SessionsTable::class,
 	];
 
 	private const KEYWORDS =

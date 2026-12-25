@@ -1,0 +1,3 @@
+<?php
+
+function anachron_eqtest_update_10001(): void {}

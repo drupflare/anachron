@@ -6,6 +6,7 @@ use Drupflare\Anachron\Drupal\Cache\LegacyCondition;
 use Drupflare\Anachron\Drupal\DB;
 use Drupflare\Anachron\Drupal\Database\AffectedRows;
 use Drupflare\Anachron\Drupal\Database\EntityTable\EntityTableWrite;
+use Drupflare\Anachron\Drupal\Database\IndexSpec;
 use Drupflare\Anachron\Drupal\Database\LegacyEntityTables;
 use Drupflare\Anachron\Drupal\Path\UrlAlias;
 use Drupflare\Anachron\Drupal\Path\UrlAliasDelete;
@@ -284,7 +285,21 @@ function db_drop_unique_key(string $table, string $name): bool
  */
 function db_add_index(string $table, string $name, array $fields, array $spec = []): void
 {
-	DB::get()->schema()->addIndex($table, $name, $fields, $spec);
+	DB::get()
+		->schema()
+		->addIndex($table, $name, $fields, $spec ?: db_index_spec($table, $fields));
+}
+
+/**
+ * The `$spec` Drupal 11's `addIndex()` requires, for a Drupal 7 call that gave none.
+ *
+ * @param mixed[] $fields
+ *
+ * @return mixed[]
+ */
+function db_index_spec(string $table, array $fields): array
+{
+	return IndexSpec::for(DB::get(), $table, $fields);
 }
 
 function db_drop_index(string $table, string $name): bool

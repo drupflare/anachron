@@ -1,0 +1,19 @@
+<?php
+
+/**
+ * Implements hook_schema().
+ */
+function serial_key_example_schema()
+{
+	return [
+		'serial_key_example' => [
+			'description' => 'Drupal 7 table with a serial column beside a composite primary key.',
+			'fields' => [
+				'oid' => ['type' => 'serial', 'unsigned' => true, 'not null' => true],
+				'name' => ['type' => 'varchar', 'length' => 255, 'not null' => true],
+				'status' => ['type' => 'int', 'not null' => true, 'default' => 0],
+			],
+			'primary key' => ['oid', 'name'],
+		],
+	];
+}

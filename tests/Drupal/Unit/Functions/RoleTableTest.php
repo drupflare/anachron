@@ -328,6 +328,19 @@ final class RoleTableTest extends TestCase
 		self::assertSame(1, $found);
 	}
 
+	public function testRawSelectOrdersByATableAliasedColumn(): void
+	{
+		$this->givenRole('editor', 'Editor', 3, []);
+		$this->givenRole('administrator', 'Administrator', 0, [], true);
+
+		$names = array_column(
+			db_query('SELECT r.rid, r.name FROM {role} r ORDER BY r.name', [])->fetchAll(),
+			'name',
+		);
+
+		self::assertSame(['Administrator', 'Editor'], $names);
+	}
+
 	public function testRawSelectWithAnInListReadsTheUsersRoles(): void
 	{
 		$this->givenUser(7, ['editor', 'administrator']);

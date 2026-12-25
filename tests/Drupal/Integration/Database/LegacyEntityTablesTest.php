@@ -58,6 +58,22 @@ final class LegacyEntityTablesTest extends IntegrationTestCase
 		self::assertNotEmpty($row->vid);
 	}
 
+	public function testTheUuidColumnTheUuidModuleAddsIsServed(): void
+	{
+		$row = db_query(
+			'SELECT n.uuid, u.uuid AS user_uuid FROM {node} n INNER JOIN {users} u ON u.uid = n.uid ' .
+				'WHERE n.nid = :nid',
+			[':nid' => $this->nid],
+		)->fetchObject();
+
+		self::assertSame(Node::load($this->nid)->uuid(), $row->uuid);
+		self::assertSame(User::load($this->uid)->uuid(), $row->user_uuid);
+		$vuuid = db_query('SELECT vuuid FROM {node_revision} WHERE nid = :nid', [
+			':nid' => $this->nid,
+		]);
+		self::assertSame('', $vuuid->fetchField());
+	}
+
 	public function testARawJoinKeepsTheAliasesTheQueryGave(): void
 	{
 		$row = db_query(
@@ -68,6 +84,16 @@ final class LegacyEntityTablesTest extends IntegrationTestCase
 		self::assertSame('About us', $row->title);
 		self::assertSame('alice', $row->name);
 		self::assertSame('alice@example.com', $row->mail);
+	}
+
+	public function testASessionsJoinFindsNoOtherSessionBecauseDrupalElevenKeepsNoRows(): void
+	{
+		$rows = db_query(
+			'SELECT n.nid FROM {node} n INNER JOIN {sessions} s ON n.uid = s.uid WHERE s.sid <> :sid',
+			[':sid' => 'other'],
+		)->fetchAll();
+
+		self::assertSame([], $rows);
 	}
 
 	public function testABuilderReadsAndJoinsTheViews(): void

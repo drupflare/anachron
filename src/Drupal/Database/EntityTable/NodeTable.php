@@ -45,6 +45,9 @@ final class NodeTable implements EntityTableViewInterface
 		$select->addField('nfd', 'sticky');
 		$select->addExpression('0', 'tnid');
 		$select->addExpression('0', 'translate');
+		// the uuid module adds these columns to the Drupal 7 tables
+		$select->innerJoin('node', 'n', 'n.nid = nfd.nid');
+		$select->addField('n', 'uuid');
 		$select->where('nfd.default_langcode = 1');
 		return $select;
 	}

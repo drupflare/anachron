@@ -56,7 +56,7 @@ final class RoleTableSql
 		$select =
 			'/^\s*SELECT\s+(.+?)\s+FROM\s+\{(\w+)\}' .
 			'(?:\s+(?:AS\s+)?(?!WHERE\b|ORDER\b|LIMIT\b)(\w+))?' .
-			'(?:\s+WHERE\s+(.+?))?(?:\s+ORDER\s+BY\s+(\w+)(?:\s+(ASC|DESC))?)?' .
+			'(?:\s+WHERE\s+(.+?))?(?:\s+ORDER\s+BY\s+(?:\w+\.)?(\w+)(?:\s+(ASC|DESC))?)?' .
 			'(?:\s+LIMIT\s+(\d+))?\s*$/is';
 		if (preg_match($select, $query, $m) === 1) {
 			return self::select($query, $m, $args, $range);

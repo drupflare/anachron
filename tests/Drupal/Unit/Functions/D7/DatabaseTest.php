@@ -194,6 +194,25 @@ final class DatabaseTest extends TestCase
 		}
 	}
 
+	public function testDbGetUsesTheKeyOptionAndRemovesIt(): void
+	{
+		$info = new \ReflectionProperty(Database::class, 'databaseInfo');
+		$connections = new \ReflectionProperty(Database::class, 'connections');
+		$originalInfo = $info->getValue();
+		$originalConnections = $connections->getValue();
+		$other = $this->createMock(Connection::class);
+		$info->setValue(null, ['default' => ['default' => []], 'other' => ['default' => []]]);
+		$connections->setValue(null, ['other' => ['default' => $other]]);
+		try {
+			$options = ['key' => 'other', 'target' => 'default', 'fetch' => 1];
+			self::assertSame($other, DB::get($options));
+			self::assertSame(['fetch' => 1], $options);
+		} finally {
+			$info->setValue(null, $originalInfo);
+			$connections->setValue(null, $originalConnections);
+		}
+	}
+
 	public function testDbEscapeTableDelegatesToTheConnection(): void
 	{
 		$database = $this->createMock(Connection::class);

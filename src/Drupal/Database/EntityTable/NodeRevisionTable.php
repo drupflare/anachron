@@ -46,6 +46,7 @@ final class NodeRevisionTable implements EntityTableViewInterface
 		$select->addExpression('2', 'comment');
 		$select->addField('nfr', 'promote');
 		$select->addField('nfr', 'sticky');
+		$select->addExpression("''", 'vuuid');
 		return $select;
 	}
 }
