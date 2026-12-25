@@ -1,0 +1,16 @@
+<?php
+
+/**
+ * @file
+ * A Drupal 7 form builder and form_alter that use the form state as an array.
+ */
+
+function form_state_example_form($form, &$form_state)
+{
+	return ['#title' => 'Form state example'];
+}
+
+function form_state_example_form_alter(&$form, &$form_state, $form_id)
+{
+	$form_state['form_state_example'] = $form_id;
+}

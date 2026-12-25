@@ -6,6 +6,7 @@
 function anachron_views_like_theme() {
   return [
     'demo_view' => ['variables' => []],
+    'views_like_row' => ['variables' => []],
   ];
 }
 

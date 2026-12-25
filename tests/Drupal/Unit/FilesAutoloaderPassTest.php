@@ -85,4 +85,45 @@ final class FilesAutoloaderPassTest extends TestCase
 
 		self::assertSame(['Real'], array_keys($registry));
 	}
+
+	public function testAClassPluginFileIsRegisteredWhenTheInfoFileDoesNotListIt(): void
+	{
+		$root = sys_get_temp_dir() . '/anachron-plugin-' . bin2hex(random_bytes(4));
+		$module = "$root/modules/legacy_example";
+		mkdir("$module/plugins/export_ui", 0777, true);
+		file_put_contents(
+			"$module/legacy_example.info.yml",
+			"name: Legacy example\ntype: module\ncore_version_requirement: ^11\n",
+		);
+		file_put_contents(
+			"$module/plugins/export_ui/views_ui.class.php",
+			"<?php\nclass views_ui {}\n",
+		);
+		$container = new ContainerBuilder();
+		$container->setParameter('app.root', $root);
+		$container->setParameter('container.modules', [
+			'legacy_example' => [
+				'type' => 'module',
+				'pathname' => "$module/legacy_example.info.yml",
+				'filename' => 'legacy_example.module',
+			],
+		]);
+
+		try {
+			(new FilesAutoloaderPass())->process($container);
+
+			self::assertSame(
+				"$module/plugins/export_ui/views_ui.class.php",
+				$container->getParameter('files_autoload_registry')['views_ui'] ?? null,
+			);
+		} finally {
+			unlink("$module/plugins/export_ui/views_ui.class.php");
+			unlink("$module/legacy_example.info.yml");
+			rmdir("$module/plugins/export_ui");
+			rmdir("$module/plugins");
+			rmdir($module);
+			rmdir("$root/modules");
+			rmdir($root);
+		}
+	}
 }

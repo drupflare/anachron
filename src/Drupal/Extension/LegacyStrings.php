@@ -20,12 +20,16 @@ final class LegacyStrings
 	/**
 	 * Tells whether the data of a hook is read as plain strings.
 	 *
+	 * Views reads the titles in its data and plugin hooks as strings and translates them again.
+	 *
 	 * @param string $hook
 	 *   The hook name without the hook_ prefix, or the type of an alter.
 	 */
 	public static function applies(string $hook): bool
 	{
-		return str_ends_with($hook, '_info') || str_ends_with($hook, '_info_alter');
+		return str_ends_with($hook, '_info') ||
+			str_ends_with($hook, '_info_alter') ||
+			str_starts_with($hook, 'views_');
 	}
 
 	/**

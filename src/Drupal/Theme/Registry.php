@@ -7,6 +7,8 @@ namespace Drupflare\Anachron\Drupal\Theme;
 use Drupal\Core\Theme\ActiveTheme;
 use Drupal\Core\Theme\Registry as CoreRegistry;
 use Drupal\Core\Utility\ThemeRegistry;
+use Drupal\views\ViewExecutable;
+use Drupal\views_ui\Hook\ViewsUiThemeHooks;
 use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
 
 /**
@@ -41,6 +43,38 @@ final class Registry extends CoreRegistry
 	 */
 	protected function processExtension(array &$cache, $name, $type, $theme, $path): void
 	{
+		$legacy = self::aliasedName($name, $type);
+		if ($legacy === null) {
+			$this->processLegacyExtension($cache, $name, $type, $theme, $path);
+			return;
+		}
+		// built apart and renamed, so core's theme hooks of the same names stay core's
+		$own = [];
+		$this->processLegacyExtension($own, $name, $type, $theme, $path);
+		foreach ($own as $hook => $info) {
+			$clash = str_starts_with($hook, $legacy . '_') || $hook === $legacy;
+			$cache[$clash ? 'anachron_' . $hook : $hook] = $info;
+		}
+	}
+
+	private static function aliasedName(string $name, string $type): ?string
+	{
+		return $type === 'module' && ModuleAliases::enabled() && str_starts_with($name, 'anachron_')
+			? substr($name, strlen('anachron_'))
+			: null;
+	}
+
+	/**
+	 * @param RegistryData $cache
+	 * @param-out array $cache
+	 */
+	private function processLegacyExtension(
+		array &$cache,
+		string $name,
+		string $type,
+		string $theme,
+		string $path,
+	): void {
 		parent::processExtension($cache, $name, $type, $theme, $path);
 		$modulePath = $path;
 		$this->useRenamedTemplatePreprocess($cache, $name, $modulePath);
@@ -166,12 +200,49 @@ final class Registry extends CoreRegistry
 	}
 
 	/**
+	 * Core's preview section preprocess reads the view as a ViewExecutable, and ThemeManager calls it
+	 * before the module handler, so a Drupal 7 view needs the check here.
+	 *
+	 * @param RegistryData $cache
+	 * @param-out array $cache
+	 */
+	private function wrapCorePreviewSection(array &$cache): void
+	{
+		$core = ViewsUiThemeHooks::class . ':preprocessViewPreviewSection';
+		if (($cache['views_ui_view_preview_section']['initial preprocess'] ?? null) === $core) {
+			$cache['views_ui_view_preview_section']['initial preprocess'] =
+				self::class . '::preprocessViewPreviewSection';
+		}
+	}
+
+	/**
+	 * @param array<string, mixed> $variables
+	 * @param array<string, mixed> $info
+	 */
+	public static function preprocessViewPreviewSection(
+		array &$variables,
+		string $hook,
+		array $info,
+	): void {
+		if (!(($variables['view'] ?? null) instanceof ViewExecutable)) {
+			return;
+		}
+		$core = \Drupal::service('callable_resolver')->getCallableFromDefinition(
+			ViewsUiThemeHooks::class . ':preprocessViewPreviewSection',
+		);
+		$core($variables);
+	}
+
+	/**
 	 * @param array<string, array{'preprocess functions': callable[]}> $cache
 	 * @param-out array $cache
 	 */
 	protected function postProcessExtension(array &$cache, ActiveTheme $theme): void
 	{
 		parent::postProcessExtension($cache, $theme);
+		if (ModuleAliases::enabled()) {
+			$this->wrapCorePreviewSection($cache);
+		}
 		// Add all `hook_process_HOOK` as preprocess functions.
 		$prefixes = array_keys($this->moduleHandler->getModuleList());
 		foreach (array_reverse($theme->getBaseThemeExtensions()) as $base) {

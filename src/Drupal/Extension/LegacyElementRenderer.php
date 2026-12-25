@@ -86,7 +86,7 @@ final class LegacyElementRenderer implements TrustedCallbackInterface
 	}
 
 	/**
-	 * Sets `#children` from `#markup`, as Drupal 7's `drupal_pre_render_markup()` did.
+	 * Drops `#children`; core prepends `#markup` to it, so copying `#markup` here printed it twice.
 	 *
 	 * @param array<string, mixed> $element
 	 *
@@ -94,7 +94,7 @@ final class LegacyElementRenderer implements TrustedCallbackInterface
 	 */
 	public static function preRenderMarkup(array $element): array
 	{
-		$element['#children'] = $element['#markup'] ?? '';
+		unset($element['#children']);
 		return $element;
 	}
 

@@ -16,3 +16,7 @@ function legacy_strings_example_demo_info_alter(&$info) {
 function legacy_strings_example_demo_data() {
   return array('label' => t('Plain data'));
 }
+
+function legacy_strings_example_views_data() {
+  return array('label' => t('Plain views data'));
+}

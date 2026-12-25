@@ -30,7 +30,7 @@ final class LegacyPlaceholders
 	}
 
 	/**
-	 * Tells whether any argument key starts with `!`.
+	 * Tells whether any argument key starts with `!` or any value is null.
 	 *
 	 * @param array<array-key, mixed> $args
 	 *   The placeholder arguments.
@@ -38,7 +38,7 @@ final class LegacyPlaceholders
 	public static function has(array $args): bool
 	{
 		foreach ($args as $key => $value) {
-			if (is_string($key) && str_starts_with($key, '!')) {
+			if ($value === null || (is_string($key) && str_starts_with($key, '!'))) {
 				return true;
 			}
 		}
@@ -60,6 +60,10 @@ final class LegacyPlaceholders
 	{
 		$renames = [];
 		foreach ($args as $key => $value) {
+			// drupal 7 printed null as nothing; core 11 fails on it
+			if ($value === null) {
+				$args[$key] = $value = '';
+			}
 			if (!is_string($key) || !str_starts_with($key, '!')) {
 				continue;
 			}

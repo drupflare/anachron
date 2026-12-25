@@ -118,10 +118,10 @@ final class LegacyElementInfoTypesTest extends TestCase
 		);
 	}
 
-	public function testMarkupSetsChildrenFromMarkup(): void
+	public function testMarkupDoesNotCopyMarkupIntoChildren(): void
 	{
 		$out = LegacyElementRenderer::preRenderMarkup(['#markup' => '<b>hi</b>']);
 
-		self::assertSame('<b>hi</b>', $out['#children']);
+		self::assertArrayNotHasKey('#children', $out);
 	}
 }

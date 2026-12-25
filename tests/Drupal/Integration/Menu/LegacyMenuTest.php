@@ -59,6 +59,14 @@ final class LegacyMenuTest extends IntegrationTestCase
 		self::assertFalse(menu_get_item('system/other-page'));
 	}
 
+	public function testAPathWithNoAncestorInTheRouterGivesFalse(): void
+	{
+		$this->visit('system/anachron-page');
+		variable_set('menu_masks', [6]);
+
+		self::assertFalse(menu_get_item('system/other-page'));
+	}
+
 	public function testNoMatchedRouteGivesFalse(): void
 	{
 		$this->visit('system/anachron-page');

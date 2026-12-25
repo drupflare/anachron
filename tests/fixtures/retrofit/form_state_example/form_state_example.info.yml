@@ -1,0 +1,5 @@
+name: Form state example
+description: A Drupal 7 form and form_alter that read $form_state as an array.
+package: Example modules
+type: module
+core_version_requirement: ^10 || ^11 || ^12

@@ -5,7 +5,10 @@ declare(strict_types=1);
 use Drupal\Component\Render\MarkupInterface;
 use Drupal\Core\Extension\ThemeHandlerInterface;
 use Drupal\Core\Render\RendererInterface;
+use Drupal\Core\Session\UserSession;
+use Drupal\views\ViewExecutable;
 use Drupflare\Anachron\Drupal\Extension\ExtensionWrapper;
+use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
 use Drupflare\Anachron\Drupal\Theme\Registry;
 
 /**
@@ -22,17 +25,43 @@ function list_themes(bool $refresh = false): array
 }
 
 /**
+ * A Drupal 7 caller may pass several suggestions; the first one the registry has is used.
+ *
+ * @param string|string[] $hook
  * @param array<string, mixed> $variables
  */
-function theme(string $hook, array $variables = []): MarkupInterface|string
+function theme(string|array $hook, array $variables = []): string
 {
-	$build['#theme'] = $hook;
+	$registry = \Drupal::service('theme.registry')->getRuntime();
+	// a drupal 7 views call gets the legacy definition; a core view object gets core's
+	$legacyView =
+		ModuleAliases::enabled() && !(($variables['view'] ?? null) instanceof ViewExecutable);
+	$suggestions = (array) $hook;
+	$chosen = end($suggestions);
+	foreach ($suggestions as $suggestion) {
+		$legacy =
+			$legacyView &&
+			str_starts_with($suggestion, 'views_') &&
+			$registry->has('anachron_' . $suggestion);
+		if ($legacy || $registry->has($suggestion)) {
+			$chosen = $legacy ? 'anachron_' . $suggestion : $suggestion;
+			break;
+		}
+	}
+	// a drupal 7 caller passes a row object, which the username theme cannot read
+	if ($chosen === 'username' && ($variables['account'] ?? null) instanceof \stdClass) {
+		$variables['account'] = new UserSession([
+			'uid' => (int) $variables['account']->uid,
+			'name' => (string) ($variables['account']->name ?? ''),
+		]);
+	}
+	$build['#theme'] = $chosen;
 	foreach ($variables as $key => $variable) {
 		$build["#$key"] = $variable;
 	}
 	$renderer = \Drupal::service('renderer');
 	assert($renderer instanceof RendererInterface);
-	return $renderer->render($build);
+	return (string) $renderer->renderInIsolation($build);
 }
 
 /**

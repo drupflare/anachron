@@ -59,6 +59,46 @@ class HookMenuRoutesTest extends TestCase
 		self::assertEquals(['_access' => 'TRUE'], $route->getRequirements());
 	}
 
+	public function testAViewsUiWildcardItemAlsoRoutesTheSegmentsAfterIt(): void
+	{
+		require_once __DIR__ . '/fixtures/views_ui_wildcard_menu.php';
+		$moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+		$moduleHandler
+			->method('invokeAllWith')
+			->willReturnCallback(static function (string $hook, callable $callback): void {
+				if ($hook === 'menu') {
+					$callback('anachron_views_ui_menu', 'anachron_views_ui');
+				}
+			});
+		$sut = new HookMenuRoutes(
+			$moduleHandler,
+			new HookMenuRegistry($moduleHandler, new NullBackend('foo')),
+		);
+		$collection = new RouteCollection();
+		$sut->onAlterRoutes(new RouteBuildEvent($collection));
+
+		$name =
+			'anachron_views_ui.' .
+			substr(hash('sha256', 'admin/structure/views/nojs/%/%views_ui_cache'), 0, 25);
+		self::assertSame(
+			1,
+			preg_match(
+				$collection
+					->get("$name.trailing3")
+					->compile()
+					->getRegex(),
+				'/admin/structure/views/nojs/config-item/d7_page/page_1/field/title',
+			),
+		);
+		self::assertSame(
+			['{anachron_trailing1}', '{anachron_trailing2}', '{anachron_trailing3}'],
+			array_slice(
+				$collection->get("$name.trailing3")->getDefault('_custom_page_arguments'),
+				-3,
+			),
+		);
+	}
+
 	public function testADefaultLocalTaskIsServedWithItsParentsPage(): void
 	{
 		require_once __DIR__ . '/fixtures/default_task_menu.php';
@@ -128,5 +168,39 @@ class HookMenuRoutesTest extends TestCase
 
 		$route = array_values($collection->all())[0];
 		self::assertSame('/optional/switch/{arg2}', $route->getPath());
+	}
+
+	public function testAMenuAlterAddsAnItemToItsModuleAndKeepsTheOwnerOfAChangedItem(): void
+	{
+		require_once __DIR__ . '/fixtures/menu_alter_menu.php';
+		$moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+		$moduleHandler
+			->method('invokeAllWith')
+			->willReturnCallback(static function (string $hook, callable $callback): void {
+				if ($hook === 'menu') {
+					$callback('menu_alter_base_menu', 'menu_alter_base');
+				} elseif ($hook === 'menu_alter') {
+					$callback('menu_alter_added_menu_alter', 'menu_alter_added');
+				}
+			});
+		$sut = new HookMenuRoutes(
+			$moduleHandler,
+			new HookMenuRegistry($moduleHandler, new NullBackend('foo')),
+		);
+		$collection = new RouteCollection();
+
+		$sut->onAlterRoutes(new RouteBuildEvent($collection));
+
+		$byPath = [];
+		foreach ($collection->all() as $route) {
+			$byPath[$route->getPath()] = $route;
+		}
+		self::assertArrayHasKey('/alter/added', $byPath);
+		self::assertSame('menu_alter_added', $byPath['/alter/added']->getOption('module'));
+		self::assertSame(
+			'menu_alter_altered_page',
+			$byPath['/alter/base']->getDefault('_menu_callback'),
+		);
+		self::assertSame('menu_alter_base', $byPath['/alter/base']->getOption('module'));
 	}
 }

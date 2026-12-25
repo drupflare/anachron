@@ -21,3 +21,13 @@ function anachron_state_test_reader(&$form, &$form_state)
 {
 	$form_state->setValue('seen_by_second', $form_state->getValue('status'));
 }
+
+function anachron_state_test_form_error(&$form, &$form_state)
+{
+	form_set_error('status', 'Invalid date format.');
+}
+
+function anachron_state_test_element_error(&$element, &$form_state)
+{
+	form_error($element, 'Lifespan must be a positive integer.');
+}

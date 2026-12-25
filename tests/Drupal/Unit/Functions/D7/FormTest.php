@@ -14,6 +14,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\StringTranslation\TranslationInterface;
 
 final class FormTest extends TestCase
@@ -291,6 +292,14 @@ final class FormTest extends TestCase
 		self::assertSame(
 			['a' => 1, 'b' => 1, 'x' => 1],
 			form_options_flatten(['a' => 'A', 'g' => ['b' => 'B'], 'o' => $option]),
+		);
+	}
+
+	public function testFormOptionsFlattenKeepsAKeyWhoseLabelIsAMarkupObject(): void
+	{
+		self::assertSame(
+			['page' => 1],
+			form_options_flatten(['page' => new TranslatableMarkup('Basic page')]),
 		);
 	}
 

@@ -112,9 +112,18 @@ final class LegacyPlaceholdersTest extends TestCase
 		self::assertSame(['@type' => 't', 'link' => ''], $logged[1]);
 	}
 
-	public function testHasLooksAtKeysOnly(): void
+	public function testANullValuePrintsAsNothing(): void
+	{
+		$markup = $this->translate('a@x b%y c!z', ['@x' => null, '%y' => null, '!z' => null]);
+
+		self::assertSame('a b<em class="placeholder"></em> c', (string) $markup);
+		self::assertSame('d ', (string) format_string('d @x', ['@x' => null]));
+	}
+
+	public function testHasLooksForBangKeysAndNullValues(): void
 	{
 		self::assertTrue(LegacyPlaceholders::has(['!a' => 1]));
+		self::assertTrue(LegacyPlaceholders::has(['@a' => null]));
 		self::assertFalse(LegacyPlaceholders::has(['@a' => '!x', 0 => '!y']));
 	}
 

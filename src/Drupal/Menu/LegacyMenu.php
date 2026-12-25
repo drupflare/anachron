@@ -564,6 +564,10 @@ final class LegacyMenu
 
 	private static function routerRowFor(array $ancestors): ?array
 	{
+		// no mask fits this path, and an empty IN () is a query error
+		if ($ancestors === []) {
+			return null;
+		}
 		$rows = self::fetch(
 			db_select('menu_router')
 				->fields('menu_router')

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Drupal\ParamConverter;
 
 use Drupal\Core\ParamConverter\ParamConverterInterface;
+use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\Routing\Route;
 
@@ -21,7 +22,11 @@ final class PageArgumentsConverter implements ParamConverterInterface
 		if (str_starts_with($name, 'arg')) {
 			return $value;
 		}
-		if (function_exists($name . '_load') && is_callable($name . '_load')) {
+		$loader = $name . '_load';
+		if (!function_exists($loader)) {
+			$loader = ModuleAliases::renamedFunction($loader);
+		}
+		if ($loader !== null) {
 			foreach ((array) $definition['load arguments'] as &$argument) {
 				if (is_array($argument)) {
 					foreach ($argument as &$arg) {
@@ -41,7 +46,11 @@ final class PageArgumentsConverter implements ParamConverterInterface
 					$argument = $defaults['_raw_variables']->get($placeholder);
 				}
 			}
-			$value = ($name . '_load')($value, ...$definition['load arguments']);
+			$value = $loader($value, ...$definition['load arguments']);
+			// a load function that finds nothing returns false; null makes core answer not found
+			if ($value === false) {
+				return null;
+			}
 		}
 		return $value;
 	}

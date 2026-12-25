@@ -26,6 +26,8 @@ final class FilesAutoloaderPass implements CompilerPassInterface
 				static fn(string $file) => "$modulePath/$file",
 				$info['files'] ?? [],
 			);
+			// class-based ctools plugins are registered by a registry alter Drupal 11 never runs.
+			$files[] = glob("$modulePath/plugins/*/*.class.php") ?: [];
 
 			$legacyInfoFilePath = "$modulePath/$name.info";
 			if (file_exists($legacyInfoFilePath)) {

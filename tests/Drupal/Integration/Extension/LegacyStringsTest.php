@@ -38,6 +38,13 @@ final class LegacyStringsTest extends IntegrationTestCase
 		self::assertSame('Altered label', $info['user']['altered']);
 	}
 
+	public function testAViewsDataHookResultHoldsStringsNotMarkupObjects(): void
+	{
+		$data = module_invoke_all('views_data');
+
+		self::assertSame('Plain views data', $data['label']);
+	}
+
 	public function testAHookOutsideTheInfoFamilyKeepsItsMarkup(): void
 	{
 		$data = module_invoke_all('demo_data');

@@ -16,6 +16,9 @@ use Symfony\Component\Routing\RouteCollection;
 
 final class HookMenuRoutes extends RouteSubscriberBase
 {
+	// the walk's deepest views UI dialog is nojs/config-item/{view}/{display}/{type}/{id}
+	private const TRAILING_SEGMENTS = 3;
+
 	public function __construct(
 		private readonly ModuleHandlerInterface $moduleHandler,
 		private readonly HookMenuRegistry $hookMenuRegistry,
@@ -26,7 +29,6 @@ final class HookMenuRoutes extends RouteSubscriberBase
 		PhaseTrace::around(
 			'hook_menu routes',
 			function () use ($collection): void {
-				// @todo needs to process menu_alter
 				$registry = $this->hookMenuRegistry->get();
 				foreach ($registry as $module => $routes) {
 					foreach ($routes as $path => $definition) {
@@ -43,15 +45,40 @@ final class HookMenuRoutes extends RouteSubscriberBase
 							}
 							continue;
 						}
-						$collection->add(
-							$definition['route_name'],
-							$this->convertToRoute($module, $path, $definition),
-						);
+						$route = $this->convertToRoute($module, $path, $definition);
+						$collection->add($definition['route_name'], $route);
+						if ($module === 'anachron_views_ui' && str_contains($path, '%')) {
+							foreach (range(1, self::TRAILING_SEGMENTS) as $count) {
+								$collection->add(
+									$definition['route_name'] . ".trailing$count",
+									self::withTrailingArguments($route, $count),
+								);
+							}
+						}
 					}
 				}
 			},
 			true,
 		);
+	}
+
+	/**
+	 * Drupal 7 matched a wildcard item by its leading segments and read the rest with arg(). A Drupal
+	 * 11 route matches one segment count only, so each count gets its own copy of the route.
+	 */
+	private static function withTrailingArguments(Route $route, int $count): Route
+	{
+		$placeholders = array_map(
+			static fn(int $index): string => '{anachron_trailing' . $index . '}',
+			range(1, $count),
+		);
+		$trailing = clone $route;
+		$trailing->setPath($route->getPath() . '/' . implode('/', $placeholders));
+		$trailing->setDefault('_custom_page_arguments', [
+			...$route->getDefault('_custom_page_arguments'),
+			...$placeholders,
+		]);
+		return $trailing;
 	}
 
 	/**
