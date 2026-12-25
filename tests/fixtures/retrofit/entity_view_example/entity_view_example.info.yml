@@ -1,0 +1,5 @@
+name: Entity view example
+description: Drupal 7 view and view_alter hooks that add to $entity->content.
+package: Example modules
+type: module
+core_version_requirement: ^10 || ^11 || ^12

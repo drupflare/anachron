@@ -9,13 +9,17 @@ use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Block\BlockPluginInterface;
 use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Database\Query\SelectExtender;
+use Drupal\Core\Database\Query\SelectInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ModuleHandler;
 use Drupal\Core\Hook\ImplementationList;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheSchema;
+use Drupflare\Anachron\Drupal\Database\LegacyPrimaryKey;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Asset\LegacyLibraryAlter;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldTypes;
@@ -69,6 +73,8 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		'views_post_execute',
 		'views_pre_render',
 		'views_post_render',
+		'views_query_substitutions',
+		'views_analyze',
 	];
 
 	/**
@@ -97,6 +103,21 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	];
 
 	/**
+	 * The entity view hooks Drupal 7 called as `hook_node_view($node, $view_mode, $langcode)`.
+	 */
+	private const ENTITY_VIEW_HOOKS = [
+		'node_view',
+		'user_view',
+		'comment_view',
+		'taxonomy_term_view',
+	];
+
+	/**
+	 * The Drupal 7 user save hooks, which take `&$edit, $account, $category` where Drupal 11 passes the entity.
+	 */
+	private const USER_SAVE_HOOKS = ['user_presave', 'user_insert', 'user_update'];
+
+	/**
 	 * The Drupal 11 events that also run a Drupal 7 hook, by event.
 	 *
 	 * Drupal 11 uninstalls a module where Drupal 7 disabled it, so `modules_disabled` runs on
@@ -106,6 +127,17 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		'modules_uninstalled' => 'modules_disabled',
 		'themes_installed' => 'themes_enabled',
 		'themes_uninstalled' => 'themes_disabled',
+	];
+
+	/**
+	 * The bins drupal_flush_all_caches() cleared in Drupal 7, besides those flush_caches() named.
+	 */
+	private const DRUPAL_SEVEN_BINS = [
+		'cache',
+		'cache_path',
+		'cache_filter',
+		'cache_bootstrap',
+		'cache_page',
 	];
 
 	/**
@@ -133,7 +165,6 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	 * @var string[]|null
 	 */
 	private ?array $implementsAlters = null;
-
 	/**
 	 * Sets the hooks found in the include files of the enabled modules.
 	 *
@@ -146,17 +177,41 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	}
 
 	/**
-	 * Adds the Drupal 11 cache columns to a Drupal 7 cache table in `hook_schema()`.
+	 * Adds the Drupal 11 cache columns to a Drupal 7 cache table in `hook_schema()`, and settles a
+	 * hook that both core and a Drupal 7 file implement for one module.
 	 *
 	 * drupal_get_schema() and drupal_get_module_schema() both read the schema through here.
 	 */
 	public function invoke($module, $hook, array $args = [])
 	{
+		$listeners = $this->getHookImplementationList($hook)->getForModule($module);
+		// views ships hooks on behalf of core modules; drupal 11 passes them objects, drupal 7 arrays
+		if (count($listeners) === 2 && count(array_filter($listeners, is_string(...))) === 1) {
+			$wantsCore = array_filter($args, is_object(...)) !== [];
+			$chosen = array_filter($listeners, static fn($l) => is_string($l) !== $wantsCore);
+			return reset($chosen)(...$args);
+		}
+		$view =
+			$hook === 'preprocess_views_view' && is_array($args[0] ?? null)
+				? $args[0]['view'] ?? null
+				: null;
+		if (
+			is_object($view) &&
+			!($view instanceof ViewExecutable) &&
+			!$this->isDrupalSevenModule($module)
+		) {
+			CompatibilityRecord::note(
+				'views hook',
+				CompatibilityRecord::REFUSED,
+				"$module preprocess_views_view skipped for a Drupal 7 view: core calls getTitle() on it",
+			);
+			return null;
+		}
 		$result = parent::invoke($module, $hook, $args);
 		if ($hook !== 'schema' || !is_array($result)) {
 			return $result;
 		}
-		return LegacyCacheSchema::withBackendColumns($result);
+		return LegacyCacheSchema::withBackendColumns(LegacyPrimaryKey::forSqlite($result));
 	}
 
 	/**
@@ -177,7 +232,9 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			if (!isset($order[$module])) {
 				continue;
 			}
-			include_once $this->root . '/' . $found['file'];
+			$path = $this->root . '/' . $found['file'];
+			$this->dropCoreIncludesDeclaring($hook, $function, $path);
+			include_once $path;
 			if (!function_exists($function) || isset($this->hookLists[$hook][$function])) {
 				continue;
 			}
@@ -194,6 +251,39 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				array_slice($list, 0, $position, true) + [$function => $module] +
 				array_slice($list, $position, null, true);
 		}
+	}
+
+	/**
+	 * Stops core from including another file of this hook that declares the function kept here.
+	 *
+	 * Core keeps one include file per function, so a root `MODULE.views.inc` and a
+	 * `views/MODULE.views.inc` that both declare a function would both load: this scan includes
+	 * the one it indexed and core includes the one it found.
+	 *
+	 * @param string $hook
+	 *   The hook name.
+	 * @param string $function
+	 *   The function kept.
+	 * @param string $keep
+	 *   The file that declares it.
+	 */
+	private function dropCoreIncludesDeclaring(string $hook, string $function, string $keep): void
+	{
+		if (!isset($this->hookIncludes[$hook])) {
+			return;
+		}
+		$keep = realpath($keep);
+		$this->hookIncludes[$hook] = array_values(
+			array_filter(
+				$this->hookIncludes[$hook],
+				static fn(string $include): bool => realpath($include) === $keep ||
+					!in_array(
+						$function,
+						IncludeHooks::functions((string) file_get_contents($include)),
+						true,
+					),
+			),
+		);
 	}
 
 	/**
@@ -337,9 +427,6 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			$this->includeModuleFiles();
 			$this->prepareHookList($hook);
 		}
-		if (!ModuleAliases::enabled()) {
-			return parent::getHookImplementationList($hook);
-		}
 		if (isset($this->aliasLists[$hook])) {
 			return $this->aliasLists[$hook];
 		}
@@ -350,8 +437,9 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			if (!$this->moduleExists($module) || in_array($module, $modules, true)) {
 				continue;
 			}
-			$function = ModuleAliases::keptImplementation(
+			$function = ModuleAliases::aliasedImplementation(
 				$legacy,
+				$module,
 				$hook,
 				$this->root . '/' . $this->getModule($module)->getPath(),
 			);
@@ -430,6 +518,19 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}
 			return;
 		}
+		if ($type === 'field_info' && is_array($data)) {
+			$stubbed = self::stubFieldSettings($data);
+			try {
+				parent::alter($type, $data, $context1, $context2);
+			} finally {
+				foreach ($stubbed as $id => $keys) {
+					foreach ($keys as $key) {
+						unset($data[$id][$key]);
+					}
+				}
+			}
+			return;
+		}
 		if (is_array($type) && in_array('form_system_modules', $type, true) && is_array($data)) {
 			self::defaultModuleLinks($data);
 		}
@@ -503,6 +604,19 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	protected function getCombinedListeners(array $hooks): array
 	{
 		$listeners = parent::getCombinedListeners($hooks);
+		if (in_array('entity_view_alter', $hooks, true)) {
+			$entityListeners = $this->getHookImplementationList('entity_view_alter')->listeners;
+			$listeners = array_map(
+				static fn(callable $listener): callable => in_array(
+					$listener,
+					$entityListeners,
+					true,
+				)
+					? self::withEntityTypeName($listener)
+					: $listener,
+				$listeners,
+			);
+		}
 		if (!str_starts_with($hooks[0] ?? '', 'block_view')) {
 			return $listeners;
 		}
@@ -569,6 +683,37 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	}
 
 	/**
+	 * Gives each field type the `settings` and `instance_settings` arrays that a Drupal 7
+	 * field_info alter adds to.
+	 *
+	 * Drupal 7 declared them in hook_field_info(); core's definitions do not, so `+=` on the
+	 * missing key is a TypeError. The stubs are dropped after the alter, so additions do not
+	 * reach the field types.
+	 *
+	 * @param array<string, mixed> $definitions
+	 *   The field type definitions, keyed by plugin ID.
+	 * @return array<string, string[]>
+	 *   The keys that were given to each ID.
+	 */
+	private static function stubFieldSettings(array &$definitions): array
+	{
+		$stubbed = [];
+		foreach ($definitions as $id => &$definition) {
+			if (!is_array($definition)) {
+				continue;
+			}
+			foreach (['settings', 'instance_settings'] as $key) {
+				if (!array_key_exists($key, $definition)) {
+					$definition[$key] = [];
+					$stubbed[$id][] = $key;
+				}
+			}
+		}
+		unset($definition);
+		return $stubbed;
+	}
+
+	/**
 	 * Invokes a hook, skipping procedural functions that only share its name.
 	 *
 	 * Drupal 11 calls `MODULE_TYPE_load($entities)` for every entity type, config ones included.
@@ -585,12 +730,25 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	public function invokeAllWith(string $hook, callable $callback): void
 	{
 		HookDepthGuard::mark('theme-init-and-user-load');
+		$callback = $this->guardDrupalSeven($hook, $callback);
 		if (str_ends_with($hook, '_access')) {
 			foreach (
 				$this->getHookImplementationList($hook)->iterateByModule()
 				as $module => $listener
 			) {
 				$callback($this->guardAccessListener($hook, $listener), $module);
+			}
+			return;
+		}
+		if ($hook === 'entity_view' || in_array($hook, self::ENTITY_VIEW_HOOKS, true)) {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(
+					self::withEntityViewArguments($listener, $hook === 'entity_view'),
+					$module,
+				);
 			}
 			return;
 		}
@@ -644,6 +802,27 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				as $module => $listener
 			) {
 				$callback(self::withLoginArguments($listener), $module);
+			}
+			return;
+		}
+		if (in_array($hook, self::USER_SAVE_HOOKS, true)) {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(
+					self::withUserSaveArguments($listener, $hook === 'user_presave'),
+					$module,
+				);
+			}
+			return;
+		}
+		if ($hook === 'node_load') {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(self::withNodeLoadArguments($listener), $module);
 			}
 			return;
 		}
@@ -701,6 +880,9 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		if (isset(self::LEGACY_EVENTS[$hook])) {
 			$this->invokeAll(self::LEGACY_EVENTS[$hook], [$args[0] ?? []]);
 		}
+		if ($hook === 'cache_flush') {
+			$this->clearDrupalSevenBins();
+		}
 		if (!str_ends_with($hook, '_access')) {
 			return $results;
 		}
@@ -714,6 +896,19 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				default => $this->noOpinion($hook, $result),
 			};
 		}, $results);
+	}
+
+	/**
+	 * Clears the bins Drupal 7's drupal_flush_all_caches() cleared, and those each flush_caches() named.
+	 *
+	 * Drupal 11 clears only the bins that have a service, so a Drupal 7 table would keep its items.
+	 */
+	private function clearDrupalSevenBins(): void
+	{
+		$bins = array_merge(module_invoke_all('flush_caches'), self::DRUPAL_SEVEN_BINS);
+		foreach (array_unique(array_map('strval', $bins)) as $bin) {
+			cache_clear_all('*', $bin, true);
+		}
 	}
 
 	/**
@@ -811,15 +1006,186 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	}
 
 	/**
+	 * Gives a procedural Drupal 7 `hook_user_presave()`, `_insert()` or `_update()` its arguments.
+	 *
+	 * Drupal 11 passes the entity alone. The edit array starts empty, since Drupal 11 keeps no
+	 * submitted form values. On presave, a key the hook set becomes a field of the entity when the
+	 * entity has that field. The account is a Drupal 7 view of the entity, and the category is the
+	 * one `user_save()` defaults to.
+	 */
+	private static function withUserSaveArguments(callable $listener, bool $presave): callable
+	{
+		return static function (mixed ...$args) use ($listener, $presave) {
+			if (!self::takesDrupalSevenArguments($listener, 2)) {
+				return $listener(...$args);
+			}
+			$entity = $args[0];
+			$account =
+				$entity instanceof ContentEntityInterface ? new LegacyEntity($entity) : $entity;
+			$edit = [];
+			$listener($edit, $account, 'account');
+			if ($account instanceof LegacyEntity) {
+				$account->commit();
+			}
+			if ($presave && $entity instanceof FieldableEntityInterface) {
+				self::setFields($entity, $edit);
+			}
+			return null;
+		};
+	}
+
+	/**
+	 * Sets each key of a Drupal 7 edit array that names a field of the entity.
+	 *
+	 * @param array<string, mixed> $edit
+	 */
+	private static function setFields(FieldableEntityInterface $entity, array $edit): void
+	{
+		foreach ($edit as $field => $value) {
+			if ($entity->hasField($field)) {
+				$entity->set($field, $value);
+			}
+		}
+	}
+
+	/**
+	 * Gives a procedural Drupal 7 entity view hook the entity and view mode it was called with.
+	 *
+	 * Drupal 11 passes the render array, the entity, the display and the view mode. Drupal 7 passed
+	 * the entity as a Drupal 7 view, then the view mode and the language, and the hook added to
+	 * `$entity->content`. The content is copied back into the render array after the call.
+	 */
+	private static function withEntityViewArguments(callable $listener, bool $generic): callable
+	{
+		return static function (mixed &...$args) use ($listener, $generic) {
+			if (!self::takesDrupalSevenViewArguments($listener, $args)) {
+				return $listener(...$args);
+			}
+			$entity = $args[1];
+			$view = new LegacyEntity($entity);
+			$view->content = $args[0];
+			$langcode = $entity->language()->getId();
+			$call = $generic
+				? [$view, $entity->getEntityTypeId(), $args[3], $langcode]
+				: [$view, $args[3], $langcode];
+			try {
+				$listener(...$call);
+			} finally {
+				$view->commit();
+			}
+			$args[0] = $view->content;
+			return null;
+		};
+	}
+
+	/**
+	 * Tells whether a procedural entity view hook is a Drupal 7 implementation.
+	 *
+	 * Drupal 7 takes the build by value, and a Drupal 11 implementation takes it by reference.
+	 *
+	 * @param array<int, mixed> $args
+	 */
+	private static function takesDrupalSevenViewArguments(mixed $listener, array $args): bool
+	{
+		if (!is_string($listener) || !(($args[1] ?? null) instanceof ContentEntityInterface)) {
+			return false;
+		}
+		$first = (new \ReflectionFunction($listener))->getParameters()[0] ?? null;
+		return $first !== null && $first->getType() === null && !$first->isPassedByReference();
+	}
+
+	/**
+	 * Gives a Drupal 7 `hook_entity_view_alter(&$build, $type)` the entity type name Drupal 7 passed.
+	 *
+	 * Drupal 11 passes the entity in that place, so an untyped second parameter gets its entity type.
+	 */
+	private static function withEntityTypeName(callable $listener): callable
+	{
+		if (!is_string($listener)) {
+			return $listener;
+		}
+		$second = (new \ReflectionFunction($listener))->getParameters()[1] ?? null;
+		if ($second === null || $second->getType() !== null) {
+			return $listener;
+		}
+		return static function (&$data, $context1 = null, $context2 = null) use ($listener) {
+			return $listener(
+				$data,
+				$context1 instanceof EntityInterface ? $context1->getEntityTypeId() : $context1,
+				$context2,
+			);
+		};
+	}
+
+	/**
+	 * Gives a procedural Drupal 7 `hook_node_load($nodes, $types)` the node types Drupal 7 listed.
+	 *
+	 * Drupal 11 passes the nodes alone. The types are the distinct bundles, in load order, as Drupal 7's
+	 * node controller passed them.
+	 */
+	private static function withNodeLoadArguments(callable $listener): callable
+	{
+		return static function (mixed ...$args) use ($listener) {
+			if (!self::takesDrupalSevenArguments($listener, 2)) {
+				return $listener(...$args);
+			}
+			$types = array_values(
+				array_unique(
+					array_map(
+						static fn(EntityInterface $node): string => $node->bundle(),
+						$args[0],
+					),
+				),
+			);
+			return $listener($args[0], $types);
+		};
+	}
+
+	/**
+	 * Tells whether a procedural listener is a Drupal 7 implementation with this many required
+	 * arguments.
+	 *
+	 * A Drupal 11 implementation types its first parameter, so an untyped first parameter marks the
+	 * Drupal 7 form.
+	 */
+	private static function takesDrupalSevenArguments(mixed $listener, int $required): bool
+	{
+		if (!is_string($listener)) {
+			return false;
+		}
+		$function = new \ReflectionFunction($listener);
+		return $function->getNumberOfRequiredParameters() >= $required &&
+			$function->getParameters()[0]->getType() === null;
+	}
+
+	/**
 	 * Hands a procedural Drupal 7 views hook the view as Drupal 7 shaped it.
 	 *
 	 * Only a function with no type on its first parameter gets the object, so an implementation
-	 * written for Drupal 11 keeps the executable. The other arguments stay references to the
-	 * caller's variables, so `&$args` and `&$output` still write through.
+	 * written for Drupal 11 keeps the executable. A Drupal 11 implementation typed for an executable
+	 * is skipped and recorded when the caller passes a Drupal 7 view object. The other arguments
+	 * stay references to the caller's variables, so `&$args` and `&$output` still write through.
 	 */
 	private static function withViewObject(callable $listener): callable
 	{
 		return static function (mixed &...$args) use ($listener) {
+			$function = new \ReflectionFunction(\Closure::fromCallable($listener));
+			$type = ($function->getParameters()[0] ?? null)?->getType();
+			if (
+				is_object($args[0] ?? null) &&
+				$type instanceof \ReflectionNamedType &&
+				!$type->isBuiltin() &&
+				!is_a($args[0], $type->getName())
+			) {
+				CompatibilityRecord::note(
+					'views hook',
+					CompatibilityRecord::REFUSED,
+					$function->getName() .
+						' skipped: it takes a Drupal 11 view and got ' .
+						get_debug_type($args[0]),
+				);
+				return null;
+			}
 			if (
 				!is_string($listener) ||
 				!(($args[0] ?? null) instanceof ViewExecutable) ||
@@ -879,15 +1245,162 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	 */
 	private function isDrupalSevenModule(string $module): bool
 	{
-		$path = $this->root . '/' . $this->getModule($module)->getPath();
-		if (is_file("$path/$module.info")) {
+		$extension = $this->getModule($module);
+		if (is_file($this->root . '/' . $extension->getPath() . "/$module.info")) {
 			return true;
 		}
-		if (!Drupal::hasContainer()) {
+		if (!Drupal::hasContainer() || !Drupal::hasService('info_parser')) {
 			return false;
 		}
-		$info = Drupal::service('extension.list.module')->getAllAvailableInfo()[$module] ?? [];
+		// this one file only: building the extension list runs hooks, which ask this again
+		$info = Drupal::service('info_parser')->parse(
+			$this->root . '/' . $extension->getPathname(),
+		);
 		return ($info['anachron_core_requirement'] ?? null) === '(none)' && !isset($info['core']);
+	}
+
+	/**
+	 * Wraps each Drupal 7 implementation so a throw is recorded and the hook goes on.
+	 *
+	 * An access hook denies on a throw, never allows. Drupal 8 and later implementations pass
+	 * through unwrapped, so their errors still reach the caller.
+	 */
+	private function guardDrupalSeven(string $hook, callable $callback): callable
+	{
+		return function (callable $listener, string $module) use ($hook, $callback): void {
+			// a wrapper hides the signature, which callers read to pick the argument of a later core
+			if (!isset($this->moduleList[$module]) || !$this->isDrupalSevenModule($module)) {
+				$callback($listener, $module);
+				return;
+			}
+			$run = fn(array $args): mixed => $this->runGuarded($hook, $module, $listener, $args);
+			// by-reference parameters default to null so a caller may pass fewer arguments; the
+			// slice keeps only the ones the caller passed
+			$callback(
+				match (self::leadingReferences($listener)) {
+					0 => function (mixed ...$args) use ($run): mixed {
+						return $run($args);
+					},
+					1 => function (mixed &$a = null, mixed ...$rest) use ($run): mixed {
+						return $run(array_slice([&$a, ...$rest], 0, func_num_args()));
+					},
+					2 => function (mixed &$a = null, mixed &$b = null, mixed ...$rest) use (
+						$run,
+					): mixed {
+						return $run(array_slice([&$a, &$b, ...$rest], 0, func_num_args()));
+					},
+					default => function (
+						mixed &$a = null,
+						mixed &$b = null,
+						mixed &$c = null,
+						mixed ...$rest,
+					) use ($run): mixed {
+						return $run(array_slice([&$a, &$b, &$c, ...$rest], 0, func_num_args()));
+					},
+				},
+				$module,
+			);
+		};
+	}
+
+	/**
+	 * Calls a Drupal 7 listener; a throw is recorded and gives the fallback.
+	 *
+	 * @param array<int, mixed> $args
+	 *   The arguments; references stay references.
+	 */
+	private function runGuarded(
+		string $hook,
+		string $module,
+		callable $listener,
+		array $args,
+	): mixed {
+		try {
+			return $listener(...$args);
+		} catch (\Throwable $error) {
+			DrupalSevenFailure::record("$module $hook", $error);
+			return self::failClosed($hook, $args);
+		}
+	}
+
+	/**
+	 * The value a throwing Drupal 7 implementation leaves behind, chosen so that a failure denies.
+	 *
+	 * An access hook answers forbidden. node_access_records answers one deny record, because an
+	 * empty list makes core publish the node. file_download answers -1 (denied). A query alter on
+	 * an access-tagged query adds a condition that matches nothing. Other hooks keep what they had.
+	 *
+	 * @param array<int, mixed> $args
+	 *   The arguments the implementation was called with.
+	 */
+	private static function failClosed(string $hook, array $args): mixed
+	{
+		if (str_ends_with($hook, '_access')) {
+			return AccessResult::forbidden();
+		}
+		if ($hook === 'node_access_records') {
+			return [
+				[
+					'realm' => 'anachron_failed',
+					'gid' => 0,
+					'grant_view' => 0,
+					'grant_update' => 0,
+					'grant_delete' => 0,
+				],
+			];
+		}
+		if ($hook === 'file_download') {
+			return -1;
+		}
+		$query = $args[0] ?? null;
+		if (!($query instanceof SelectInterface)) {
+			return null;
+		}
+		// an extender keeps its tags on the select it wraps, and tag names are the array keys
+		$inner = $query;
+		while ($inner instanceof SelectExtender) {
+			$inner = (fn(): SelectInterface => $this->query)->call($inner);
+		}
+		$tags =
+			$hook === 'query_alter'
+				? array_map(
+					'strval',
+					array_keys((fn(): array => $this->alterTags ?? [])->call($inner)),
+				)
+				: (str_starts_with($hook, 'query_') && str_ends_with($hook, '_alter')
+					? [substr($hook, 6, -6)]
+					: []);
+		if (
+			array_filter($tags, static fn(string $tag): bool => str_ends_with($tag, '_access')) !==
+			[]
+		) {
+			$query->where('1 = 0');
+		}
+		return null;
+	}
+
+	/**
+	 * Counts the leading parameters a listener takes by reference, which a wrapper must take the same way.
+	 *
+	 * A by-reference variadic counts as three, the most a wrapper declares. A caller that passes a
+	 * temporary to a by-reference parameter fails at the call, so the wrapper cannot take more.
+	 */
+	private static function leadingReferences(callable $listener): int
+	{
+		$count = 0;
+		foreach (
+			(new \ReflectionFunction(\Closure::fromCallable($listener)))->getParameters()
+			as $parameter
+		) {
+			if (!$parameter->isPassedByReference()) {
+				break;
+			}
+			if ($parameter->isVariadic()) {
+				return 3;
+			}
+			$count++;
+		}
+		return min($count, 3);
 	}
 
 	/**

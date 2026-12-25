@@ -1,0 +1,5 @@
+name: Failing hook example
+description: Drupal 7 view and access hooks that throw.
+package: Example modules
+type: module
+core_version_requirement: ^10 || ^11 || ^12

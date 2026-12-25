@@ -1,0 +1,5 @@
+name: Entity view typed example
+description: A Drupal 11 style user view implementation, called unchanged.
+package: Example modules
+type: module
+core_version_requirement: ^10 || ^11 || ^12

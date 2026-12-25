@@ -1,0 +1,16 @@
+<?php
+
+/**
+ * @file
+ * Drupal 7 hook implementations that throw, to check that anachron records the throw and goes on.
+ */
+
+function failing_hook_example_node_view($node, $view_mode, $langcode)
+{
+	throw new RuntimeException('node view broke');
+}
+
+function failing_hook_example_node_access($node, $op, $account)
+{
+	throw new RuntimeException('access broke');
+}

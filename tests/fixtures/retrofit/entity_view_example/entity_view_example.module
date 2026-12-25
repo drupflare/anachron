@@ -1,0 +1,31 @@
+<?php
+
+/**
+ * @file
+ * Drupal 7 entity view hooks that add to $entity->content, and their view_alter hooks.
+ */
+
+function entity_view_example_user_view($account, $view_mode, $langcode)
+{
+	$account->content['view_example'] = ['#markup' => 'user view ' . $view_mode . ' ' . $langcode];
+}
+
+function entity_view_example_entity_view($entity, $type, $view_mode, $langcode)
+{
+	$entity->content['entity_example'] = ['#markup' => 'entity view ' . $type];
+}
+
+function entity_view_example_node_view($node, $view_mode, $langcode)
+{
+	$node->content['node_view_example'] = ['#markup' => 'node view ' . $view_mode . ' ' . $node->title];
+}
+
+function entity_view_example_user_view_alter(&$build)
+{
+	$build['user_alter_example'] = ['#markup' => 'user alter'];
+}
+
+function entity_view_example_entity_view_alter(&$build, $type)
+{
+	$build['entity_alter_example'] = ['#markup' => 'entity alter ' . $type];
+}

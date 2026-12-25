@@ -1,0 +1,4 @@
+name = Failing hook example
+description = Drupal 7 view and access hooks that throw.
+package = Example modules
+core = 7.x

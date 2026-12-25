@@ -7,10 +7,14 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Extension;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Block\BlockPluginInterface;
 use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\Query\PagerSelectExtender;
+use Drupal\Core\Database\Query\Select;
 use Drupal\Core\DependencyInjection\ClassResolver;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
-use Drupal\Core\Extension\ModuleExtensionList;
+use Drupal\Core\Extension\InfoParserInterface;
 use Drupal\Core\Hook\ImplementationList;
 use Drupal\Core\Path\CurrentPathStack;
 use Drupal\Core\Routing\RouteMatchInterface;
@@ -19,7 +23,7 @@ use Drupal\Core\Utility\CallableResolver;
 use Drupal\views\Entity\View;
 use Drupal\views\ViewExecutable;
 use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
-use Drupflare\Anachron\Drupal\Switches;
+use Drupflare\Anachron\Tests\Drupal\Utils\CoreFieldHookStub;
 use Drupflare\Anachron\Tests\Drupal\Utils\LoadsViewsTrait;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
@@ -45,7 +49,6 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 
 	protected function tearDown(): void
 	{
-		unset($GLOBALS['conf'][Switches::RENAME_CORE_COLLISIONS]);
 		\Drupal::unsetContainer();
 		foreach (
 			array_merge(
@@ -85,7 +88,6 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 	public function testAKeptImplementationInsideTheAliasedModuleIsListedUnderItsAlias(): void
 	{
 		$this->module('views_anachron_fixture_hook', 'anachron_views');
-		$GLOBALS['conf'][Switches::RENAME_CORE_COLLISIONS] = true;
 		$list = $this->list('anachron_fixture_hook');
 		self::assertSame(['anachron_views'], $list->modules);
 		self::assertSame(['views_anachron_fixture_hook'], $list->listeners);
@@ -112,10 +114,38 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertSame(['anachron_legacy'], $handler->getImplementations('anachron_listed_hook'));
 	}
 
-	public function testNothingChangesWhileTheSwitchIsOff(): void
+	public function testAHookBothCoreAndALegacyFileImplementForOneModuleRunsTheOneForItsCaller(): void
+	{
+		$function = 'anachron_views_anachron_field_hook';
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction $function(array &\$data, \$field) {\n\t\$data[] = 'legacy';\n}\n",
+		);
+		require_once $file;
+		$handler = $this->handler('anachron_field_hook', [
+			$function => 'anachron_views',
+			CoreFieldHookStub::class . '::alter' => 'anachron_views',
+		]);
+
+		$data = [];
+		$handler->invoke('anachron_views', 'anachron_field_hook', [&$data, new \stdClass()]);
+		self::assertSame(['core'], $data);
+
+		$data = [];
+		$handler->invoke('anachron_views', 'anachron_field_hook', [&$data, ['field_name' => 'x']]);
+		self::assertSame(['legacy'], $data);
+	}
+
+	public function testNothingChangesWhileTheAliasIsNotInstalled(): void
 	{
 		$this->module('views_anachron_off_hook', 'anachron_views');
-		self::assertSame([], $this->list('anachron_off_hook')->modules);
+		mkdir($this->root . '/modules/views', 0777, true);
+		file_put_contents(
+			$this->root . '/modules/views/views.info.yml',
+			"name: Views\ntype: module\n",
+		);
+		self::assertSame([], $this->list('anachron_off_hook', 'views')->modules);
 	}
 
 	public function testAFunctionDeclaredOutsideTheModuleIsNeverListed(): void
@@ -123,7 +153,6 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		$elsewhere = $this->root . '/elsewhere.module';
 		file_put_contents($elsewhere, "<?php\nfunction views_anachron_other_hook() {}\n");
 		require_once $elsewhere;
-		$GLOBALS['conf'][Switches::RENAME_CORE_COLLISIONS] = true;
 		self::assertSame([], $this->list('anachron_other_hook')->modules);
 	}
 
@@ -149,6 +178,29 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertTrue($info['image']['seen']);
 		self::assertFalse($info['string']['seen']);
 		self::assertArrayNotHasKey('field types', $info['image']);
+	}
+
+	public function testAFieldInfoAlterAddsToSettingsThatCoreDefinitionsDoNotList(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_field_info_alter(array &\$info) {\n" .
+				"\tforeach (['file', 'image'] as \$type) {\n" .
+				"\t\tif (isset(\$info[\$type])) {\n" .
+				"\t\t\t\$info[\$type]['instance_settings'] += ['resup' => 0];\n" .
+				"\t\t\t\$info[\$type]['seen'] = \$info[\$type]['instance_settings']['resup'];\n" .
+				"\t\t}\n\t}\n}\n",
+		);
+		require_once $file;
+		$info = ['file' => ['label' => 'File'], 'string' => ['label' => 'Text']];
+		$this->handler('field_info_alter', [
+			'anachron_views_field_info_alter' => 'anachron_views',
+		])->alter('field_info', $info);
+
+		self::assertSame(0, $info['file']['seen']);
+		self::assertArrayNotHasKey('instance_settings', $info['file']);
+		self::assertArrayNotHasKey('settings', $info['file']);
 	}
 
 	public function testTheModulesFormGivesEveryRowTheLinksKeyDrupalSevenAlwaysSet(): void
@@ -212,6 +264,86 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 
 		self::assertSame(['widgets', 'node_field_data'], $GLOBALS['anachron_view_seen']);
 		self::assertSame(['one', 'added'], $args);
+	}
+
+	public function testAViewsHookTypedForADrupalElevenViewIsSkippedForALegacyView(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_views_query_substitutions(\\Drupal\\views\\ViewExecutable \$view) {\n" .
+				"\t\$GLOBALS['anachron_typed_view_calls'] = (\$GLOBALS['anachron_typed_view_calls'] ?? 0) + 1;\n" .
+				"\treturn ['***TYPED***' => 1];\n}\n",
+		);
+		require_once $file;
+		unset($GLOBALS['anachron_typed_view_calls']);
+		$handler = $this->handler('views_query_substitutions', [
+			'anachron_views_views_query_substitutions' => 'anachron_views',
+		]);
+
+		self::assertSame(
+			[],
+			$handler->invokeAll('views_query_substitutions', [(object) ['name' => 'widgets']]),
+		);
+		self::assertArrayNotHasKey('anachron_typed_view_calls', $GLOBALS);
+
+		$view = $this->createStub(ViewExecutable::class);
+		self::assertSame(
+			['***TYPED***' => 1],
+			$handler->invokeAll('views_query_substitutions', [$view]),
+		);
+		self::assertSame(1, $GLOBALS['anachron_typed_view_calls']);
+	}
+
+	public function testACoreViewPreprocessSkipsADrupalSevenViewAndADrupalSevenModuleStillRuns(): void
+	{
+		file_put_contents(
+			$this->root . '/modules/anachron_views/anachron_views.info',
+			"name = Views\ncore = 7.x\n",
+		);
+		$legacy = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$legacy,
+			"<?php\nfunction anachron_views_preprocess_views_view(&\$variables) {\n" .
+				"\t\$GLOBALS['anachron_preview_legacy'] = (\$GLOBALS['anachron_preview_legacy'] ?? 0) + 1;\n}\n",
+		);
+		require_once $legacy;
+		mkdir($this->root . '/modules/views_ui', 0777, true);
+		file_put_contents(
+			$this->root . '/modules/views_ui/views_ui.info.yml',
+			"name: Views UI\ntype: module\n",
+		);
+		$core = $this->root . '/modules/views_ui/views_ui.module';
+		file_put_contents(
+			$core,
+			"<?php\nfunction views_ui_preprocess_views_view(&\$variables) {\n" .
+				"\t\$GLOBALS['anachron_preview_core'] = (\$GLOBALS['anachron_preview_core'] ?? 0) + 1;\n}\n",
+		);
+		require_once $core;
+		unset($GLOBALS['anachron_preview_legacy'], $GLOBALS['anachron_preview_core']);
+		$handler = $this->handlerFor(
+			'preprocess_views_view',
+			[
+				'anachron_views_preprocess_views_view' => 'anachron_views',
+				'views_ui_preprocess_views_view' => 'views_ui',
+			],
+			['anachron_views', 'views_ui'],
+		);
+
+		$handler->invoke('anachron_views', 'preprocess_views_view', [
+			['view' => (object) ['live_preview' => true]],
+		]);
+		$handler->invoke('views_ui', 'preprocess_views_view', [
+			['view' => (object) ['live_preview' => true]],
+		]);
+		self::assertSame(1, $GLOBALS['anachron_preview_legacy']);
+		self::assertArrayNotHasKey('anachron_preview_core', $GLOBALS);
+
+		$view = $this->createStub(ViewExecutable::class);
+		$handler->invoke('anachron_views', 'preprocess_views_view', [['view' => $view]]);
+		$handler->invoke('views_ui', 'preprocess_views_view', [['view' => $view]]);
+		self::assertSame(2, $GLOBALS['anachron_preview_legacy']);
+		self::assertSame(1, $GLOBALS['anachron_preview_core']);
 	}
 
 	public function testAGenericEntityHookGetsTheEntityTypeAsItsSecondArgument(): void
@@ -428,6 +560,64 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 
 		self::assertSame([[], 'account'], $GLOBALS['anachron_login']);
 		unset($GLOBALS['anachron_login']);
+	}
+
+	public function testADrupalSevenUserUpdateHookGetsAnEditArrayAccountAndCategory(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_user_update(&\$edit, \$account, \$category) {\n" .
+				"\t\$GLOBALS['anachron_user_update'] = [\$edit, \$account, \$category];\n}\n",
+		);
+		require_once $file;
+
+		$this->handler('user_update', [
+			'anachron_views_user_update' => 'anachron_views',
+		])->invokeAll('user_update', ['account']);
+
+		self::assertSame([[], 'account', 'account'], $GLOBALS['anachron_user_update']);
+		unset($GLOBALS['anachron_user_update']);
+	}
+
+	public function testADrupalSevenUserPresaveHookSetsAFieldOfTheEntityItChanged(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_user_presave(&\$edit, \$account, \$category) {\n" .
+				"\t\$edit['status'] = 0;\n}\n",
+		);
+		require_once $file;
+		$entity = $this->createMock(FieldableEntityInterface::class);
+		$entity->method('hasField')->willReturn(true);
+		$entity->expects(self::once())->method('set')->with('status', 0);
+
+		$this->handler('user_presave', [
+			'anachron_views_user_presave' => 'anachron_views',
+		])->invokeAll('user_presave', [$entity]);
+	}
+
+	public function testADrupalSevenNodeLoadHookGetsTheNodesAndTheirTypes(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_node_load(\$nodes, \$types) {\n" .
+				"\t\$GLOBALS['anachron_node_load'] = [count(\$nodes), \$types];\n}\n",
+		);
+		require_once $file;
+		$article = $this->createStub(EntityInterface::class);
+		$article->method('bundle')->willReturn('article');
+		$page = $this->createStub(EntityInterface::class);
+		$page->method('bundle')->willReturn('page');
+
+		$this->handler('node_load', [
+			'anachron_views_node_load' => 'anachron_views',
+		])->invokeAll('node_load', [[$article, $article, $page]]);
+
+		self::assertSame([3, ['article', 'page']], $GLOBALS['anachron_node_load']);
+		unset($GLOBALS['anachron_node_load']);
 	}
 
 	public function testAByReferenceParameterIsPassedAReferenceNotAWarning(): void
@@ -697,14 +887,15 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 
 	/**
 	 * @param array<string, mixed> $info
-	 *   What the module extension list reports for the module.
+	 *   What the info parser reports for the module; no extension list is registered, so a
+	 *   handler that builds one fails here.
 	 */
 	private function extensionInfo(string $module, array $info): void
 	{
-		$list = $this->createStub(ModuleExtensionList::class);
-		$list->method('getAllAvailableInfo')->willReturn([$module => $info]);
+		$parser = $this->createStub(InfoParserInterface::class);
+		$parser->method('parse')->willReturn($info);
 		$container = new ContainerBuilder();
-		$container->set('extension.list.module', $list);
+		$container->set('info_parser', $parser);
 		\Drupal::setContainer($container);
 	}
 
@@ -724,6 +915,52 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		string $module = 'anachron_views',
 	): LegacyAlterModuleHandler {
 		return $this->handlerFor($hook, $implementations, [$module]);
+	}
+
+	public function testAFailedQueryAlterOnAnAccessTaggedSelectMatchesNothing(): void
+	{
+		$select = $this->selectExpectingWhere(1);
+		$select->addTag('node_access');
+
+		$this->failClosed('query_alter', $select);
+	}
+
+	public function testAFailedQueryAlterSeesTheTagsBehindAPagerExtender(): void
+	{
+		$select = $this->selectExpectingWhere(1);
+		$select->addTag('node_access');
+
+		$this->failClosed(
+			'query_alter',
+			new PagerSelectExtender($select, $this->createStub(Connection::class)),
+		);
+	}
+
+	public function testAFailedQueryAlterLeavesAnUntaggedSelectAlone(): void
+	{
+		$select = $this->selectExpectingWhere(0);
+		$select->addTag('node_list');
+
+		$this->failClosed('query_alter', $select);
+	}
+
+	private function selectExpectingWhere(int $times): Select
+	{
+		$select = $this->getMockBuilder(Select::class)
+			->disableOriginalConstructor()
+			->onlyMethods(['where'])
+			->getMock();
+		$select->expects($this->exactly($times))->method('where')->with('1 = 0');
+		return $select;
+	}
+
+	private function failClosed(string $hook, object $query): mixed
+	{
+		return (new \ReflectionMethod(LegacyAlterModuleHandler::class, 'failClosed'))->invoke(
+			null,
+			$hook,
+			[$query],
+		);
 	}
 
 	/**

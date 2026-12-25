@@ -1,0 +1,11 @@
+<?php
+
+/**
+ * @file
+ * A Drupal 11 style user view implementation that throws.
+ */
+
+function failing_typed_example_user_view(array &$build, $entity, $display, $view_mode): void
+{
+	throw new RuntimeException('typed broke');
+}
