@@ -21,13 +21,23 @@ function field_create_field(array $field): FieldStorageConfigInterface
 {
 	$field_type_manager = \Drupal::service('plugin.manager.field.field_type');
 	$info = $field_type_manager->getDefinitions();
-	$field['type'] = match ($field['type']) {
-		'datestamp' => 'datetime',
-		'list_text' => 'list_string',
-		default => isset($info["retrofit_field:$field[type]"])
-			? "retrofit_field:$field[type]"
-			: $field['type'],
-	};
+	if ($field['type'] === 'taxonomy_term_reference') {
+		$field['settings']['target_type'] = 'taxonomy_term';
+	}
+	// a type the module declares itself wins over the core type of another name
+	$field['type'] = isset($info["retrofit_field:$field[type]"])
+		? "retrofit_field:$field[type]"
+		: match ($field['type']) {
+			'date', 'datestamp' => 'datetime',
+			'link_field' => 'link',
+			'list_boolean' => 'boolean',
+			'list_text' => 'list_string',
+			'number_decimal' => 'decimal',
+			'number_float' => 'float',
+			'number_integer' => 'integer',
+			'taxonomy_term_reference' => 'entity_reference',
+			default => $field['type'],
+		};
 	$field_storage = FieldStorageConfig::create($field + ['entity_type' => 'node']);
 	$field_storage->save();
 	module_invoke_all('field_create_field', anachron_legacy_field($field_storage));
@@ -43,6 +53,24 @@ function field_create_field(array $field): FieldStorageConfigInterface
  */
 function field_create_instance(array $instance): FieldConfigInterface
 {
+	$type = \Drupal::entityTypeManager()->getDefinition($instance['entity_type'], false);
+	$bundles = $type?->getBundleEntityType();
+	// drupal 7 stored an instance for a type or bundle that was not there; drupal 11 throws
+	$missing = match (true) {
+		$type === null => "entity type {$instance['entity_type']}",
+		$bundles !== null &&
+			\Drupal::entityTypeManager()->getStorage($bundles)->load($instance['bundle']) === null
+			=> "{$instance['entity_type']} bundle {$instance['bundle']}",
+		default => null,
+	};
+	if ($missing !== null) {
+		CompatibilityRecord::note(
+			'field_create_instance',
+			CompatibilityRecord::REFUSED,
+			"{$instance['field_name']} not added: $missing does not exist",
+		);
+		return FieldConfig::create($instance);
+	}
 	anachron_field_storage_for($instance['entity_type'], $instance['field_name']);
 	$field = FieldConfig::create($instance);
 	$field->save();

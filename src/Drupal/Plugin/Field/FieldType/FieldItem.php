@@ -55,10 +55,18 @@ final class FieldItem extends FieldItemBase
 		}
 		\Drupal::moduleHandler()->loadInclude($provider, 'install');
 		$callable = $provider . '_field_schema';
-		if (is_callable($callable)) {
-			return $callable($field_definition);
+		if (!is_callable($callable)) {
+			return [];
 		}
-		return [];
+		// hook_field_schema() reads the Drupal 7 field array; columns are what it is asked for
+		$schema = $callable([
+			'field_name' => $field_definition->getName(),
+			'type' => preg_replace('/^retrofit_field:/', '', $field_definition->getType()),
+			'module' => $provider,
+			'settings' => $field_definition->getSettings(),
+			'cardinality' => $field_definition->getCardinality(),
+		]);
+		return $schema;
 	}
 
 	public static function mainPropertyName()

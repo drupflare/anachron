@@ -343,7 +343,7 @@ if (!function_exists('comment_num_new')) {
 				->execute()
 				->fetchField();
 		}
-		$limit = anachron_request_time() - 30 * 24 * 60 * 60;
+		$limit = anachron_node_new_limit();
 		$timestamp = $timestamp > $limit ? $timestamp : $limit;
 		return (int) \Drupal::entityQuery('comment')
 			->accessCheck(false)

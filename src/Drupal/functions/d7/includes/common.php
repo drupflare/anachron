@@ -74,7 +74,7 @@ if (!function_exists('drupal_explode_tags')) {
 	function drupal_explode_tags($tags)
 	{
 		$regexp = '%(?:^|,\ *)("(?>[^"]*)(?>""[^"]* )*"|(?: [^",]*))%x';
-		preg_match_all($regexp, $tags, $matches);
+		preg_match_all($regexp, (string) $tags, $matches);
 		$typed_tags = array_unique($matches[1]);
 
 		$tags = [];
@@ -630,6 +630,19 @@ if (!function_exists('drupal_schema_fields_sql')) {
 			return array_map(static fn($field) => "$prefix.$field", $fields);
 		}
 		return $fields;
+	}
+}
+
+if (!function_exists('element_sort')) {
+	/**
+	 * Orders two render elements by `#weight`; an element without one weighs 0, as in Drupal 7.
+	 */
+	function element_sort($a, $b): int
+	{
+		$weight = static fn(mixed $element) => is_array($element) && isset($element['#weight'])
+			? $element['#weight']
+			: 0;
+		return $weight($a) <=> $weight($b);
 	}
 }
 

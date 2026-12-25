@@ -254,6 +254,19 @@ if (!function_exists('search_data')) {
 	}
 }
 
+if (!function_exists('anachron_search_type')) {
+	/**
+	 * Maps a Drupal 7 search type to the type Drupal 11 stores it under.
+	 *
+	 * Drupal 7 stored node text as 'node'; Drupal 11's node search plugin stores it as 'node_search'. The
+	 * search index and the converted views query both read the type through this function.
+	 */
+	function anachron_search_type(string $type): string
+	{
+		return $type === 'node' ? 'node_search' : $type;
+	}
+}
+
 if (!function_exists('search_index')) {
 	/**
 	 * Adds a text to the search index, as Drupal 7's search_index() did.
@@ -275,6 +288,6 @@ if (!function_exists('search_index')) {
 			return;
 		}
 		$langcode = \Drupal::languageManager()->getCurrentLanguage()->getId();
-		$index->index($module, $sid, $langcode, $text);
+		$index->index(anachron_search_type($module), $sid, $langcode, $text);
 	}
 }

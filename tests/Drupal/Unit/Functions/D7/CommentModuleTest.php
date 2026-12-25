@@ -120,7 +120,7 @@ final class CommentModuleTest extends TestCase
 
 	public function testCommentLoadMultipleLoadsByIdAndResets(): void
 	{
-		$comment = $this->createMock(EntityInterface::class);
+		$comment = $this->createMock(ContentEntityInterface::class);
 		$storage = $this->createMock(EntityStorageInterface::class);
 		$storage
 			->expects($this->once())
@@ -132,7 +132,9 @@ final class CommentModuleTest extends TestCase
 			->willReturn([7 => $comment]);
 		$this->wire(['comment' => $storage]);
 
-		$this->assertSame([7 => $comment], comment_load_multiple([7], [], true));
+		$loaded = comment_load_multiple([7], [], true);
+		$this->assertSame([7], array_keys($loaded));
+		$this->assertSame($comment, $loaded[7]->getEntity());
 	}
 
 	public function testCommentViewMultipleSetsWeightsInOrder(): void

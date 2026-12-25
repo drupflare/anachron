@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Functions;
 
 use Drupal\Core\DrupalKernel;
 use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Extension\ModuleExtensionList;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -74,6 +75,31 @@ final class IncludeTimeFunctionsTest extends TestCase
 		self::assertStringEndsWith('/fixmod/fixmod.install', (string) $GLOBALS['fixmod_include']);
 	}
 
+	public function testAnIncludeResolvesAgainstTheDocrootWhenCoreSitsElsewhere(): void
+	{
+		$docroot = sys_get_temp_dir() . '/anachron-docroot-' . bin2hex(random_bytes(4));
+		mkdir($docroot . '/modules/fixmod', 0777, true);
+		file_put_contents($docroot . '/modules/fixmod/fixmod.install', "<?php\n");
+		$list = $this->createMock(ModuleExtensionList::class);
+		$list->method('getPath')->willReturn('modules/fixmod');
+		$container = new ContainerBuilder();
+		$container->setParameter('app.root', $docroot);
+		$container->set('extension.list.module', $list);
+		\Drupal::setContainer($container);
+
+		try {
+			self::assertSame(
+				$docroot . '/modules/fixmod/fixmod.install',
+				module_load_include('install', 'fixmod'),
+			);
+		} finally {
+			unlink($docroot . '/modules/fixmod/fixmod.install');
+			rmdir($docroot . '/modules/fixmod');
+			rmdir($docroot . '/modules');
+			rmdir($docroot);
+		}
+	}
+
 	public function testWithoutAContainerOrAnIncludingFileThePathStillFailsLoudly(): void
 	{
 		$this->expectException(\Throwable::class);
@@ -89,6 +115,17 @@ final class IncludeTimeFunctionsTest extends TestCase
 		\Drupal::setContainer($container);
 
 		self::assertSame(1234, anachron_request_time());
+	}
+
+	public function testTheNodeNewLimitIsThirtyDaysBeforeTheRequestTime(): void
+	{
+		$time = $this->createMock(TimeInterface::class);
+		$time->method('getRequestTime')->willReturn(1234);
+		$container = new ContainerBuilder();
+		$container->set('datetime.time', $time);
+		\Drupal::setContainer($container);
+
+		self::assertSame(1234 - 30 * 24 * 60 * 60, anachron_node_new_limit());
 	}
 
 	public function testTheRequestTimeNeedsNoContainerWhileAModuleFileIsIncluded(): void

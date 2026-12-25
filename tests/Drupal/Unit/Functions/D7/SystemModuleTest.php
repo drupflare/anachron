@@ -252,10 +252,10 @@ final class SystemModuleTest extends TestCase
 	{
 		$extension = $this->createMock(Extension::class);
 		$extension->method('getPathname')->willReturn('core/themes/olivero/olivero.info.yml');
+		$extension->info = ['name' => 'Olivero'];
 		$themes = $this->createMock(ExtensionList::class);
 		$themes->method('reset')->willReturnSelf();
 		$themes->method('getList')->willReturn(['olivero' => $extension]);
-		$themes->method('getExtensionInfo')->willReturn(['name' => 'Olivero']);
 		$this->container(['extension.list.theme' => $themes]);
 
 		$data = _system_rebuild_theme_data();

@@ -29,6 +29,7 @@ use Drupal\node\Entity\NodeType;
 use Drupal\taxonomy\Entity\Vocabulary;
 use Drupal\taxonomy\TermInterface;
 use Drupal\taxonomy\TermStorageInterface;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Entity\WrappedContentEntity;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 use InvalidArgumentException;
@@ -73,8 +74,13 @@ final class TaxonomyModuleTest extends TestCase
 			->willReturn([1 => $termA, 2 => $termB]);
 		$this->wire(['taxonomy_term' => $storage]);
 
-		$this->assertSame([1 => $termA, 2 => $termB], taxonomy_term_load_multiple([1, 2]));
-		$this->assertSame([1 => $termA], taxonomy_term_load_multiple([1, 3], ['vid' => 'tags']));
+		$loaded = taxonomy_term_load_multiple([1, 2]);
+		$this->assertSame([1, 2], array_keys($loaded));
+		$this->assertInstanceOf(LegacyEntity::class, $loaded[1]);
+		$this->assertSame($termA, $loaded[1]->getEntity());
+		$filtered = taxonomy_term_load_multiple([1, 3], ['vid' => 'tags']);
+		$this->assertSame([1], array_keys($filtered));
+		$this->assertSame($termA, $filtered[1]->getEntity());
 	}
 
 	public function testTaxonomyVocabularyMachineNameLoadReturnsTheDrupal7Shape(): void
@@ -93,6 +99,15 @@ final class TaxonomyModuleTest extends TestCase
 		$this->assertSame('Tags', $loaded->name);
 		$this->assertSame('tags', $loaded->machine_name);
 		$this->assertFalse(taxonomy_vocabulary_machine_name_load('missing'));
+	}
+
+	public function testTaxonomyVocabularyMachineNameLoadAcceptsANullNameAsNoVocabulary(): void
+	{
+		$storage = $this->createMock(EntityStorageInterface::class);
+		$storage->expects($this->never())->method('load');
+		$this->wire(['taxonomy_vocabulary' => $storage]);
+
+		$this->assertFalse(taxonomy_vocabulary_machine_name_load(null));
 	}
 
 	public function testTaxonomyVocabularyLoadMultipleFiltersByVidAndColumn(): void

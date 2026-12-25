@@ -155,10 +155,16 @@ final class SearchModuleTest extends TestCase
 		$languages = $this->createMock(LanguageManagerInterface::class);
 		$languages->method('getCurrentLanguage')->willReturn($language);
 		$index = $this->createMock(SearchIndexInterface::class);
-		$index->expects($this->once())->method('index')->with('node', 5, 'en', 'some text');
+		$index->expects($this->once())->method('index')->with('node_search', 5, 'en', 'some text');
 		$this->useServices(['language_manager' => $languages, 'search.index' => $index]);
 
 		search_index(5, 'node', 'some text');
+	}
+
+	public function testAnachronSearchTypeMapsNodeToItsDrupalElevenTypeAndKeepsOtherTypes(): void
+	{
+		$this->assertSame('node_search', anachron_search_type('node'));
+		$this->assertSame('user', anachron_search_type('user'));
 	}
 
 	public function testSearchIndexWithoutSearchModuleRecordsARefusal(): void

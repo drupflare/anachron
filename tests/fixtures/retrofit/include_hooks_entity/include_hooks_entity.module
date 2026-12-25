@@ -1,0 +1,8 @@
+<?php
+
+function include_hooks_entity_views_api() {
+  return array(
+    'api' => '3.0-alpha1',
+    'path' => drupal_get_path('module', 'include_hooks_entity') . '/views',
+  );
+}

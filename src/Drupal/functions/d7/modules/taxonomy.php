@@ -43,9 +43,9 @@ if (!function_exists('taxonomy_vocabulary_machine_name_load')) {
 	 * @return object|false
 	 *   The vocabulary, or false when none has that machine name.
 	 */
-	function taxonomy_vocabulary_machine_name_load(string $name): object|false
+	function taxonomy_vocabulary_machine_name_load(?string $name): object|false
 	{
-		$vocabulary = Vocabulary::load($name);
+		$vocabulary = $name === null ? null : Vocabulary::load($name);
 		return $vocabulary === null ? false : anachron_taxonomy_vocabulary_object($vocabulary);
 	}
 }

@@ -17,7 +17,12 @@ final class IncludeHooksTest extends IntegrationTestCase
 
 	protected static function getTestModules(): array
 	{
-		return ['include_hooks_example'];
+		return ['include_hooks_example', 'include_hooks_entity'];
+	}
+
+	public function testARootCopyAndASubdirectoryCopyOfOneFunctionDoNotRedeclare(): void
+	{
+		self::assertSame(['file' => 'views'], module_invoke_all('views_data'));
 	}
 
 	public function testAHookInAGroupIncludeFileIsInvoked(): void

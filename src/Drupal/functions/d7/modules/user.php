@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Session\UserSessionRepositoryInterface;
 use Drupal\user\UserInterface;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
@@ -388,7 +389,10 @@ if (!function_exists('user_delete_multiple')) {
 				module_invoke_all('entity_delete', $account, 'user');
 			}
 			$storage->delete($accounts);
-			\Drupal::database()->delete('sessions')->condition('uid', $uids, 'IN')->execute();
+			$sessions = \Drupal::service(UserSessionRepositoryInterface::class);
+			foreach ($uids as $uid) {
+				$sessions->deleteAll((int) $uid);
+			}
 		} catch (\Exception $e) {
 			$transaction->rollBack();
 			throw $e;

@@ -7,6 +7,7 @@ namespace Drupflare\Anachron\Tests\Drupal\Integration\Functions;
 use Drupal\Core\Field\Entity\BaseFieldOverride;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Tests\Drupal\Integration\IntegrationTestCase;
 
@@ -69,5 +70,29 @@ final class NodeTest extends IntegrationTestCase
 		$loaded = node_load($node->id());
 		self::assertInstanceOf(Node::class, $loaded);
 		self::assertSame($node->id(), $loaded->id());
+	}
+
+	public function testEntityLoadNeverWrapsEvenForAViewsCaller(): void
+	{
+		// assertTrue, not assertInstanceOf: a failure would export the whole entity graph
+		require_once __DIR__ . '/../../../fixtures/entity-load-caller.php';
+		$node = Node::create(['type' => 'page', 'title' => 'First']);
+		$node->save();
+
+		$rows = get_result_entities([$node->id()]);
+		self::assertTrue(reset($rows) instanceof Node);
+	}
+
+	public function testLoadRowEntitiesWrapsEachRowForViews(): void
+	{
+		$node = Node::create(['type' => 'page', 'title' => 'First']);
+		$node->save();
+
+		$rows = anachron_load_row_entities('node', [$node->id()]);
+		$row = reset($rows);
+		self::assertTrue($row instanceof LegacyEntity);
+		self::assertSame('First', (string) $row->title);
+		self::assertSame((string) $node->id(), (string) $row->nid);
+		self::assertNull(anachron_load_row_entities('node', 0));
 	}
 }

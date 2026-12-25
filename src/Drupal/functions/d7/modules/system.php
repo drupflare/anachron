@@ -309,7 +309,8 @@ if (!function_exists('_system_rebuild_theme_data')) {
 				'name' => $name,
 				'filename' => $extension->getPathname(),
 				'uri' => $extension->getPathname(),
-				'info' => \Drupal::service('extension.list.theme')->getExtensionInfo($name),
+				// getExtensionInfo() answers for installed themes only, and the list holds every theme
+				'info' => $extension->info,
 			];
 		}
 		return $themes;

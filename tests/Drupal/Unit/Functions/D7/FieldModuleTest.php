@@ -1674,6 +1674,7 @@ final class FieldModuleTest extends TestCase
 		$this->wire(
 			['field_config' => $configs, 'field_storage_config' => $storages],
 			['module_handler' => $this->recordingHandler($calls)],
+			['node' => $this->createStub(EntityTypeInterface::class)],
 		);
 
 		field_create_instance([

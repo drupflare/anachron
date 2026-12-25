@@ -164,6 +164,11 @@ final class CommonTest extends TestCase
 		$this->assertSame(['a', 'b'], drupal_explode_tags('a,,b,a'));
 	}
 
+	public function testDrupalExplodeTagsReadsANullAsAnEmptyString(): void
+	{
+		$this->assertSame([], drupal_explode_tags(null));
+	}
+
 	public function testDrupalParseUrlSplitsPathQueryAndFragment(): void
 	{
 		$parts = drupal_parse_url('node/1?a=b#c');
@@ -213,6 +218,18 @@ final class CommonTest extends TestCase
 		};
 
 		$this->assertSame(' title="a &quot;title&quot;"', drupal_attributes(['title' => $title]));
+	}
+
+	public function testLLinksATitleThatIsMarkupObjectAsItsString(): void
+	{
+		$title = new class {
+			public function __toString(): string
+			{
+				return 'Edit view';
+			}
+		};
+
+		$this->assertSame('<a href="/node/1">Edit view</a>', l($title, 'node/1'));
 	}
 
 	public function testCheckUrlStripsProtocolsAndEscapes(): void
@@ -915,6 +932,15 @@ final class CommonTest extends TestCase
 		$entries = CompatibilityRecord::all();
 		$this->assertSame('drupal_page_set_cache()', $entries[0]['shim']);
 		$this->assertSame(CompatibilityRecord::REFUSED, $entries[0]['outcome']);
+	}
+
+	public function testElementSortOrdersByWeightAndAnElementWithoutOneWeighsZero(): void
+	{
+		$elements = ['b' => ['#weight' => 2], 'none' => [], 'a' => ['#weight' => -1]];
+
+		uasort($elements, 'element_sort');
+
+		$this->assertSame(['a', 'none', 'b'], array_keys($elements));
 	}
 
 	/**

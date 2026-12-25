@@ -130,7 +130,7 @@ function anachron_node_mark($nid, $timestamp): int
 		return MARK_READ;
 	}
 	$read = history_read($nid);
-	$limit = anachron_request_time() - 30 * 24 * 60 * 60;
+	$limit = anachron_node_new_limit();
 	if ($read == 0 && $timestamp > $limit) {
 		return MARK_NEW;
 	}

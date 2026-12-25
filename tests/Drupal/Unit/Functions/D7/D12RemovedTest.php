@@ -10,6 +10,7 @@ use Drupal\Core\Entity\Display\EntityFormDisplayInterface;
 use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\Core\Entity\EntityDisplayRepositoryInterface;
 use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\EntityTypeRepositoryInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
@@ -210,6 +211,9 @@ final class D12RemovedTest extends TestCase
 				['field_storage_config', $fieldStorages],
 				['field_config', $instances],
 			]);
+		$entityTypes
+			->method('getDefinition')
+			->willReturn($this->createStub(EntityTypeInterface::class));
 		$moduleHandler = $this->createStub(ModuleHandlerInterface::class);
 		$moduleHandler->method('invokeAll')->willReturn([]);
 		$this->container([

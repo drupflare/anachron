@@ -506,10 +506,8 @@ final class I18nGapsTest extends TestCase
 			[],
 		);
 
-		self::assertSame(
-			[['tid' => 1, 'taxonomy_term' => $term], ['tid' => 'autocreate']],
-			$items[10],
-		);
+		self::assertSame($term, $items[10][0]['taxonomy_term']->getEntity());
+		self::assertSame(['tid' => 'autocreate'], $items[10][1]);
 	}
 
 	public function testTermViewUsesTheViewBuilderAndRefusesNonEntities(): void

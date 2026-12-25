@@ -21,9 +21,11 @@ use Drupal\field\FieldConfigInterface;
 use Drupal\file\Entity\File;
 use Drupal\file\FileInterface;
 use Drupal\image\Entity\ImageStyle;
+use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
 use Drupal\taxonomy\Entity\Vocabulary;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes;
 use Drupflare\Anachron\Drupal\Entity\WrappedConfigEntity;
 use Drupflare\Anachron\Drupal\Entity\WrappedContentEntity;
@@ -38,8 +40,9 @@ use Drupflare\Anachron\Php\CompatibilityRecord;
  * Drupal 7 applied the IDs and the conditions at once. Drupal 11's loadByProperties() ignores the
  * IDs, so the two are combined here.
  *
- * @return array<int|string, EntityInterface>
- *   The entities keyed by ID.
+ * @return array<int|string, LegacyEntity|EntityInterface>
+ *   The entities keyed by ID. Content entities are wrapped, so a Drupal 7 caller reads scalar
+ *   properties such as `$term->name`.
  */
 function anachron_d7_load_entities(
 	string $entity_type,
@@ -52,10 +55,12 @@ function anachron_d7_load_entities(
 		$storage->resetCache($ids === [] ? null : $ids);
 	}
 	if ($conditions === []) {
-		return $storage->loadMultiple($ids === [] ? null : $ids);
+		$loaded = $storage->loadMultiple($ids === [] ? null : $ids);
+	} else {
+		$loaded = $storage->loadByProperties($conditions);
+		$loaded = $ids === [] ? $loaded : array_intersect_key($loaded, array_flip($ids));
 	}
-	$loaded = $storage->loadByProperties($conditions);
-	return $ids === [] ? $loaded : array_intersect_key($loaded, array_flip($ids));
+	return array_map([LegacyEntity::class, 'wrap'], $loaded);
 }
 
 /**
@@ -649,13 +654,14 @@ function _legacy_filter_plugin(string $name): array
 function _legacy_language_object(object $language): stdClass
 {
 	$object = new stdClass();
-	$object->language = $language->id();
-	$object->name = $language->label();
-	$id = (string) $language->id();
+	$id = (string) ($language instanceof LanguageInterface ? $language->getId() : $language->id());
+	$label = $language instanceof LanguageInterface ? $language->getName() : $language->label();
+	$object->language = $id;
+	$object->name = $label;
 	$negotiation = \Drupal::config('language.negotiation');
-	$object->native = LanguageManager::getStandardLanguageList()[$id][1] ?? $language->label();
+	$object->native = LanguageManager::getStandardLanguageList()[$id][1] ?? $label;
 	$object->direction = $language->getDirection() === 'rtl' ? 1 : 0;
-	$object->enabled = $language->status() ? 1 : 0;
+	$object->enabled = !method_exists($language, 'status') || $language->status() ? 1 : 0;
 	$object->plurals = 0;
 	$object->formula = '';
 	$object->domain = (string) $negotiation->get("url.domains.$id");
@@ -663,6 +669,19 @@ function _legacy_language_object(object $language): stdClass
 	$object->weight = (int) $language->getWeight();
 	$object->javascript = '';
 	return $object;
+}
+
+/**
+ * Lists the configured languages; a site without the language module has only its default.
+ *
+ * @return object[]
+ *   Language entities, or core language objects without the module.
+ */
+function _legacy_languages(): array
+{
+	return \Drupal::moduleHandler()->moduleExists('language')
+		? ConfigurableLanguage::loadMultiple()
+		: \Drupal::languageManager()->getLanguages();
 }
 
 /**
@@ -876,7 +895,7 @@ function _anachron_d7_tablesort_sort($headers)
 function _anachron_d7_form_options_flatten($array, array &$return): void
 {
 	foreach ($array as $key => $value) {
-		if (is_object($value)) {
+		if (is_object($value) && isset($value->option)) {
 			_anachron_d7_form_options_flatten($value->option, $return);
 		} elseif (is_array($value)) {
 			_anachron_d7_form_options_flatten($value, $return);
@@ -1351,6 +1370,9 @@ function anachron_d7_entity_of(mixed $value): ?EntityInterface
 {
 	if ($value instanceof EntityInterface) {
 		return $value;
+	}
+	if ($value instanceof LegacyEntity) {
+		return $value->getEntity();
 	}
 	if ($value instanceof WrappedContentEntity || $value instanceof WrappedConfigEntity) {
 		return (fn() => $this->entity)->call($value);

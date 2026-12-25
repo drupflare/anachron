@@ -32,6 +32,15 @@ final class LanguageListTest extends IntegrationTestCase
 		self::assertSame('es.example.com', $spanish->domain);
 	}
 
+	public function testASiteWithoutTheLanguageModuleListsItsDefaultLanguage(): void
+	{
+		$this->disableModules(['language']);
+
+		self::assertSame(['en'], array_keys(language_list()));
+		self::assertSame('en', language_default('language'));
+		self::assertSame(1, language_default()->enabled);
+	}
+
 	public function testALanguageWithNoNegotiationSettingHasEmptyStrings(): void
 	{
 		$english = language_list()['en'];

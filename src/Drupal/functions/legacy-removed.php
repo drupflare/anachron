@@ -96,7 +96,11 @@ if (!function_exists('module_load_include')) {
 			$name = in_array($type, $entry, true) ? $alias : $module;
 		}
 
-		$root = dirname((string) (new ReflectionClass(DrupalKernel::class))->getFileName(), 5);
+		// with core under vendor/ the kernel's directory is not the docroot
+		$root =
+			\Drupal::hasContainer() && \Drupal::getContainer()->hasParameter('app.root')
+				? \Drupal::root()
+				: dirname((string) (new ReflectionClass(DrupalKernel::class))->getFileName(), 5);
 		$path = \Drupal::hasService('extension.list.module')
 			? \Drupal::service('extension.list.module')->getPath($alias)
 			: IncludeTimePath::find($module, debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS), $root);

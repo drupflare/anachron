@@ -93,7 +93,9 @@ final class D8AlphaTest extends TestCase
 		$manager->method('getStorage')->with('node')->willReturn($storage);
 		$this->useServices(['entity_type.manager' => $manager]);
 
-		entity_delete_multiple('node', [1, 2]);
+		legacy_entity_delete_multiple('node', [1, 2]);
+		// the drupal 7 entity module declares this name, so anachron must leave it free
+		self::assertFalse(function_exists('entity_delete_multiple'));
 	}
 
 	public function testCacheReturnsTheBackendOfTheBin(): void

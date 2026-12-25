@@ -11,7 +11,6 @@ use Drupal\Component\Utility\Crypt;
 use Drupal\Component\Utility\Html;
 use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Site\Settings;
-use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\user\Entity\User;
 use Drupal\user\UserInterface;
 use Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders;
@@ -271,7 +270,7 @@ if (!function_exists('language_list')) {
 		static $languages = null;
 		if ($languages === null) {
 			$languages = [];
-			foreach (ConfigurableLanguage::loadMultiple() as $language) {
+			foreach (_legacy_languages() as $language) {
 				$object = _legacy_language_object($language);
 				$languages[] = $object;
 			}
@@ -294,7 +293,7 @@ if (!function_exists('language_default')) {
 	function language_default($property = null)
 	{
 		$default = \Drupal::languageManager()->getDefaultLanguage();
-		$object = _legacy_language_object(ConfigurableLanguage::load($default->getId()));
+		$object = _legacy_language_object(_legacy_languages()[$default->getId()] ?? $default);
 		return $property ? $object->$property : $object;
 	}
 }

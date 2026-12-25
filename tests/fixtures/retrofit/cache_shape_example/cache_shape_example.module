@@ -1,1 +1,8 @@
 <?php
+
+/**
+ * Implements hook_flush_caches().
+ */
+function cache_shape_example_flush_caches() {
+  return ['cache_shape_example'];
+}

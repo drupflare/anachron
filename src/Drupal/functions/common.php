@@ -60,8 +60,9 @@ function url(?string $path = null, array $options = []): string
 /**
  * @param array{attributes?: array<string, string[]>, html?: bool} $options
  */
-function l(string $text, string $path, array $options = []): string
+function l(\Stringable|string $text, string $path, array $options = []): string
 {
+	$text = (string) $text;
 	// Merge in defaults.
 	$options += [
 		'attributes' => [],
@@ -130,6 +131,25 @@ function entity_load(
 		}
 	}
 	return $loaded;
+}
+
+/**
+ * Loads a views result's entities wrapped, since views reads scalar row properties ($node->nid).
+ *
+ * @param array<int, int|string>|false $ids
+ * @param array<string, mixed> $conditions
+ */
+function anachron_load_row_entities(
+	string $entity_type,
+	array|int|string|false $ids = false,
+	array|bool $conditions = [],
+	bool $reset = false,
+): array|EntityInterface|LegacyEntity|null {
+	$loaded = entity_load($entity_type, $ids, $conditions, $reset);
+	if (is_array($loaded)) {
+		return array_map([LegacyEntity::class, 'wrap'], $loaded);
+	}
+	return LegacyEntity::wrap($loaded);
 }
 
 function _entity_load(
@@ -355,6 +375,16 @@ function anachron_request_time(): int
 		return (int) \Drupal::time()->getRequestTime();
 	}
 	return (int) ($_SERVER['REQUEST_TIME'] ?? time());
+}
+
+/**
+ * Answers the oldest timestamp that still counts as new, for the rewrite of NODE_NEW_LIMIT.
+ *
+ * Drupal 7 defined the constant as the request time less thirty days, once per request.
+ */
+function anachron_node_new_limit(): int
+{
+	return anachron_request_time() - 30 * 24 * 60 * 60;
 }
 
 /**

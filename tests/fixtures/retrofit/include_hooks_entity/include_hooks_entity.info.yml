@@ -1,0 +1,5 @@
+name: Include hooks entity
+description: A views include file in a subdirectory, laid out like the Drupal 7 entity module.
+package: Example modules
+type: module
+core_version_requirement: ^10

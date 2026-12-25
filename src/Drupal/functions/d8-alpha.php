@@ -114,7 +114,8 @@ if (!function_exists('entity_get_form_display')) {
 	}
 }
 
-if (!function_exists('entity_delete_multiple')) {
+// the drupal 7 entity module declares entity_delete_multiple, so the rewriter renames the calls
+if (!function_exists('legacy_entity_delete_multiple')) {
 	/**
 	 * Deletes the entities with the given ids, as Drupal 8 alpha did.
 	 *
@@ -123,7 +124,7 @@ if (!function_exists('entity_delete_multiple')) {
 	 * @param array $ids
 	 *   The ids of the entities to delete.
 	 */
-	function entity_delete_multiple(string $entity_type, array $ids): void
+	function legacy_entity_delete_multiple(string $entity_type, array $ids): void
 	{
 		$storage = Drupal::entityTypeManager()->getStorage($entity_type);
 		$storage->delete($storage->loadMultiple($ids));

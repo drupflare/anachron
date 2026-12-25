@@ -18,7 +18,7 @@ use Drupflare\Anachron\Tests\Drupal\Integration\IntegrationTestCase;
 
 final class EntityInfoTest extends IntegrationTestCase
 {
-	protected static $modules = ['system', 'user', 'field', 'text', 'filter', 'node'];
+	protected static $modules = ['system', 'user', 'field', 'text', 'filter', 'node', 'datetime'];
 
 	protected static function getTestModules(): array
 	{
@@ -381,6 +381,29 @@ final class EntityInfoTest extends IntegrationTestCase
 		self::assertNotNull($storage);
 		self::assertSame('string', $storage->getType());
 		self::assertArrayHasKey('field_shared', field_info_instances('user', 'user'));
+	}
+
+	public function testDrupalSevenFieldTypeNamesBecomeTheCoreTypes(): void
+	{
+		$number = field_create_field(['field_name' => 'field_count', 'type' => 'number_integer']);
+		$date = field_create_field(['field_name' => 'field_when', 'type' => 'date']);
+
+		self::assertSame('integer', $number->getType());
+		self::assertSame('datetime', $date->getType());
+	}
+
+	public function testAnInstanceForABundleThatDoesNotExistIsNotSavedAndDoesNotThrow(): void
+	{
+		field_create_field(['field_name' => 'field_early', 'type' => 'string', 'cardinality' => 1]);
+
+		field_create_instance([
+			'field_name' => 'field_early',
+			'entity_type' => 'node',
+			'bundle' => 'not_made_yet',
+			'label' => 'Early',
+		]);
+
+		self::assertArrayNotHasKey('field_early', field_info_instances('node', 'not_made_yet'));
 	}
 
 	public function testATypeDeclaredWithHookEntityInfoIsDescribedAndListed(): void
