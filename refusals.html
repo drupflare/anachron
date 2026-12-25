@@ -1088,6 +1088,14 @@
 </tr>
 <tr>
 <td>collision rename</td>
+<td>hook name passed to module_invoke_all (migrate_overview)</td>
+<td>migrate/migrate.module:573</td>
+<td>migrate_overview() ran hook_migrate_overview on every module that implements it.</td>
+<td>The string is left as written, so the same hook runs. The function is renamed to anachron_migrate_overview; the implementations of other modules are unaffected. Not run.</td>
+<td>The string names a hook, not a function. Renaming it would change which hook runs, so a string passed to a hook dispatcher is never rewritten.</td>
+</tr>
+<tr>
+<td>collision rename</td>
 <td>import of a renamed function (use function NAME;)</td>
 <td>none in the views, media or link trees</td>
 <td>Imported a global function into a namespace.</td>
@@ -1295,12 +1303,28 @@
 <td>A normal page request never defined it under D7. src/Drupal/functions/d7/includes/bootstrap.php:92 checks defined() before it reads the constant.</td>
 </tr>
 <tr>
+<td>database</td>
+<td>a failed query run through a legacy <code>db_*</code> call</td>
+<td>src/Drupal/Cache/TrackedQuery.php (execute)</td>
+<td>views, and any caller that catches the error, showed nothing unless devel was on</td>
+<td>the error is written to the <code>database</code> log channel and rethrown, so the caller&#39;s catch still runs</td>
+<td>Drupal 7 logged an uncaught query error and not a caught one. Logging a caught one too keeps a failed view query visible.</td>
+</tr>
+<tr>
+<td>database</td>
+<td>{sessions} in a join (ctools object locks)</td>
+<td>src/Drupal/Database/EntityTable/SessionsTable.php</td>
+<td>kept a sessions row per session; a ctools object lock held by another session was reported</td>
+<td>the table reads as empty, so a lock held by another session is never reported and two editors can change the same object</td>
+<td>Drupal 11 keeps no session rows in the database, so there is nothing to read for other sessions.</td>
+</tr>
+<tr>
 <td>constants</td>
 <td>NODE_NEW_LIMIT</td>
 <td>docs/claims.md:76</td>
-<td>not defined in the Drupal 7 tree; only the views module reads it</td>
-<td>undefined constant</td>
-<td>Drupal 7 did not define it either, so a caller already failed under D7. The only users are in a module that anachron does not deliver.</td>
+<td>node.module defines it on each request as the request time minus 30 days; the views history handler reads it</td>
+<td>delivery rewrites each use to <code>\anachron_node_new_limit()</code>, which answers the request time less thirty days</td>
+<td>Changed, not a refusal. A constant would freeze at the first request in a persistent process, so each use becomes a call, as REQUEST_TIME does. Applies to code that delivery rewrites.</td>
 </tr>
 <tr>
 <td>contact</td>
@@ -1629,6 +1653,14 @@
 <td>had no core version requirement</td>
 <td>core refuses to enable the module unless anachron_ignore_core_requirement is set</td>
 <td>This is a deploy gate. The switch is off by default, and with it on the declared requirement is kept in anachron_core_requirement.</td>
+</tr>
+<tr>
+<td>update</td>
+<td>equivalent-update record from a newer core minor</td>
+<td>src/Drupal/Extension/LegacyUpdateHookRegistry.php</td>
+<td>had no equivalent-update records</td>
+<td>core&#39;s update requirements refuse the update with &quot;Missing updates for: System&quot; unless anachron_ignore_newer_equivalent_updates is set</td>
+<td>The switch is off by default. With it on, a record whose ran update is above the newest update in this code is left out of that check; the runner never reads the record, so the host&#39;s own pending updates still run.</td>
 </tr>
 <tr>
 <td>extension</td>
@@ -2032,6 +2064,22 @@
 </tr>
 <tr>
 <td>forms</td>
+<td><code>$form_state[...] = &amp;$x</code> in a converted module</td>
+<td>src/Php/SyntaxRewriter.php (formStateReferenceSites); views/includes/admin.inc:861</td>
+<td>Kept a reference from the form state to the caller&#39;s variable.</td>
+<td>The <code>&amp;</code> is dropped at delivery, so the form state holds a copy of the value. A later reassignment of the caller&#39;s variable is not seen through the form state.</td>
+<td>Drupal 11 passes the form state as an object, and PHP cannot bind a reference to a dimension of an object. Both copies hold the same object, so the difference shows only when the caller reassigns the variable.</td>
+</tr>
+<tr>
+<td>strings</td>
+<td><code>t()</code> as an array key in a converted module</td>
+<td>src/Php/SyntaxRewriter.php (translatedKeySites); views/handlers/views_handler_field.inc:833</td>
+<td><code>t()</code> returned a string, which PHP accepts as a key.</td>
+<td>A <code>t()</code> call that is a whole array key, or is followed by <code>=&gt;</code>, is cast to string at delivery. A <code>t()</code> used as a value is not cast.</td>
+<td>Drupal 11&#39;s <code>t()</code> returns a TranslatableMarkup object, and PHP refuses an object as a key with a TypeError.</td>
+</tr>
+<tr>
+<td>forms</td>
 <td>form_get_cache</td>
 <td>src/Drupal/functions/d7/includes/form.php</td>
 <td>Read cache_form, gave an immutable cached form a new build ID and loaded the build-info include files.</td>
@@ -2117,6 +2165,46 @@
 <td>on PHP 5 passed null to the missing argument; on PHP 8 raises ArgumentCountError</td>
 <td>skipped and recorded</td>
 <td>A skip keeps the page up. On PHP 8, D7 raised the same error, so no caller depends on the call.</td>
+</tr>
+<tr>
+<td>views</td>
+<td>implementation typed for a Drupal 11 view, called for a Drupal 7 view object</td>
+<td>src/Drupal/Extension/LegacyAlterModuleHandler.php (withViewObject)</td>
+<td>views_query_substitutions and views_analyze reached every implementation with the view, and no core class was typed for a Drupal 7 view</td>
+<td>skipped and recorded; an untyped Drupal 7 implementation still gets the view object</td>
+<td>Core&#39;s NodeViewsHooks, MediaHooks and UserViewsExecutionHooks type the argument as ViewExecutable, so a Drupal 7 view object raised a TypeError on every query. Drupal 7 had no such implementation, so no caller depends on the call.</td>
+</tr>
+<tr>
+<td>views</td>
+<td>Drupal 7 views UI page at a path where the view name is also a Drupal 11 config view</td>
+<td>src/Drupal/Routing/ViewsUiRouteProvider.php</td>
+<td>the Drupal 7 view of that name opened in its own views UI at admin/structure/views/view/{name}/...</td>
+<td>core&#39;s views UI serves the path for the config view, and the Drupal 7 view of that name cannot be edited there</td>
+<td>Drupal 11 core routes those paths for config views, and a config view keeps its own editor. Drupal 7 views with other names use their UI as before.</td>
+</tr>
+<tr>
+<td>views</td>
+<td>search filter, argument and score handlers, search module off</td>
+<td>src/Drupal/legacy-classes.php (SearchQuery); the converted modules/search.views.inc</td>
+<td>the search filter, argument and score were offered only while the search module was enabled</td>
+<td>the same. With search off, search_index is not in the views data, so the handler file is never loaded; a submitted search filter is dropped without a message. With search on, the handlers extend core&#39;s Drupal\search\SearchQuery.</td>
+<td>The handler class extends SearchQuery, and that class exists only while the search module is enabled. Loading the handler without it is a fatal error, so the handler is not offered.</td>
+</tr>
+<tr>
+<td>views</td>
+<td>search filter and argument match nothing unless search_node is enabled</td>
+<td>src/Drupal/functions/d7/modules/search.php (anachron_search_type); the converted views handlers, through CollisionIngest::searchTypes()</td>
+<td>Searched the node text that the search module indexed under type &#39;node&#39;. Search was part of core.</td>
+<td>The search filter and argument query type node_search, the type Drupal 11 writes for node text. Node text is indexed only while search_node is enabled, so without it the filter and argument match nothing. The converted views package does not depend on search_node; the site enables it.</td>
+<td>Drupal 11 moved node search to the search_node module, which stores its text under another type. One function holds the mapping, so the query and the search_index() shim agree.</td>
+</tr>
+<tr>
+<td>views</td>
+<td>ctools edit lock held by another session</td>
+<td>src/Drupal/Database/EntityTable/SessionsTable.php</td>
+<td>a second editor of a view was told it was locked by the first editor&#39;s session, with the lock&#39;s age and a break-lock link</td>
+<td>no lock is seen: the sessions join is an empty table, so two editors can open the same view and the last save wins</td>
+<td>Drupal 11 keeps no session rows in the database, so another session&#39;s lock cannot be read.</td>
 </tr>
 <tr>
 <td>hooks</td>
@@ -2339,7 +2427,7 @@
 <td>theme preprocess of a delivered module</td>
 <td>src/Drupal/Theme/Registry.php useRenamedTemplatePreprocess()</td>
 <td>The theme layer ran template_preprocess_HOOK for the module&#39;s hook.</td>
-<td>With the rename switch on, a module named anachron_* runs anachron_template_preprocess_HOOK in the same place for the hooks it declares, and core&#39;s same-name function does not run for those hooks. With the switch off, core&#39;s function runs as before.</td>
+<td>With the alias module installed, a module named anachron_* runs anachron_template_preprocess_HOOK in the same place for the hooks it declares, and core&#39;s same-name function does not run for those hooks. With the switch off, core&#39;s function runs as before.</td>
 <td>The rename moved the name, so the lookup follows it, keyed on the declaring module.</td>
 </tr>
 <tr>
@@ -2347,7 +2435,7 @@
 <td>module_hook, module_invoke, module_load_include, module_load_install and drupal_get_path with a Drupal 7 module name</td>
 <td>src/Drupal/functions/module.php; src/Drupal/functions/legacy-removed.php; src/Drupal/functions/common.php</td>
 <td>The Drupal 7 name identified the module.</td>
-<td>With the rename switch on, the Drupal 7 name resolves to its alias; an entry point file (module, install, theme) is looked up under the alias and any other include keeps its Drupal 7 name. Kept Drupal 7 hook implementations dispatch only when declared in the alias directory. With the switch off nothing changes.</td>
+<td>With the alias module installed, the Drupal 7 name resolves to its alias; an entry point file (module, install, theme) is looked up under the alias and any other include keeps its Drupal 7 name. Kept Drupal 7 hook implementations dispatch only when declared in the alias directory. With the switch off nothing changes.</td>
 <td>The installed module name is the alias when the rename is on.</td>
 </tr>
 <tr>
@@ -2629,6 +2717,14 @@
 <td>Returned the child links of the menu item from the menu_links table for the admin block.</td>
 <td>Returns an empty list.</td>
 <td>This port does not map Drupal 7 router items to Drupal 11 menu links, so admin blocks that depend on these links render with no child links.</td>
+</tr>
+<tr>
+<td>migrate</td>
+<td>d7_field_instance_settings on an entityreference field with no sort key</td>
+<td>src/Drupal/Migrate/FieldInstanceSettings.php</td>
+<td>Had no sort setting on the field.</td>
+<td>Fills in the default sort (none, ascending), so the field-instance migration runs past the field.</td>
+<td>Core calls array_filter() on the sort key and throws a TypeError when it is missing, which stops the migration. The default is the one core already uses for an empty sort.</td>
 </tr>
 <tr>
 <td>module</td>
@@ -3272,6 +3368,14 @@
 </tr>
 <tr>
 <td>theme</td>
+<td>theme hooks of a renamed module that share a name with its core module</td>
+<td>src/Drupal/Theme/Registry.php; src/Drupal/functions/theme.php</td>
+<td>Views registered views_view, views_view_table and the rest, and theme() ran them.</td>
+<td>The registry holds them as anachron_ plus the name, so core views keeps its own. theme() picks the legacy entry when the view is not a core view object. A render array with #theme gets core&#39;s definition.</td>
+<td>Drupal 11 core views uses the same theme hook names with a different view object.</td>
+</tr>
+<tr>
+<td>theme</td>
 <td>theme_disable</td>
 <td>src/Drupal/functions/d7/</td>
 <td>Compared array_search() with FALSE inside the assignment, so the position was a boolean and key 1 was unset.</td>
@@ -3309,6 +3413,14 @@
 <td>Read the nodes whose tnid matched the given id, keyed by language, with the node_access tag applied.</td>
 <td>Reads the translations of the node with the given id and leaves out translations the current user cannot view.</td>
 <td>Drupal 11 stores translations as entity translations, not as rows that share a tnid. A node and its translations form the same set that Drupal 7 grouped by tnid.</td>
+</tr>
+<tr>
+<td>schema</td>
+<td>hook_schema() of a Drupal 7 table whose serial column is not its primary key</td>
+<td>src/Drupal/Database/LegacyPrimaryKey.php, src/Drupal/Extension/LegacyAlterModuleHandler.php (invoke), src/Drupal/Extension/LegacyModuleInstaller.php (invoke)</td>
+<td>Created the table with the declared primary key. MySQL accepted the serial as an auto-increment column beside it.</td>
+<td>On SQLite the serial column becomes the primary key and the declared key becomes a unique key named legacy_primary. Other drivers get the schema unchanged.</td>
+<td>Drupal 11&#39;s SQLite driver adds a second PRIMARY KEY clause for the declared key, and SQLite refuses a table with two primary keys. The panopoly defaultconfig module declares such a table, defaultconfig_optionals.</td>
 </tr>
 <tr>
 <td>update</td>
@@ -3355,8 +3467,8 @@
 <td>user_delete_multiple</td>
 <td>src/Drupal/functions/d7/ (user_delete_multiple)</td>
 <td>Ran user_delete and entity_delete, deleted rows from users, users_roles and authmap, destroyed the sessions and reset the cache.</td>
-<td>Runs user_delete and entity_delete for D7 modules, deletes the accounts through the user storage, deletes the sessions and resets the cache. Rows in authmap are not removed.</td>
-<td>Drupal 11 keeps user data in several tables that the entity storage manages, so table-level deletes would miss some of them. This port does not check the authmap table.</td>
+<td>Runs user_delete and entity_delete for D7 modules, deletes the accounts through the user storage, deletes the sessions through core&#39;s user session repository and resets the cache. Rows in authmap are not removed.</td>
+<td>Drupal 11 keeps user data in several tables that the entity storage manages, so table-level deletes would miss some of them. This port does not check the authmap table. Core&#39;s repository ignores a missing sessions table, so on a site without one the account&#39;s sessions are not removed.</td>
 </tr>
 <tr>
 <td>user</td>
@@ -3405,6 +3517,14 @@
 <td>Stored any field on the account and kept the anonymous and authenticated roles on the account.</td>
 <td>Stores only the fields that exist on the entity. The anonymous and authenticated roles are dropped.</td>
 <td>Drupal 11 treats these two roles as implicit on every account, so an account cannot hold them as stored roles.</td>
+</tr>
+<tr>
+<td>user</td>
+<td>hook_user_presave, hook_user_insert, hook_user_update: the <code>$edit</code> argument</td>
+<td>src/Drupal/Extension/LegacyAlterModuleHandler.php (withUserSaveArguments)</td>
+<td>Passed the submitted form values as <code>$edit</code>, with the account and the category.</td>
+<td>Passes an empty <code>$edit</code>, the account as a Drupal 7 view of the entity, and the category <code>account</code>. On presave, a key the hook sets in <code>$edit</code> is written to the entity when the entity has that field; other keys are dropped.</td>
+<td>Drupal 11 passes the saved entity alone and keeps no submitted form values. Insert and update run after the save, so a write to <code>$edit</code> there changes nothing.</td>
 </tr>
 <tr>
 <td>user</td>

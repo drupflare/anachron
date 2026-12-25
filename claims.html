@@ -813,9 +813,14 @@
 <td>A page callback that answers one throws the 404, 403 or 503 exception.</td>
 </tr>
 <tr>
-<td><code>NODE_NEW_LIMIT</code>, <code>MAINTENANCE_MODE</code></td>
+<td><code>NODE_NEW_LIMIT</code></td>
+<td>Changed</td>
+<td>Not a constant. Delivery rewrites each use to <code>\anachron_node_new_limit()</code>, which answers the request time less thirty days, as Drupal 7&#39;s per-request define did.</td>
+</tr>
+<tr>
+<td><code>MAINTENANCE_MODE</code></td>
 <td>Refused</td>
-<td>Not defined, as in Drupal 7 on a normal page request (refusals.md). A constant would freeze at the first request in a persistent process. <code>PREG_CLASS_UNICODE_WORD_BOUNDARY</code> is defined (<code>UnicodeTest</code>).</td>
+<td>Not defined here, so this is an open gap (refusals.md). <code>PREG_CLASS_UNICODE_WORD_BOUNDARY</code> is defined (<code>UnicodeTest</code>).</td>
 </tr>
 <tr>
 <td><code>REQUEST_TIME</code></td>
@@ -861,6 +866,11 @@
 <td><code>!</code> placeholder in <code>t()</code>, <code>format_string()</code> and <code>watchdog()</code></td>
 <td>Preserved</td>
 <td>The value is inserted without escaping, as in Drupal 7. Drupal 11 drops the key and warns.</td>
+</tr>
+<tr>
+<td>A null placeholder value</td>
+<td>Preserved</td>
+<td>It prints as nothing, as in Drupal 7. Drupal 11 alone fails the request.</td>
 </tr>
 <tr>
 <td><code>token_replace()</code> options</td>
@@ -962,7 +972,7 @@
 <p>Security note. Tagging only narrows invalidation. It adds tags, and the response&#39;s contexts and max-age are merged, so the collector cannot make a response cacheable that core computed as uncacheable, and it never removes a context. <code>user_access()</code> without an account adds <code>user.permissions</code>, and <code>user_is_anonymous()</code> and <code>user_is_logged_in()</code> add <code>user.roles:authenticated</code>. Output that depends on the global <code>$user</code> read directly is not visible to the collector. That risk exists without the collector and is not made larger or smaller by it.</p>
 <p>Status. The tags are built and tested (<code>LegacyCacheTagsTest</code>, 14 tests, with a control that fails when invalidation is removed). The claim that scoped invalidation works for Drupal 7 code is a hypothesis with no figure: the hit rate and the fills per write have not been measured, because no Drupal 7 fixture renders yet. The experiment is a scripted read and write workload against a fixture whose modules use the Drupal 7 cache API, run with the collector on and off, reporting hit rate and fills per write with n and spread.</p>
 <h2 id="modules-named-like-core-modules">Modules Named Like Core Modules</h2>
-<p>A Drupal 7 contrib module whose machine name is also a Drupal 11 core module (<code>views</code>, <code>media</code>, <code>link</code> in Panopoly) is not delivered. Uploading it would replace the core module, and the core module is what answers to the name. The decision is a refusal, with the reasons below, not a bridge. <code>bin/convert-info.php --rename-core-collisions</code> and the <code>anachron_rename_core_collisions</code> switch are the opt-in alternative: the module is copied under an <code>anachron_</code> name (<code>anachron_views</code>, <code>anachron_views_ui</code>, <code>anachron_media</code>, <code>anachron_link</code>) and its functions that collide with core are renamed (<code>ModuleAliasesTest</code>, <code>LegacyInfoConverterTest</code>). No test renders a Views page, a media browser field or a link field through it, so the reasons below are not shown to change with the switch on.</p>
+<p>A Drupal 7 contrib module whose machine name is also a Drupal 11 core module (<code>views</code>, <code>media</code>, <code>link</code> in Panopoly; <code>migrate</code> in DKAN) is not delivered. Uploading it would replace the core module, and the core module is what answers to the name. The decision is a refusal, with the reasons below, not a bridge. <code>bin/convert-info.php --rename-core-collisions</code> is the opt-in alternative: the module is copied under an <code>anachron_</code> name (<code>anachron_views</code>, <code>anachron_views_ui</code>, <code>anachron_media</code>, <code>anachron_link</code>, <code>anachron_migrate</code>) and its functions that collide with core are renamed (<code>ModuleAliasesTest</code>, <code>LegacyInfoConverterTest</code>). No test renders a Views page, a media browser field or a link field through it, so the reasons below are not shown to change with the alias installed. The Drupal 7 name resolves to the alias only while the alias module is installed, so a site with core <code>media</code> and no <code>anachron_media</code> keeps core <code>media</code>.</p>
 <ul>
 <li><code>views</code>. Drupal 7 Views registered handlers and plugins as classes named in <code>hook_views_data()</code> and <code>hook_views_plugins()</code> arrays (<code>views_handler_field_date</code>). Drupal 11 Views looks plugins up by annotated class and stores views as config. A bridge that exposed <code>views_get_view()</code> under the old name would answer for the function and leave every handler array unreadable, which is the case where a defined name hides a behavior that is gone.</li>
 <li><code>media</code>. Drupal 7 media is a file entity with a browser widget and a <code>media_internet</code> provider layer. Drupal 11 media is its own content entity with its own field types and source plugins. Code written against the Drupal 7 file-entity API has no counterpart to call. This was not checked function by function.</li>
