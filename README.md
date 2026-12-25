@@ -124,17 +124,11 @@ With the version switch on, an extension needs no `core_version_requirement`. Th
 stays in `anachron_core_requirement` on the extension's info array, so a report can say how many
 extensions ran past what they declared.
 
-Core's extension discovery builds its info parser before the container exists, so the version
-switch has to be set before Composer's autoloader runs. `settings.php` is too late for it. Set
-the key from the front controller or from a PHP `auto_prepend_file`.
+Both switches can be set in `settings.php`. An installer that runs before that file exists sets
+`$GLOBALS['conf']` from the script that starts it.
 
 ```php
-$GLOBALS['conf']['anachron_ignore_core_requirement'] = true;
-```
-
-The field switch is read when the container builds, and `settings.php` works for it.
-
-```php
+$settings['anachron_ignore_core_requirement'] = true;
 $settings['anachron_legacy_field_access'] = true;
 ```
 
