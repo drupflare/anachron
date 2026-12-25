@@ -86,4 +86,35 @@ final class LegacyClassNamesTest extends TestCase
 
 		self::assertTrue($take(new \Symfony\Component\EventDispatcher\EventDispatcher()));
 	}
+
+	public function testADrupalSevenCatchOfFieldExceptionCatchesTheCoreOne(): void
+	{
+		try {
+			throw new \Drupal\Core\Field\FieldException('gone');
+		} catch (\FieldException $caught) {
+			self::assertSame('gone', $caught->getMessage());
+		}
+	}
+
+	public function testADrupalSevenSearchQueryIsTheCoreSearchQueryOnceSearchIsLoaded(): void
+	{
+		$src = dirname(__DIR__, 3) . '/vendor/drupal/core/modules/search/src/';
+		$loader = static function (string $class) use ($src): void {
+			$prefix = 'Drupal\\search\\';
+			$file = $src . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+			if (str_starts_with($class, $prefix) && is_file($file)) {
+				require $file;
+			}
+		};
+		spl_autoload_register($loader);
+		try {
+			self::assertTrue(class_exists('SearchQuery'));
+			self::assertSame(
+				\Drupal\search\SearchQuery::class,
+				(new \ReflectionClass('SearchQuery'))->getName(),
+			);
+		} finally {
+			spl_autoload_unregister($loader);
+		}
+	}
 }

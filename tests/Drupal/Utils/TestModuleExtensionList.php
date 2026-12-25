@@ -21,6 +21,7 @@ final class TestModuleExtensionList extends ModuleExtensionList
 			'cache_shape_example',
 			'anachron_link',
 			'anachron_needs_body',
+			'serial_key_example',
 		];
 		foreach ($test_modules as $test_module) {
 			$extensions[$test_module] = new Extension(

@@ -390,8 +390,19 @@ namespace {
 	}
 
 	// the new class is aliased only when the old name is first asked for, so node is not autoloaded
+	// a catch never autoloads, so a name drupal 7 code catches is aliased up front
+	if (
+		!class_exists('FieldException', false) &&
+		class_exists('Drupal\Core\Field\FieldException')
+	) {
+		class_alias('Drupal\Core\Field\FieldException', 'FieldException');
+	}
+
 	spl_autoload_register(static function (string $class): void {
-		static $moved = ['Drupal\node\NodeForm' => 'Drupal\node\Form\NodeForm'];
+		static $moved = [
+			'Drupal\node\NodeForm' => 'Drupal\node\Form\NodeForm',
+			'SearchQuery' => 'Drupal\search\SearchQuery',
+		];
 		if (isset($moved[$class]) && class_exists($moved[$class])) {
 			class_alias($moved[$class], $class);
 		}
@@ -402,11 +413,9 @@ namespace {
 
 	// Core's extension discovery builds its own InfoParser before any container exists, so a
 	// decorator cannot reach it and it refuses an info file with no core_version_requirement
-	// anywhere in the tree. With the switch on, the legacy parser takes that class name first.
-	if (
-		!empty($GLOBALS['conf'][LegacyInfoParser::SWITCH]) &&
-		!class_exists('Drupal\Core\Extension\InfoParser', false)
-	) {
+	// anywhere in the tree. The legacy parser takes that class name first and reads the switch when
+	// it parses, so a switch set in settings.php counts.
+	if (!class_exists('Drupal\Core\Extension\InfoParser', false)) {
 		class_alias(LegacyInfoParser::class, 'Drupal\Core\Extension\InfoParser');
 	}
 }

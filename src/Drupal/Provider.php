@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Drupal;
 
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceProviderBase;
+use Drupal\Core\Routing\RouteProvider;
 use Drupal\Core\Template\Loader\FilesystemLoader;
 use Drupflare\Anachron\Drupal\Asset\RetrofitJsCollectionRenderer;
 use Drupflare\Anachron\Drupal\Asset\RetrofitLibraryDiscovery;
@@ -28,6 +29,7 @@ use Drupflare\Anachron\Drupal\Extension\LegacyAlterModuleHandler;
 use Drupflare\Anachron\Drupal\Extension\LegacyModuleInstaller;
 use Drupflare\Anachron\Drupal\Extension\LegacyModuleExtensionList;
 use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
+use Drupflare\Anachron\Drupal\Extension\LegacyUpdateHookRegistry;
 use Drupflare\Anachron\Drupal\Field\FieldTypePluginManager;
 use Drupflare\Anachron\Drupal\Field\FormatterPluginManager;
 use Drupflare\Anachron\Drupal\Field\WidgetPluginManager;
@@ -39,6 +41,7 @@ use Drupflare\Anachron\Drupal\Language\GlobalLanguageSetter;
 use Drupflare\Anachron\Drupal\Menu\LocalActionManager;
 use Drupflare\Anachron\Drupal\Menu\LocalTaskManager;
 use Drupflare\Anachron\Drupal\Menu\MenuLinkManager;
+use Drupflare\Anachron\Drupal\Migrate\ProcessPluginManager;
 use Drupflare\Anachron\Drupal\ParamConverter\PageArgumentsConverter;
 use Drupflare\Anachron\Drupal\Path\CurrentPathStack;
 use Drupflare\Anachron\Drupal\Render\AttachmentResponseSubscriber;
@@ -48,6 +51,7 @@ use Drupflare\Anachron\Drupal\Render\RetrofitHtmlResponseAttachmentsProcessor;
 use Drupflare\Anachron\Drupal\Routing\HookAdminPaths;
 use Drupflare\Anachron\Drupal\Routing\HookMenuRegistry;
 use Drupflare\Anachron\Drupal\Routing\HookMenuRoutes;
+use Drupflare\Anachron\Drupal\Routing\ViewsUiRouteProvider;
 use Drupflare\Anachron\Drupal\Template\RetrofitExtension;
 use Drupflare\Anachron\Drupal\Theme\Registry;
 use Drupflare\Anachron\Drupal\Translation\LegacyTranslationManager;
@@ -125,6 +129,13 @@ class Provider extends ServiceProviderBase
 			(new ChildDefinition('module_installer'))
 				->setClass(LegacyModuleInstaller::class)
 				->setDecoratedService('module_installer'),
+		);
+
+		$container->setDefinition(
+			LegacyUpdateHookRegistry::class,
+			(new ChildDefinition('update.update_hook_registry'))
+				->setClass(LegacyUpdateHookRegistry::class)
+				->setDecoratedService('update.update_hook_registry'),
 		);
 
 		$container
@@ -237,6 +248,15 @@ class Provider extends ServiceProviderBase
 			);
 		}
 
+		if ($container->has('plugin.manager.migrate.process')) {
+			$container->setDefinition(
+				ProcessPluginManager::class,
+				(new ChildDefinition('plugin.manager.migrate.process'))
+					->setClass(ProcessPluginManager::class)
+					->setDecoratedService('plugin.manager.migrate.process'),
+			);
+		}
+
 		$container
 			->register(RetrofitTitleResolver::class)
 			->setDecoratedService('title_resolver')
@@ -310,6 +330,15 @@ class Provider extends ServiceProviderBase
 			$container
 				->getDefinition('string_translation')
 				->setClass(LegacyTranslationManager::class);
+		}
+		// the kernel test proxy takes no constructor arguments, so it keeps its class.
+		if (
+			$container->hasDefinition('router.route_provider') &&
+			$container->getDefinition('router.route_provider')->getClass() === RouteProvider::class
+		) {
+			$container
+				->getDefinition('router.route_provider')
+				->setClass(ViewsUiRouteProvider::class);
 		}
 		if ($container->hasDefinition('extension.list.module')) {
 			$container

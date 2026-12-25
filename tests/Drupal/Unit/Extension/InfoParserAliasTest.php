@@ -13,9 +13,9 @@ final class InfoParserAliasTest extends TestCase
 		self::assertSame('legacy', $this->resolvedParser(true));
 	}
 
-	public function testSwitchOffLeavesCoreInfoParserAlone(): void
+	public function testASwitchSetAfterTheAutoloaderStillFindsTheLegacyParser(): void
 	{
-		self::assertSame('core', $this->resolvedParser(false));
+		self::assertSame('legacy', $this->resolvedParser(false));
 	}
 
 	private function resolvedParser(bool $switch): string

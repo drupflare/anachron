@@ -6,6 +6,7 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Extension;
 
 use Drupal\Component\FileCache\FileCacheFactory;
 use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\Config\Config;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ExtensionDiscovery;
@@ -159,7 +160,23 @@ final class DeliveredModulesTest extends TestCase
 		self::assertSame('modules/contrib/solo', $list->getPath('solo'));
 	}
 
-	private function list(): LegacyModuleExtensionList
+	public function testALookupMadeWhileTheListIsBeingBuiltDoesNotRebuildIt(): void
+	{
+		$handler = $this->createStub(ModuleHandlerInterface::class);
+		$handler->method('buildModuleDependencies')->willReturnArgument(0);
+		$list = $this->list($handler);
+		$alters = 0;
+		$handler->method('alter')->willReturnCallback(function () use ($list, &$alters): void {
+			if (++$alters > 3) {
+				throw new \RuntimeException('the list was rebuilt inside its own build');
+			}
+			$list->getPath('solo');
+		});
+
+		self::assertSame('modules/contrib/solo', $list->getPath('solo'));
+	}
+
+	private function list(?ModuleHandlerInterface $handler = null): LegacyModuleExtensionList
 	{
 		$discovery = $this->createStub(ExtensionDiscovery::class);
 		$discovery->method('scan')->willReturn([
@@ -171,9 +188,9 @@ final class DeliveredModulesTest extends TestCase
 			'module',
 			$this->createStub(CacheBackendInterface::class),
 			$this->createStub(InfoParserInterface::class),
-			$this->createStub(ModuleHandlerInterface::class),
+			$handler ?? $this->createStub(ModuleHandlerInterface::class),
 			$this->createStub(StateInterface::class),
-			$this->createStub(ConfigFactoryInterface::class),
+			$this->configFactory(),
 			$this->createStub(ProfileExtensionList::class),
 			null,
 			[],
@@ -211,6 +228,15 @@ final class DeliveredModulesTest extends TestCase
 				return $this->fake;
 			}
 		};
+	}
+
+	private function configFactory(): ConfigFactoryInterface
+	{
+		$config = $this->createStub(Config::class);
+		$config->method('get')->willReturn([]);
+		$factory = $this->createStub(ConfigFactoryInterface::class);
+		$factory->method('get')->willReturn($config);
+		return $factory;
 	}
 
 	private function scanned(string $name): Extension
