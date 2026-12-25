@@ -45,3 +45,53 @@ export {
 	type ServiceDriftRefused,
 	type ServiceDriftResult
 } from './service-drift.js';
+export { rewriteIncludes } from './legacy-include.js';
+export { rewriteImports, type ImportRefused, type ImportResult } from './legacy-import.js';
+export { rewriteDisplayOptions } from './legacy-display.js';
+export { rewriteConfigExport } from './legacy-config-export.js';
+export { rewriteDispatch } from './legacy-dispatch.js';
+export { rewriteAddIndex } from './legacy-add-index.js';
+export { rewriteDbSelect } from './legacy-db-select.js';
+export { HOOK_INFO_SUFFIX, rewriteHookInfo } from './legacy-hook-info.js';
+export {
+	rewriteSyntax,
+	type SyntaxOptions,
+	type SyntaxRefused,
+	type SyntaxResult
+} from './syntax-rewriter.js';
+export {
+	indexParameterTypes,
+	parameterTypeIndex,
+	rewriteParameterTypes,
+	type ParameterIndex
+} from './parameter-type.js';
+export {
+	parseInfoFormat,
+	type PhpArray,
+	type PhpKey,
+	type PhpValue
+} from './drupal-info-format.js';
+export {
+	convertInfo,
+	dependencyName,
+	kindOf,
+	toYaml,
+	type InfoConversion
+} from './legacy-info-converter.js';
+export {
+	rewriteTree,
+	type TreeConverted,
+	type TreeInfo,
+	type TreeOptions,
+	type TreeRefused,
+	type TreeReport,
+	type TreeResult
+} from './rewrite-tree.js';
+export {
+	coreCollisions,
+	locate,
+	matchNames,
+	moduleSymbols,
+	type Collision,
+	type Symbols
+} from './core-collisions.js';

@@ -1,8 +1,8 @@
 /**
  * Rewrites `create_function()` calls to static closures, at delivery time.
  *
- * This is the TypeScript form of the create_function sites in the PHP `SyntaxRewriter`. The
- * package has no port of the rest of that class, so this rewrite touches only those calls. A call
+ * This is the TypeScript form of the create_function sites in the PHP `SyntaxRewriter`; the rest of
+ * that class is in `syntax-rewriter.ts`, which calls `createFunctionSites`. A call
  * whose two arguments are literals becomes a static closure with the same code. A double quoted
  * body may interpolate `$name` or `{$name}`; each interpolation becomes a concatenation inside the
  * single quoted literal it sits in, and the variables are passed with `use`. A call that cannot be
@@ -120,8 +120,22 @@ type Built = { closure: string } | { reason: string };
 /** rewrites the create_function calls in a source, and lists the ones it leaves */
 export function rewriteCreateFunction(source: string): CreateFunctionResult {
 	const tokens = tokenize(source);
-	const replace = new Map<number, string>();
 	const refused: CreateFunctionRefused[] = [];
+	const replace = createFunctionSites(tokens, refused);
+	if (replace.size === 0) return { code: source, refused };
+	const code = tokens.map((token, index) => replace.get(index) ?? token.s).join('');
+	return { code, refused };
+}
+
+/**
+ * The replacement at each create_function call: the closure at the name's index and '' at each
+ * later token of the call. A call that stays is appended to `refused`.
+ */
+export function createFunctionSites(
+	tokens: PhpToken[],
+	refused: CreateFunctionRefused[]
+): Map<number, string> {
+	const replace = new Map<number, string>();
 
 	tokens.forEach((token, index) => {
 		if (token.t !== 'T_STRING' || token.s.toLowerCase() !== 'create_function') return;
@@ -159,10 +173,7 @@ export function rewriteCreateFunction(source: string): CreateFunctionResult {
 		replace.set(index, built.closure + '\n'.repeat(Math.max(0, pad)));
 		for (let k = index + 1; k <= end; k++) replace.set(k, '');
 	});
-
-	if (replace.size === 0) return { code: source, refused };
-	const code = tokens.map((token, index) => replace.get(index) ?? token.s).join('');
-	return { code, refused };
+	return replace;
 }
 
 /** the index of the nearest token whose kind is not in `skip`, moving by `step`, or -1 */

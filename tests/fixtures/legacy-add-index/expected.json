@@ -1,0 +1,38 @@
+[
+	{
+		"name": "a removed connection method is renamed",
+		"code": "<?php\n$p = $this->connection->getPrefix();\n$q = $c->getPrefix($table);\n$tablePrefix = 'tablePrefix';\n"
+	},
+	{
+		"name": "a three-argument call on a schema variable",
+		"code": "<?php\n$schema->addIndex($t, 'n', ['f'], db_index_spec($t, ['f']));\n"
+	},
+	{
+		"name": "a three-argument call chained on schema()",
+		"code": "<?php\n$this->connection->schema()->addIndex($db['table'], $db['column'], array($db['column']), db_index_spec($db['table'], array($db['column'])));\n"
+	},
+	{
+		"name": "the method name in lower case",
+		"code": "<?php\n$s->addindex($t, 'n', ['f'], db_index_spec($t, ['f']));\n"
+	},
+	{
+		"name": "a call that already has the spec",
+		"code": "<?php\n$s->addIndex($t, 'n', $f, $spec);\n$s->addIndex($t, 'n');\n"
+	},
+	{
+		"name": "other names and call kinds",
+		"code": "<?php\n$s->addIndexes($t, 'n', ['f']);\naddIndex($t, 'n', ['f']);\nFoo::addIndex($t, 'n', ['f']);\n$s->addIndex($t, ...$rest);\n$s->addIndex(...$args);\n$s->addIndex(table: $t, name: 'n', fields: ['f']);\n$s->addIndex($t, 'n', ['f'],);\n"
+	},
+	{
+		"name": "a function call in the table or fields",
+		"code": "<?php\n$s->addIndex(table_name(), 'n', ['f']);\n$s->addIndex($t, 'n', fields_for($t));\n$s->addIndex($t, 'n', new Fields());\n$s->addIndex($t, 'n', array($f->list()));\n"
+	},
+	{
+		"name": "a comment inside the call",
+		"code": "<?php\n$s->addIndex($t, /* the name */ 'n', ['f']);\n"
+	},
+	{
+		"name": "no call at all",
+		"code": "<?php\n$x = 1;\n"
+	}
+]

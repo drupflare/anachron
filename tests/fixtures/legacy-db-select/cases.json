@@ -1,0 +1,82 @@
+[
+	{
+		"name": "table only on the active connection",
+		"code": "<?php\nDatabase::getConnection()->select('node');\n"
+	},
+	{
+		"name": "table and alias",
+		"code": "<?php\nDatabase::getConnection()->select('node', 'n');\n"
+	},
+	{
+		"name": "table, alias and options with no connection arguments",
+		"code": "<?php\nDatabase::getConnection()->select('node', 'n', $o);\n"
+	},
+	{
+		"name": "target only",
+		"code": "<?php\nDatabase::getConnection('slave')->select('node');\n"
+	},
+	{
+		"name": "target and key with options",
+		"code": "<?php\nDatabase::getConnection('slave', 'other')->select('node', 'n', $o);\n"
+	},
+	{
+		"name": "key from a variable with an array literal of options",
+		"code": "<?php\nDatabase::getConnection($t, $k)->select('node', 'n', array('fetch' => 1));\n"
+	},
+	{
+		"name": "views query keeps its chain",
+		"code": "<?php\n$query = Database::getConnection($target, $key)\n      ->select($this->base_table, $this->base_table, $options)\n      ->addTag('views');\n"
+	},
+	{
+		"name": "fully qualified global class",
+		"code": "<?php\n\\Database::getConnection()->select('node');\n"
+	},
+	{
+		"name": "core class in a namespace is left alone",
+		"code": "<?php\n\\Drupal\\Core\\Database\\Database::getConnection()->select('node');\n"
+	},
+	{
+		"name": "other class is left alone",
+		"code": "<?php\nFoo::getConnection()->select('node');\n"
+	},
+	{
+		"name": "query call is left alone",
+		"code": "<?php\nDatabase::getConnection()->query('SELECT 1');\n"
+	},
+	{
+		"name": "select without a table is left alone",
+		"code": "<?php\nDatabase::getConnection()->select();\n"
+	},
+	{
+		"name": "three connection arguments are left alone",
+		"code": "<?php\nDatabase::getConnection(1, 2, 3)->select('node');\n"
+	},
+	{
+		"name": "a trailing comma in the connection arguments is left alone",
+		"code": "<?php\nDatabase::getConnection('a',)->select('node');\n"
+	},
+	{
+		"name": "a named argument is left alone",
+		"code": "<?php\nDatabase::getConnection(target: 'a')->select('node');\n"
+	},
+	{
+		"name": "a spread argument is left alone",
+		"code": "<?php\nDatabase::getConnection()->select(...$args);\n"
+	},
+	{
+		"name": "four select arguments are left alone",
+		"code": "<?php\nDatabase::getConnection()->select('node', 'n', 1, 2);\n"
+	},
+	{
+		"name": "a line comment between the calls is left alone",
+		"code": "<?php\nDatabase::getConnection() // the default\n  ->select('node');\n"
+	},
+	{
+		"name": "a comment inside the options is left alone",
+		"code": "<?php\nDatabase::getConnection()->select('node', 'n', [/* none */]);\n"
+	},
+	{
+		"name": "a connection assigned to a variable is left alone",
+		"code": "<?php\n$db = Database::getConnection();\n"
+	}
+]

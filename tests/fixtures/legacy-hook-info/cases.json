@@ -1,0 +1,54 @@
+[
+	{
+		"name": "a top-level hook_info is renamed and wrapped",
+		"code": "<?php\n\nfunction mymod_hook_info() {\n  return ['x' => ['group' => 'other']];\n}\n"
+	},
+	{
+		"name": "a method named hook_info inside a class is left alone",
+		"code": "<?php\nclass A {\n  public function foo_hook_info() {}\n}\n"
+	},
+	{
+		"name": "a function inside a block is left alone",
+		"code": "<?php\nif (TRUE) {\n  function mymod_hook_info() {}\n}\n"
+	},
+	{
+		"name": "a name without the hook_info suffix is left alone",
+		"code": "<?php\nfunction mymod_info() {}\n"
+	},
+	{
+		"name": "a by-reference function is left alone",
+		"code": "<?php\nfunction &mymod_hook_info() {}\n"
+	},
+	{
+		"name": "two hook_info functions keep their order",
+		"code": "<?php\nfunction a_hook_info() {}\nfunction b_hook_info() {}\n"
+	},
+	{
+		"name": "a closing tag gets an open tag before the wrappers",
+		"code": "<?php\nfunction mymod_hook_info() {\n  return [];\n}\n?>\n"
+	},
+	{
+		"name": "inline html at the end gets an open tag",
+		"code": "<?php\nfunction mymod_hook_info() {\n  return [];\n}\n?>\ntext\n"
+	},
+	{
+		"name": "a comment between function and name is skipped",
+		"code": "<?php\nfunction /* c */ mymod_hook_info() {}\n"
+	},
+	{
+		"name": "a name with a dash does not match",
+		"code": "<?php\nfunction my-mod_hook_info() {}\n"
+	},
+	{
+		"name": "a brace inside a plain string does not change depth",
+		"code": "<?php\n$s = \"{\";\nfunction mymod_hook_info() {}\n"
+	},
+	{
+		"name": "an interpolated brace is balanced before the function",
+		"code": "<?php\n$s = \"{$x}\";\nfunction mymod_hook_info() {}\n"
+	},
+	{
+		"name": "no hook_info text at all",
+		"code": "<?php\nfunction plain() {}\n"
+	}
+]

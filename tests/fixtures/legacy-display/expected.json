@@ -1,0 +1,46 @@
+[
+	{
+		"name": "form display with a hidden type",
+		"code": "<?php\n$fields['x']->setDisplayOptions('form', ['region' => 'hidden']);\n"
+	},
+	{
+		"name": "view display with double quotes and array()",
+		"code": "<?php\n$f->setDisplayOptions(\"view\", array(\"region\" => \"hidden\", \"weight\" => 1));\n"
+	},
+	{
+		"name": "options across lines with tabs around the arrow",
+		"code": "<?php\n$f->setDisplayOptions(\n\t'form',\n\tarray(\n\t\t'region'\t=>\t'hidden',\n\t),\n);\n"
+	},
+	{
+		"name": "mixed quotes are rewritten as the type and value are written",
+		"code": "<?php\n$f->setDisplayOptions('form', ['region' => \"hidden\"]);\n"
+	},
+	{
+		"name": "a nested array stops the options and nothing is written",
+		"code": "<?php\n$f->setDisplayOptions('form', ['settings' => ['x' => 1], 'type' => 'hidden']);\n"
+	},
+	{
+		"name": "a call inside the options stops the options",
+		"code": "<?php\n$f->setDisplayOptions('form', ['type' => trim($x), 'weight' => 1]);\n"
+	},
+	{
+		"name": "a type other than hidden is left alone",
+		"code": "<?php\n$f->setDisplayOptions('form', ['type' => 'text_default']);\n"
+	},
+	{
+		"name": "a display other than form or view is left alone",
+		"code": "<?php\n$f->setDisplayOptions('display', ['type' => 'hidden']);\n"
+	},
+	{
+		"name": "a non-breaking space is not whitespace here",
+		"code": "<?php\n$f->setDisplayOptions('form', ['type' => 'hidden']);\n"
+	},
+	{
+		"name": "two calls in one file",
+		"code": "<?php\n$a->setDisplayOptions('form', ['region' => 'hidden']);\n$b->setDisplayOptions('view', ['region' => 'hidden']);\n"
+	},
+	{
+		"name": "no setDisplayOptions in the source",
+		"code": "<?php\n$x = ['type' => 'hidden'];\n"
+	}
+]

@@ -18,8 +18,9 @@ final class SyntaxRewriter
 	 *
 	 * @param string|null $requestTime
 	 *   An expression that answers the current request time. When set, every use of the
-	 *   REQUEST_TIME constant becomes that expression, because a constant freezes at the first
-	 *   request in a process that serves many. Null leaves the constant alone.
+	 *   REQUEST_TIME constant becomes that expression, and every use of NODE_NEW_LIMIT becomes
+	 *   `\anachron_node_new_limit()`, because a constant freezes at the first request in a process
+	 *   that serves many. Null leaves both constants alone.
 	 * @param array<int, string> $untypedParameters
 	 *   Parameter names, without the dollar sign, whose `array` type is dropped. Code written
 	 *   for an array that a host now passes as an object, one that reads like an array, fails
@@ -27,11 +28,14 @@ final class SyntaxRewriter
 	 *   reference marker, because a parent method that takes the value rejects a reference.
 	 * @param DeprecationRewriter|null $deprecations
 	 *   A rewriter to run on the output of the other rewrites. Null skips it.
+	 * @param array<int, string> $legacyCalls
+	 *   More function names, lowercase, whose calls go to their `legacy_` helper.
 	 */
 	public function __construct(
 		private readonly ?string $requestTime = null,
 		private readonly array $untypedParameters = [],
 		private readonly ?DeprecationRewriter $deprecations = null,
+		private readonly array $legacyCalls = [],
 	) {}
 
 	/**
@@ -53,7 +57,11 @@ final class SyntaxRewriter
 		$replace =
 			$this->requestTimeSites($tokens, $refused) +
 			$this->createFunctionSites($tokens, $refused) +
-			$this->untypedSites($tokens);
+			$this->untypedSites($tokens) +
+			$this->legacyCallSites($tokens) +
+			$this->formStateReferenceSites($tokens) +
+			$this->translatedKeySites($tokens);
+		[$before, $after] = $this->positionalSites($tokens);
 		foreach ($tokens as $index => $token) {
 			if ($token !== '{' || $index === 0 || !$this->startsOffset($tokens, $index, $replace)) {
 				continue;
@@ -66,10 +74,13 @@ final class SyntaxRewriter
 			$replace[$close] = ']';
 		}
 		$out = $code;
-		if ($replace !== []) {
+		if ($replace !== [] || $before !== []) {
 			$out = '';
 			foreach ($tokens as $index => $token) {
-				$out .= $replace[$index] ?? (is_array($token) ? $token[1] : $token);
+				$out .=
+					($before[$index] ?? '') .
+					($replace[$index] ?? (is_array($token) ? $token[1] : $token)) .
+					($after[$index] ?? '');
 			}
 		}
 
@@ -277,7 +288,7 @@ final class SyntaxRewriter
 							$replace[$default['token']] = 'null';
 							$inserts .=
 								" if ({$default['name']} === null) { " .
-								"{$default['name']} = {$this->requestTime}; }";
+								"{$default['name']} = {$default['expression']}; }";
 						}
 						$replace[$index] = '{' . $inserts;
 						$awaitBody = null;
@@ -312,12 +323,21 @@ final class SyntaxRewriter
 				$pending = 'function';
 			} elseif ($token[0] === T_CONST) {
 				$const = true;
-			} elseif ($this->isRequestTime($tokens, $index)) {
+			} elseif (($constant = $this->timeConstantAt($tokens, $index)) !== null) {
+				$expression =
+					$constant === 'NODE_NEW_LIMIT'
+						? '\anachron_node_new_limit()'
+						: $this->requestTime;
 				$open = $this->innermostParameters($parens);
 				$name =
 					$const || $open === null ? null : $this->directDefault($tokens, $index, $open);
 				if ($name !== null) {
-					$defaults[$open][] = ['token' => $index, 'name' => $name, 'line' => $token[2]];
+					$defaults[$open][] = [
+						'token' => $index,
+						'name' => $name,
+						'line' => $token[2],
+						'expression' => $expression,
+					];
 					continue;
 				}
 				$reason = match (true) {
@@ -327,7 +347,7 @@ final class SyntaxRewriter
 					default => null,
 				};
 				if ($reason === null) {
-					$replace[$index] = $this->requestTime;
+					$replace[$index] = $expression;
 				} else {
 					$refused[] = ['line' => $token[2], 'reason' => $reason];
 				}
@@ -604,6 +624,371 @@ final class SyntaxRewriter
 			return null;
 		}
 		return $tokens[$variable][1];
+	}
+
+	// calls PHP 8 turns fatal on a value PHP 7 only warned about; each goes to its legacy_ helper
+	private const LEGACY_CALLS = [
+		'count',
+		'implode',
+		'in_array',
+		'array_keys',
+		'array_values',
+		'array_merge',
+		'array_key_exists',
+		'fgetcsv',
+		'fgets',
+		'fread',
+		'fwrite',
+		'fclose',
+	];
+	// the array functions a Drupal 7 tree calls, which PHP 8 throws on where PHP 7 warned for a null;
+	// array_multisort is out because its by-reference variadic arguments cannot pass through a helper
+	public const D7_ARRAY_CALLS = [
+		'array_chunk',
+		'array_column',
+		'array_combine',
+		'array_count_values',
+		'array_diff',
+		'array_diff_assoc',
+		'array_diff_key',
+		'array_fill_keys',
+		'array_filter',
+		'array_flip',
+		'array_intersect',
+		'array_intersect_key',
+		'array_is_list',
+		'array_key_first',
+		'array_key_last',
+		'array_map',
+		'array_merge_recursive',
+		'array_pad',
+		'array_pop',
+		'array_product',
+		'array_push',
+		'array_rand',
+		'array_reduce',
+		'array_replace',
+		'array_replace_recursive',
+		'array_reverse',
+		'array_search',
+		'array_shift',
+		'array_slice',
+		'array_splice',
+		'array_sum',
+		'array_unique',
+		'array_unshift',
+		'array_walk',
+		'array_walk_recursive',
+		'arsort',
+		'asort',
+		'current',
+		'end',
+		// not an array function: Drupal 7 code tests what t() returned, which is now an object
+		'is_string',
+		'key',
+		'krsort',
+		'ksort',
+		'max',
+		'min',
+		'natcasesort',
+		'natsort',
+		'next',
+		'prev',
+		'reset',
+		'rsort',
+		'shuffle',
+		'sizeof',
+		'sort',
+		'uasort',
+		'uksort',
+		'usort',
+	];
+	// a name before one of these is a member, a declaration or a namespace path, not a call
+	private const NOT_A_CALL = [
+		T_OBJECT_OPERATOR,
+		T_NULLSAFE_OBJECT_OPERATOR,
+		T_DOUBLE_COLON,
+		T_FUNCTION,
+		T_NEW,
+		T_CONST,
+		T_NAMESPACE,
+		T_USE,
+	];
+
+	/**
+	 * Renames each call to a function PHP 8 made fatal on a value PHP 7 accepted to its helper.
+	 *
+	 * The helper lives in polyfills.php and returns what PHP 7 returned. A file that declares its
+	 * own function of the same name keeps its calls, because the rename would send them elsewhere.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 *
+	 * @return array<int, string>
+	 *   The helper name at each name token index.
+	 */
+	private function legacyCallSites(array $tokens): array
+	{
+		$methods = $this->methodParameterLists($tokens);
+		$declared = [];
+		foreach ($tokens as $index => $token) {
+			$name = $this->nextNonSpace($tokens, $index);
+			if (!$this->isToken($token, T_FUNCTION) || $name < 0) {
+				continue;
+			}
+			$open = $this->nextNonSpace($tokens, $name);
+			if ($this->isToken($tokens[$name], T_STRING) && $open >= 0 && !isset($methods[$open])) {
+				$declared[strtolower($tokens[$name][1])] = true;
+			}
+		}
+		$replace = [];
+		foreach ($tokens as $index => $token) {
+			if (
+				!is_array($token) ||
+				!in_array($token[0], [T_STRING, T_NAME_FULLY_QUALIFIED], true)
+			) {
+				continue;
+			}
+			$short = strtolower(ltrim($token[1], '\\'));
+			if (
+				(!in_array($short, self::LEGACY_CALLS, true) &&
+					!in_array($short, $this->legacyCalls, true)) ||
+				isset($declared[$short]) ||
+				!$this->isCallName($tokens, $index)
+			) {
+				continue;
+			}
+			$qualifier = $token[0] === T_NAME_FULLY_QUALIFIED ? '\\' : '';
+			$replace[$index] = $qualifier . 'legacy_' . $short;
+		}
+		return $replace;
+	}
+
+	/**
+	 * Checks whether a name token is followed by a parenthesis and is not a member or declaration.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $index
+	 *   Index of the name token.
+	 *
+	 * @return bool
+	 *   True when the name opens a call of a plain function name.
+	 */
+	private function isCallName(array $tokens, int $index): bool
+	{
+		$open = $this->nextNonSpace($tokens, $index);
+		$prev = $this->previousNonSpace($tokens, $index);
+		$member =
+			$prev >= 0 &&
+			is_array($tokens[$prev]) &&
+			in_array($tokens[$prev][0], self::NOT_A_CALL, true);
+		return $open >= 0 && $tokens[$open] === '(' && !$member;
+	}
+
+	/**
+	 * Drops the reference marker from an assignment into `$form_state`.
+	 *
+	 * Drupal 11 passes the form state as an object, and PHP cannot bind a reference to a dimension
+	 * of an object. The value is copied instead, so a later reassignment of the caller's variable
+	 * is not seen through the form state.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 *
+	 * @return array<int, string>
+	 *   An empty string at the marker of each such assignment, and at the space after it.
+	 */
+	private function formStateReferenceSites(array $tokens): array
+	{
+		$replace = [];
+		foreach ($tokens as $index => $token) {
+			if (!$this->isToken($token, T_VARIABLE) || $token[1] !== '$form_state') {
+				continue;
+			}
+			$k = $this->nextNonSpace($tokens, $index);
+			if ($k < 0 || $tokens[$k] !== '[') {
+				continue;
+			}
+			while ($k >= 0 && $tokens[$k] === '[') {
+				$close = $this->closingBracket($tokens, $k);
+				$k = $close === null ? -1 : $this->nextNonSpace($tokens, $close);
+			}
+			if ($k < 0 || $tokens[$k] !== '=') {
+				continue;
+			}
+			$marker = $this->nextNonSpace($tokens, $k);
+			if ($marker >= 0 && $this->isReferenceOrSpread($tokens[$marker])) {
+				$replace[$marker] = '';
+				if ($this->isToken($tokens[$marker + 1] ?? null, T_WHITESPACE)) {
+					$replace[$marker + 1] = '';
+				}
+			}
+		}
+		return $replace;
+	}
+
+	/**
+	 * Casts each `t()` call that is an array key to a string.
+	 *
+	 * Drupal 7 `t()` returned a string, and Drupal 11 returns an object, which PHP refuses as a
+	 * key. A call is a key when it is a whole dimension (`$a[t('x')]`) or is followed by `=>`. A
+	 * call used as a value, or inside a larger expression, is left as written.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 *
+	 * @return array<int, string>
+	 *   The text `(string) t` at the name of each such call.
+	 */
+	private function translatedKeySites(array $tokens): array
+	{
+		$replace = [];
+		foreach ($tokens as $index => $token) {
+			if (
+				!$this->isToken($token, T_STRING) ||
+				strtolower($token[1]) !== 't' ||
+				!$this->isCallName($tokens, $index)
+			) {
+				continue;
+			}
+			$close = $this->closingBracket($tokens, $this->nextNonSpace($tokens, $index));
+			if ($close === null) {
+				continue;
+			}
+			$after = $this->nextNonSpace($tokens, $close);
+			$bracket = $this->previousNonSpace($tokens, $index);
+			$base = $bracket >= 0 ? $this->previousNonSpace($tokens, $bracket) : -1;
+			$key = $after >= 0 && $this->isToken($tokens[$after], T_DOUBLE_ARROW);
+			$dimension =
+				$bracket >= 0 &&
+				$tokens[$bracket] === '[' &&
+				$after >= 0 &&
+				$tokens[$after] === ']' &&
+				$base >= 0 &&
+				(is_array($tokens[$base])
+					? $this->isToken($tokens[$base], T_VARIABLE)
+					: in_array($tokens[$base], [']', ')'], true));
+			if ($key || $dimension) {
+				$replace[$index] = '(string) ' . $token[1];
+			}
+		}
+		return $replace;
+	}
+
+	/**
+	 * Finds the bracket that closes the one at an index.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $open
+	 *   Index of an opening parenthesis, bracket or brace.
+	 *
+	 * @return int|null
+	 *   The index of the closing token, or null when the list ends first.
+	 */
+	private function closingBracket(array $tokens, int $open): ?int
+	{
+		$depth = 0;
+		for ($k = $open, $count = count($tokens); $k < $count; $k++) {
+			$token = $tokens[$k];
+			if ($token === '(' || $token === '[' || $this->opens($token)) {
+				$depth++;
+			} elseif (in_array($token, [')', ']', '}'], true) && --$depth === 0) {
+				return $k;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Wraps the argument array of each call_user_func_array() in legacy_positional().
+	 *
+	 * PHP 8 reads a string key as a named argument and fails when no parameter has that name; PHP 7
+	 * ignored the key. The wrap is on the argument and not the call, so the callable still resolves
+	 * in the caller's scope.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 *
+	 * @return array{0: array<int, string>, 1: array<int, string>}
+	 *   The text to write before the first token of each argument array, and after its last.
+	 */
+	private function positionalSites(array $tokens): array
+	{
+		$before = [];
+		$after = [];
+		foreach ($tokens as $index => $token) {
+			if (
+				!$this->isToken($token, T_STRING) ||
+				strtolower($token[1]) !== 'call_user_func_array' ||
+				!$this->isCallName($tokens, $index)
+			) {
+				continue;
+			}
+			$span = $this->secondArgument($tokens, $this->nextNonSpace($tokens, $index));
+			if ($span === null) {
+				continue;
+			}
+			[$first, $last] = $span;
+			$colon = $this->nextNonSpace($tokens, $first);
+			$named =
+				$this->isToken($tokens[$first], T_STRING) && $colon >= 0 && $tokens[$colon] === ':';
+			if ($named || $this->isToken($tokens[$first], T_ELLIPSIS)) {
+				continue;
+			}
+			$before[$first] = 'legacy_positional(';
+			$after[$last] = ')';
+		}
+		return [$before, $after];
+	}
+
+	/**
+	 * Finds the first and last significant token of the second argument of a call.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $open
+	 *   Index of the call's parenthesis.
+	 *
+	 * @return array{int, int}|null
+	 *   The indexes, or null when the call does not have exactly two arguments with content.
+	 */
+	private function secondArgument(array $tokens, int $open): ?array
+	{
+		$depth = 0;
+		$commas = [];
+		$close = null;
+		for ($k = $open + 1, $count = count($tokens); $k < $count; $k++) {
+			$token = $tokens[$k];
+			if ($depth === 0 && $token === ')') {
+				$close = $k;
+				break;
+			}
+			if ($depth === 0 && $token === ',') {
+				$commas[] = $k;
+			} elseif ($token === '(' || $token === '[' || $this->opens($token)) {
+				$depth++;
+			} elseif (in_array($token, [')', ']', '}'], true)) {
+				$depth--;
+			}
+		}
+		if ($close === null || count($commas) !== 1) {
+			return null;
+		}
+		$first = null;
+		$last = null;
+		for ($k = $commas[0] + 1; $k < $close; $k++) {
+			if (
+				is_array($tokens[$k]) &&
+				in_array($tokens[$k][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)
+			) {
+				continue;
+			}
+			$first ??= $k;
+			$last = $k;
+		}
+		return $first === null ? null : [$first, $last];
 	}
 
 	/**
@@ -1142,8 +1527,32 @@ final class SyntaxRewriter
 				));
 	}
 
+	// the time constants whose uses become an expression; NODE_NEW_LIMIT is a Drupal 7 define per request
+	private const TIME_CONSTANTS = ['REQUEST_TIME', 'NODE_NEW_LIMIT'];
+
 	/**
-	 * Checks whether the token at an index is a use of the request time constant.
+	 * Names the time constant that the token at an index is a use of.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $index
+	 *   Index of the token.
+	 *
+	 * @return string|null
+	 *   A name from TIME_CONSTANTS, or null when the token is not a use of one.
+	 */
+	private function timeConstantAt(array $tokens, int $index): ?string
+	{
+		foreach (self::TIME_CONSTANTS as $name) {
+			if ($this->isTimeConstant($tokens, $index, $name)) {
+				return $name;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Checks whether the token at an index is a use of the named time constant.
 	 *
 	 * A property, a class constant, a function call, a declaration and a named argument share
 	 * the name and are not uses.
@@ -1152,14 +1561,16 @@ final class SyntaxRewriter
 	 *   The token list.
 	 * @param int $index
 	 *   Index of the token.
+	 * @param string $name
+	 *   The constant's name, from TIME_CONSTANTS.
 	 *
 	 * @return bool
 	 *   True for the bare or fully qualified name used as a value.
 	 */
-	private function isRequestTime(array $tokens, int $index): bool
+	private function isTimeConstant(array $tokens, int $index, string $name): bool
 	{
 		$token = $tokens[$index];
-		$names = [T_STRING => 'REQUEST_TIME', T_NAME_FULLY_QUALIFIED => '\REQUEST_TIME'];
+		$names = [T_STRING => $name, T_NAME_FULLY_QUALIFIED => '\\' . $name];
 		if (($names[$token[0]] ?? null) !== $token[1]) {
 			return false;
 		}

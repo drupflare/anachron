@@ -1,0 +1,501 @@
+[
+	{
+		"name": "empty source",
+		"code": ""
+	},
+	{
+		"name": "no open tag: nothing is read as code",
+		"code": "plain text $s{0}\n"
+	},
+	{
+		"name": "curly offset on a variable",
+		"code": "<?php $c = $s{0};"
+	},
+	{
+		"name": "curly offset with a space before the brace",
+		"code": "<?php $c = $s {0};"
+	},
+	{
+		"name": "curly offset after a property",
+		"code": "<?php $c = $o->name{0};"
+	},
+	{
+		"name": "chained curly offsets",
+		"code": "<?php $c = $a[1]{2}{3};"
+	},
+	{
+		"name": "curly offset holds an expression",
+		"code": "<?php $c = $s{$i + 1};"
+	},
+	{
+		"name": "curly offset nested in a curly offset",
+		"code": "<?php $c = $s{$t{0}};"
+	},
+	{
+		"name": "empty braces are not an offset",
+		"code": "<?php $y = $s{};"
+	},
+	{
+		"name": "a block after a call is not an offset",
+		"code": "<?php function f() { return g(); }"
+	},
+	{
+		"name": "a block after a semicolon is not an offset",
+		"code": "<?php $a = 1; { $b = 2; }"
+	},
+	{
+		"name": "a semicolon inside braces is not an offset",
+		"code": "<?php $c = $s{0; 1};"
+	},
+	{
+		"name": "string interpolation is left alone",
+		"code": "<?php $m = \"{$s}\";"
+	},
+	{
+		"name": "offset after a call result is left alone",
+		"code": "<?php $c = f($x){0};"
+	},
+	{
+		"name": "curly offset across lines keeps the lines",
+		"code": "<?php\n$c = $s{\n0\n};\n"
+	},
+	{
+		"name": "request time: plain use",
+		"code": "<?php $t = REQUEST_TIME;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: fully qualified",
+		"code": "<?php $t = \\REQUEST_TIME;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: lower case is another name",
+		"code": "<?php $t = request_time;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: class constant is another name",
+		"code": "<?php $t = Foo::REQUEST_TIME;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: property is another name",
+		"code": "<?php $t = $o->REQUEST_TIME;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: function name is another name",
+		"code": "<?php function REQUEST_TIME() {} $t = REQUEST_TIME();",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: named argument is left alone",
+		"code": "<?php f(REQUEST_TIME: 1);",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: use statement is left alone",
+		"code": "<?php use REQUEST_TIME;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a top-level constant is refused",
+		"code": "<?php const T = REQUEST_TIME;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a class constant is refused",
+		"code": "<?php class A { const T = REQUEST_TIME; }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a class property is refused",
+		"code": "<?php class A { public $t = REQUEST_TIME; }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: inside a method is rewritten",
+		"code": "<?php class A { public function f() { return REQUEST_TIME; } }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a default gets a null check",
+		"code": "<?php function f($t = REQUEST_TIME) { return $t; }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a default after a comma",
+		"code": "<?php function f($a, $t = REQUEST_TIME) { return $t; }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a default with a reference marker",
+		"code": "<?php function f(&$t = REQUEST_TIME) { return $t; }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a closure default with a use clause",
+		"code": "<?php $f = function ($t = REQUEST_TIME) use ($x) { return $t; };",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: two defaults in one list",
+		"code": "<?php function f($a = REQUEST_TIME, $b = REQUEST_TIME) { return $a; }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a default that is part of an expression is refused",
+		"code": "<?php function f($t = REQUEST_TIME + 1) { return $t; }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: an arrow function default is refused",
+		"code": "<?php $f = fn($t = REQUEST_TIME) => $t;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a promoted default is refused",
+		"code": "<?php class A { public function __construct(private $t = REQUEST_TIME) {} }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a default in a bodiless declaration is refused",
+		"code": "<?php interface I { public function f($t = REQUEST_TIME); }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a typed default is refused",
+		"code": "<?php function f(int $t = REQUEST_TIME) { return $t; }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: a default inside an array is refused",
+		"code": "<?php function f($a = [REQUEST_TIME]) { return $a; }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "request time: an empty expression is the empty string",
+		"code": "<?php $t = REQUEST_TIME;",
+		"requestTime": ""
+	},
+	{
+		"name": "request time: off when not configured",
+		"code": "<?php $t = REQUEST_TIME;"
+	},
+	{
+		"name": "node new limit: plain use",
+		"code": "<?php $t = NODE_NEW_LIMIT;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "node new limit: fully qualified",
+		"code": "<?php $t = \\NODE_NEW_LIMIT;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "node new limit: class constant is another name",
+		"code": "<?php $t = Foo::NODE_NEW_LIMIT;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "node new limit: a default gets a null check",
+		"code": "<?php function f($t = NODE_NEW_LIMIT) { return $t; }",
+		"requestTime": "time()"
+	},
+	{
+		"name": "node new limit: a top-level constant is refused",
+		"code": "<?php const T = NODE_NEW_LIMIT;",
+		"requestTime": "time()"
+	},
+	{
+		"name": "node new limit: off when not configured",
+		"code": "<?php $t = NODE_NEW_LIMIT;"
+	},
+	{
+		"name": "untyped: array type dropped",
+		"code": "<?php function f(array $form_state) { return $form_state; }",
+		"untypedParameters": [
+			"form_state",
+			"node"
+		]
+	},
+	{
+		"name": "untyped: nullable array dropped",
+		"code": "<?php function f(?array $node) { return $node; }",
+		"untypedParameters": [
+			"form_state",
+			"node"
+		]
+	},
+	{
+		"name": "untyped: array or null dropped",
+		"code": "<?php function f(array|null $node) { return $node; }",
+		"untypedParameters": [
+			"form_state",
+			"node"
+		]
+	},
+	{
+		"name": "untyped: other type kept",
+		"code": "<?php function f(int $node) { return $node; }",
+		"untypedParameters": [
+			"form_state",
+			"node"
+		]
+	},
+	{
+		"name": "untyped: method drops the reference too",
+		"code": "<?php class A { public function f(array &$node) { return $node; } }",
+		"untypedParameters": [
+			"form_state",
+			"node"
+		]
+	},
+	{
+		"name": "untyped: function keeps the reference",
+		"code": "<?php function f(array &$node) { return $node; }",
+		"untypedParameters": [
+			"form_state",
+			"node"
+		]
+	},
+	{
+		"name": "untyped: promoted property keeps its type",
+		"code": "<?php class A { public function __construct(private array $node) {} }",
+		"untypedParameters": [
+			"form_state",
+			"node"
+		]
+	},
+	{
+		"name": "untyped: variadic keeps the reference rule",
+		"code": "<?php function f(array ...$node) { return $node; }",
+		"untypedParameters": [
+			"form_state",
+			"node"
+		]
+	},
+	{
+		"name": "untyped: a variable outside a parameter list is untouched",
+		"code": "<?php $node = array(1);",
+		"untypedParameters": [
+			"form_state",
+			"node"
+		]
+	},
+	{
+		"name": "untyped: a name not listed is untouched",
+		"code": "<?php function f(array $other) { return $other; }",
+		"untypedParameters": [
+			"form_state",
+			"node"
+		]
+	},
+	{
+		"name": "legacy call: count",
+		"code": "<?php $n = count($a);"
+	},
+	{
+		"name": "legacy call: fully qualified",
+		"code": "<?php $n = \\count($a);"
+	},
+	{
+		"name": "legacy call: mixed case lowered in the helper name",
+		"code": "<?php $n = Count($a);"
+	},
+	{
+		"name": "legacy call: method is not renamed",
+		"code": "<?php $n = $o->count($a);"
+	},
+	{
+		"name": "legacy call: static method is not renamed",
+		"code": "<?php $n = Foo::count($a);"
+	},
+	{
+		"name": "legacy call: a function declared in the file keeps its calls",
+		"code": "<?php function count($a) { return 1; } $n = count($a);"
+	},
+	{
+		"name": "legacy call: a method of the same name does not block the rename",
+		"code": "<?php class A { public function count($a) { return 1; } } $n = count($x);"
+	},
+	{
+		"name": "legacy call: space before the paren",
+		"code": "<?php $n = implode ($a, $b);"
+	},
+	{
+		"name": "legacy call: a name without a call is untouched",
+		"code": "<?php $f = 'count'; $n = count;"
+	},
+	{
+		"name": "legacy call: new of the name is not a call",
+		"code": "<?php $x = new count();"
+	},
+	{
+		"name": "legacy call: every listed helper",
+		"code": "<?php in_array($a, $b); array_keys($a); array_values($a); array_merge($a, $b); array_key_exists($a, $b); fgetcsv($h); fgets($h); fread($h, 1); fwrite($h, 'x'); fclose($h); implode(',', $a);"
+	},
+	{
+		"name": "positional: argument array wrapped",
+		"code": "<?php call_user_func_array($f, $args);"
+	},
+	{
+		"name": "positional: list literal wrapped",
+		"code": "<?php call_user_func_array($f, [1, 2]);"
+	},
+	{
+		"name": "positional: named key left alone",
+		"code": "<?php call_user_func_array($f, key: $args);"
+	},
+	{
+		"name": "positional: spread left alone",
+		"code": "<?php call_user_func_array($f, ...$args);"
+	},
+	{
+		"name": "positional: three arguments left alone",
+		"code": "<?php call_user_func_array($f, $args, $extra);"
+	},
+	{
+		"name": "positional: comment-only second argument left alone",
+		"code": "<?php call_user_func_array($f, /* none */ );"
+	},
+	{
+		"name": "positional: method is not renamed",
+		"code": "<?php $o->call_user_func_array($f, $args);"
+	},
+	{
+		"name": "create_function: literal arguments",
+		"code": "<?php $f = create_function('$a', 'return $a;');"
+	},
+	{
+		"name": "create_function: interpolated variable",
+		"code": "<?php $f = create_function('$p', \"return '$path' . \\$p;\");"
+	},
+	{
+		"name": "create_function: refused when not literal",
+		"code": "<?php $f = create_function($c, 'return 1;');"
+	},
+	{
+		"name": "legacy call extra: a listed name is renamed",
+		"code": "<?php $x = entity_delete_multiple('node', $ids);",
+		"legacyCalls": [
+			"entity_delete_multiple"
+		]
+	},
+	{
+		"name": "legacy call extra: a name not listed is left alone",
+		"code": "<?php $x = entity_delete_multiple('node', $ids);"
+	},
+	{
+		"name": "legacy call extra: a name declared in the file keeps its calls",
+		"code": "<?php function entity_delete_multiple($t, $ids) {} $x = entity_delete_multiple('node', $ids);",
+		"legacyCalls": [
+			"entity_delete_multiple"
+		]
+	},
+	{
+		"name": "legacy call: is_string reads a translated string as a string",
+		"code": "<?php $label = is_string($subtype['category']) ? $subtype['category'] : $subtype['category'][0];",
+		"legacyCalls": ["is_string"]
+	},
+	{
+		"name": "legacy call extra: a method is not renamed",
+		"code": "<?php $o->entity_delete_multiple('node', $ids);",
+		"legacyCalls": [
+			"entity_delete_multiple"
+		]
+	},
+	{
+		"name": "legacy call extra: fully qualified keeps the backslash",
+		"code": "<?php $x = \\entity_delete_multiple('node', $ids);",
+		"legacyCalls": [
+			"entity_delete_multiple"
+		]
+	},
+	{
+		"name": "legacy call extra: a mixed-case list entry never matches, as in PHP",
+		"code": "<?php $x = entity_delete_multiple('node', $ids);",
+		"legacyCalls": [
+			"Entity_Delete_Multiple"
+		]
+	},
+	{
+		"name": "deprecations: dynamic properties on, nothing to do",
+		"code": "<?php class A { public function f() { $this->x = 1; } }",
+		"deprecations": {}
+	},
+	{
+		"name": "deprecations: dynamic properties off",
+		"code": "<?php class A { public function f() { return 1; } }",
+		"deprecations": {
+			"allowDynamicProperties": false
+		}
+	},
+	{
+		"name": "deprecations: refusals follow the syntax refusals",
+		"code": "<?php\nfunction f($t = REQUEST_TIME) { return $t; }\n$x = \"${name}\";\n$c = $s{0};",
+		"requestTime": "time()",
+		"deprecations": {
+			"allowDynamicProperties": false
+		}
+	},
+	{
+		"name": "mixed: every rewrite in one file",
+		"code": "<?php\nclass A {\n\tpublic function f(array $node, $t = REQUEST_TIME) {\n\t\t$n = count($node) + $s{0};\n\t\treturn call_user_func_array($g, $node) . REQUEST_TIME;\n\t}\n}\n$f = create_function('$a', 'return $a;');\n",
+		"requestTime": "time()",
+		"untypedParameters": [
+			"node"
+		]
+	},
+	{
+		"name": "multi-line file keeps every line",
+		"code": "<?php\n$f = create_function(\n'$a',\n'return $a;'\n);\n$n = count(\n$a\n);\n$t = REQUEST_TIME;\n",
+		"requestTime": "time()"
+	},
+	{
+		"name": "form state: reference marker dropped",
+		"code": "<?php $form_state['view'] = &$view;"
+	},
+	{
+		"name": "form state: space after the marker",
+		"code": "<?php $form_state['view'] = & $view;"
+	},
+	{
+		"name": "form state: nested dimensions",
+		"code": "<?php $form_state['a']['b'] = &$view;"
+	},
+	{
+		"name": "form state: a whole-variable reference is kept",
+		"code": "<?php $form_state = &$view;"
+	},
+	{
+		"name": "form state: another array keeps its reference",
+		"code": "<?php $values['view'] = &$view;"
+	},
+	{
+		"name": "t() as a dimension is cast to string",
+		"code": "<?php $options[t('Fields')] = 1;"
+	},
+	{
+		"name": "t() as an array key before => is cast to string",
+		"code": "<?php $a = [t('Fields') => 1];"
+	},
+	{
+		"name": "t() as a value is kept",
+		"code": "<?php $a = [t('Fields')];"
+	},
+	{
+		"name": "t() inside a concatenated key is kept",
+		"code": "<?php $a[t('x') . 'y'] = 1;"
+	},
+	{
+		"name": "d7 array calls renamed when the tree asks for them",
+		"code": "<?php $a = array_filter($b); sort($c); $s->sort($d); $m = max($x, $y);",
+		"legacyCalls": [
+			"array_filter",
+			"sort",
+			"max"
+		]
+	}
+]

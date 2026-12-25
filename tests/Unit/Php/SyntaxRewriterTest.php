@@ -164,6 +164,18 @@ final class SyntaxRewriterTest extends TestCase
 				"<?php define('X', REQUEST_TIME);",
 				"<?php define('X', time_now());",
 			],
+			'node new limit' => [
+				'<?php $t = NODE_NEW_LIMIT;',
+				'<?php $t = \anachron_node_new_limit();',
+			],
+			'node new limit fully qualified' => [
+				'<?php $t = \NODE_NEW_LIMIT;',
+				'<?php $t = \anachron_node_new_limit();',
+			],
+			'node new limit in a comparison' => [
+				'<?php if ($c > NODE_NEW_LIMIT) {}',
+				'<?php if ($c > \anachron_node_new_limit()) {}',
+			],
 		];
 	}
 
@@ -186,6 +198,9 @@ final class SyntaxRewriterTest extends TestCase
 			'function call' => ['<?php $a = REQUEST_TIME();'],
 			'constant declaration' => ['<?php class C { const REQUEST_TIME = 1; }'],
 			'function declaration' => ['<?php function REQUEST_TIME() { return 1; }'],
+			'node new limit call' => ['<?php $a = NODE_NEW_LIMIT();'],
+			'node new limit class constant' => ['<?php $a = Node::NODE_NEW_LIMIT;'],
+			'node new limit string' => ["<?php \$s = 'NODE_NEW_LIMIT';"],
 			'longer name' => ['<?php $a = REQUEST_TIME_FLOAT + MY_REQUEST_TIME;'],
 			'named argument' => ['<?php f(REQUEST_TIME: 1);'],
 		];
@@ -217,6 +232,10 @@ final class SyntaxRewriterTest extends TestCase
 				'a parameter default',
 			],
 			'global constant' => ['<?php const STARTED = REQUEST_TIME;', 'a constant declaration'],
+			'node new limit in a constant' => [
+				'<?php const STARTED = NODE_NEW_LIMIT;',
+				'a constant declaration',
+			],
 			'class constant' => [
 				'<?php class C { const STARTED = REQUEST_TIME; }',
 				'a constant declaration',
@@ -290,6 +309,21 @@ final class SyntaxRewriterTest extends TestCase
 
 		$this->assertSame(
 			'<?php function f($t = null) { if ($t === null) { $t = time_now(); } return $t; }',
+			$out,
+		);
+		$this->assertSame([], $refused);
+	}
+
+	public function testNodeNewLimitDefaultBecomesNullAndAssignsInTheBody(): void
+	{
+		$refused = [];
+		$out = (new SyntaxRewriter('time_now()'))->rewrite(
+			'<?php function f($t = NODE_NEW_LIMIT) { return $t; }',
+			$refused,
+		);
+
+		$this->assertSame(
+			'<?php function f($t = null) { if ($t === null) { $t = \anachron_node_new_limit(); } return $t; }',
 			$out,
 		);
 		$this->assertSame([], $refused);
@@ -647,6 +681,289 @@ final class SyntaxRewriterTest extends TestCase
 	public function testDeprecationsStayAsWrittenWithoutARewriter(): void
 	{
 		$source = '<?php function f(Foo $a = null) { return (boolean) $a; }';
+		$this->assertSame($source, (new SyntaxRewriter())->rewrite($source));
+	}
+
+	/**
+	 * Calls PHP 8 turns into fatal errors, with the output of the rewrite.
+	 *
+	 * @return array<string, array{string, string}>
+	 *   Source and expected output, keyed by case name.
+	 */
+	public static function legacyCallCases(): array
+	{
+		return [
+			'count' => ['<?php count($a);', '<?php legacy_count($a);'],
+			'count with mode' => [
+				'<?php count($a, COUNT_RECURSIVE);',
+				'<?php legacy_count($a, COUNT_RECURSIVE);',
+			],
+			'implode' => [
+				"<?php \$s = implode(',', \$a);",
+				"<?php \$s = legacy_implode(',', \$a);",
+			],
+			'in_array' => ['<?php in_array($x, $h);', '<?php legacy_in_array($x, $h);'],
+			'array_keys' => ['<?php array_keys($a);', '<?php legacy_array_keys($a);'],
+			'array_values' => ['<?php array_values($a);', '<?php legacy_array_values($a);'],
+			'array_merge' => ['<?php array_merge($a, $b);', '<?php legacy_array_merge($a, $b);'],
+			'array_key_exists' => [
+				'<?php array_key_exists($k, $o);',
+				'<?php legacy_array_key_exists($k, $o);',
+			],
+			'fgetcsv' => ['<?php fgetcsv($h);', '<?php legacy_fgetcsv($h);'],
+			'fgets' => ['<?php fgets($h);', '<?php legacy_fgets($h);'],
+			'fread' => ['<?php fread($h, 8);', '<?php legacy_fread($h, 8);'],
+			'fwrite' => ['<?php fwrite($h, $s);', '<?php legacy_fwrite($h, $s);'],
+			'fclose' => ['<?php fclose($h);', '<?php legacy_fclose($h);'],
+			'fully qualified' => ['<?php \count($a);', '<?php \legacy_count($a);'],
+			'call_user_func_array' => [
+				'<?php call_user_func_array($cb, $args);',
+				'<?php call_user_func_array($cb, legacy_positional($args));',
+			],
+			'call_user_func_array with a literal' => [
+				'<?php call_user_func_array([$this, "f"], [1, 2]);',
+				'<?php call_user_func_array([$this, "f"], legacy_positional([1, 2]));',
+			],
+		];
+	}
+
+	/**
+	 * Names and text that look like the calls but are not calls to the function.
+	 *
+	 * @return array<string, array{string}>
+	 *   Source that must come back byte-identical.
+	 */
+	public static function legacyCallLookalikes(): array
+	{
+		return [
+			'method' => ['<?php $o->count($a);'],
+			'nullsafe method' => ['<?php $o?->fgetcsv($h);'],
+			'static method' => ['<?php Foo::implode(",", $a);'],
+			'declaration' => ['<?php class C { public function count($a) {} }'],
+			'string' => ["<?php \$s = 'count(\$a)';"],
+			'comment' => ['<?php // fclose($h);'],
+			'constant name without a call' => ['<?php $x = count;'],
+			'function name in a string call' => ['<?php $f = "count";'],
+			'file that declares its own count' => [
+				'<?php namespace A; function count($x) { return 1; } count($y);',
+			],
+		];
+	}
+
+	#[DataProvider('legacyCallCases')]
+	public function testPhp8FatalCallsAreRenamedToHelpers(string $source, string $expected): void
+	{
+		$this->assertSame($expected, (new SyntaxRewriter())->rewrite($source));
+	}
+
+	#[DataProvider('legacyCallCases')]
+	public function testRenamedCallsPassPhpLint(string $source, string $expected): void
+	{
+		$this->assertSame(0, $this->lint((new SyntaxRewriter())->rewrite($source)));
+	}
+
+	#[DataProvider('legacyCallLookalikes')]
+	public function testOtherCallsAndTextAreReturnedByteIdentical(string $source): void
+	{
+		$this->assertSame($source, (new SyntaxRewriter())->rewrite($source));
+	}
+
+	public function testRenamedCallsKeepTheLineCount(): void
+	{
+		$source = "<?php\n\$n = count(\n\t\$a\n);\n\$s = fgetcsv(\$h);\n";
+		$rewritten = (new SyntaxRewriter())->rewrite($source);
+
+		$this->assertSame(
+			"<?php\n\$n = legacy_count(\n\t\$a\n);\n\$s = legacy_fgetcsv(\$h);\n",
+			$rewritten,
+		);
+	}
+
+	/**
+	 * @return array<string, array{string, string}>
+	 */
+	public static function nullArrayCallCases(): array
+	{
+		return [
+			'by value' => ['<?php array_filter($a);', '<?php legacy_array_filter($a);'],
+			'by reference' => ['<?php sort($a);', '<?php legacy_sort($a);'],
+			'by reference with a flag' => [
+				'<?php ksort($a, SORT_STRING);',
+				'<?php legacy_ksort($a, SORT_STRING);',
+			],
+			'fully qualified' => ['<?php \array_pop($a);', '<?php \legacy_array_pop($a);'],
+			'sizeof' => ['<?php sizeof($a);', '<?php legacy_sizeof($a);'],
+			'a method is left alone' => ['<?php $this->sort($a);', '<?php $this->sort($a);'],
+		];
+	}
+
+	#[DataProvider('nullArrayCallCases')]
+	public function testNullArrayCallsGoToTheirHelpersOnlyForD7Trees(
+		string $source,
+		string $expected,
+	): void {
+		$rewriter = new SyntaxRewriter(legacyCalls: SyntaxRewriter::D7_ARRAY_CALLS);
+		$this->assertSame($expected, $rewriter->rewrite($source));
+		$this->assertSame($source, (new SyntaxRewriter())->rewrite($source));
+	}
+
+	public function testNullArrayCallsKeepTheirLineCountAndPassLint(): void
+	{
+		$source = "<?php\n\$n = array_filter(\n\t\$a\n);\nsort(\$b);\n";
+		$rewritten = (new SyntaxRewriter(legacyCalls: SyntaxRewriter::D7_ARRAY_CALLS))->rewrite(
+			$source,
+		);
+
+		$this->assertSame(
+			"<?php\n\$n = legacy_array_filter(\n\t\$a\n);\nlegacy_sort(\$b);\n",
+			$rewritten,
+		);
+		$this->assertSame(0, $this->lint($rewritten));
+	}
+
+	public function testAFileThatDeclaresANullArrayNameKeepsItsCalls(): void
+	{
+		$source = "<?php\nsort(\$a);\nfunction sort(\$a) {}\n";
+		$this->assertSame(
+			$source,
+			(new SyntaxRewriter(legacyCalls: SyntaxRewriter::D7_ARRAY_CALLS))->rewrite($source),
+		);
+	}
+
+	public function testAnExtraLegacyCallIsRenamedOnlyWhenAskedAndNotInAFileThatDeclaresIt(): void
+	{
+		$call = "<?php\nentity_delete_multiple('node', \$ids);\n";
+		$rewriter = new SyntaxRewriter(legacyCalls: ['entity_delete_multiple']);
+
+		$this->assertSame(
+			"<?php\nlegacy_entity_delete_multiple('node', \$ids);\n",
+			$rewriter->rewrite($call),
+		);
+		$this->assertSame($call, (new SyntaxRewriter())->rewrite($call));
+		$declaring = $call . "function entity_delete_multiple(\$type, \$ids) {}\n";
+		$this->assertSame($declaring, $rewriter->rewrite($declaring));
+	}
+
+	/**
+	 * Reference assignments into `$form_state`, which Drupal 11 passes as an object.
+	 *
+	 * @return array<string, array{string, string}>
+	 *   The source and what the rewrite must give.
+	 */
+	public static function formStateReferenceCases(): array
+	{
+		return [
+			'one dimension' => [
+				"<?php \$form_state['view'] = &\$view;",
+				"<?php \$form_state['view'] = \$view;",
+			],
+			'nested dimensions' => [
+				"<?php \$form_state['a']['b'] = &\$view;",
+				"<?php \$form_state['a']['b'] = \$view;",
+			],
+			'space after the marker' => [
+				"<?php \$form_state['view'] = & \$view;",
+				"<?php \$form_state['view'] = \$view;",
+			],
+		];
+	}
+
+	/**
+	 * Reference assignments that PHP 8 accepts, so they stay as written.
+	 *
+	 * @return array<string, array{string}>
+	 *   Source that must come back byte-identical.
+	 */
+	public static function formStateReferenceLookalikes(): array
+	{
+		return [
+			'other array' => ["<?php \$values['view'] = &\$view;"],
+			'whole variable' => ['<?php $form_state = &$view;'],
+			'value copy' => ["<?php \$form_state['view'] = \$view;"],
+		];
+	}
+
+	/**
+	 * Calls to `t()` used as array keys, which Drupal 11 returns as objects.
+	 *
+	 * @return array<string, array{string, string}>
+	 *   The source and what the rewrite must give.
+	 */
+	public static function translatedKeyCases(): array
+	{
+		return [
+			'dimension' => [
+				"<?php \$options[t('Fields')] = 1;",
+				"<?php \$options[(string) t('Fields')] = 1;",
+			],
+			'nested dimensions' => [
+				"<?php \$a[t('x')][t('y')] = 1;",
+				"<?php \$a[(string) t('x')][(string) t('y')] = 1;",
+			],
+			'array key' => [
+				"<?php \$a = [t('Fields') => 1];",
+				"<?php \$a = [(string) t('Fields') => 1];",
+			],
+			'array() key' => [
+				"<?php \$a = array(t('Fields') => 1);",
+				"<?php \$a = array((string) t('Fields') => 1);",
+			],
+		];
+	}
+
+	/**
+	 * Calls to `t()` that are values or parts of a larger key, which stay as written.
+	 *
+	 * @return array<string, array{string}>
+	 *   Source that must come back byte-identical.
+	 */
+	public static function translatedKeyLookalikes(): array
+	{
+		return [
+			'list value' => ["<?php \$a = [t('Fields')];"],
+			'scalar value' => ["<?php \$a = t('Fields');"],
+			'value in an array' => ["<?php \$a = ['k' => t('Fields')];"],
+			'part of a concatenated key' => ["<?php \$a[t('x') . 'y'] = 1;"],
+			'method named t' => ['<?php $a[$o->t("x")] = 1;'],
+			'another function' => ["<?php \$a[u('x')] = 1;"],
+		];
+	}
+
+	#[DataProvider('formStateReferenceCases')]
+	public function testFormStateReferenceLosesItsMarker(string $source, string $expected): void
+	{
+		$this->assertSame($expected, (new SyntaxRewriter())->rewrite($source));
+	}
+
+	#[DataProvider('formStateReferenceCases')]
+	public function testFormStateReferenceRewritesPassPhpLint(
+		string $source,
+		string $expected,
+	): void {
+		$this->assertSame(0, $this->lint((new SyntaxRewriter())->rewrite($source)));
+	}
+
+	#[DataProvider('formStateReferenceLookalikes')]
+	public function testOtherReferencesAreReturnedByteIdentical(string $source): void
+	{
+		$this->assertSame($source, (new SyntaxRewriter())->rewrite($source));
+	}
+
+	#[DataProvider('translatedKeyCases')]
+	public function testTranslatedKeyBecomesAString(string $source, string $expected): void
+	{
+		$this->assertSame($expected, (new SyntaxRewriter())->rewrite($source));
+	}
+
+	#[DataProvider('translatedKeyCases')]
+	public function testTranslatedKeyRewritesPassPhpLint(string $source, string $expected): void
+	{
+		$this->assertSame(0, $this->lint((new SyntaxRewriter())->rewrite($source)));
+	}
+
+	#[DataProvider('translatedKeyLookalikes')]
+	public function testTranslatedCallsOutsideAKeyAreReturnedByteIdentical(string $source): void
+	{
 		$this->assertSame($source, (new SyntaxRewriter())->rewrite($source));
 	}
 

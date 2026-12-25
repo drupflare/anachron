@@ -1,0 +1,82 @@
+[
+	{
+		"name": "adds the mapping keys in schema order",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   id = \"uc_country\",\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  type: config_entity\n  label: 'Country'\n  mapping:\n    id:\n      type: string\n    name:\n      type: label\n    status:\n      type: boolean\n"
+	},
+	{
+		"name": "an annotation that has config_export is left alone",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n *   config_export = {\"id\"},\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  mapping:\n    id:\n      type: string\n    name:\n      type: label\n"
+	},
+	{
+		"name": "a namespace that names no Drupal module is left alone",
+		"code": "<?php\n\nnamespace Example\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  mapping:\n    id:\n      type: string\n"
+	},
+	{
+		"name": "a module name with capitals is not read",
+		"code": "<?php\n\nnamespace Drupal\\UcCountry\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "UcCountry.country.*:\n  mapping:\n    id:\n      type: string\n"
+	},
+	{
+		"name": "an annotation with no config_prefix is left alone",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   id = \"uc_country\",\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  mapping:\n    id:\n      type: string\n"
+	},
+	{
+		"name": "spaces around the equals sign",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix  =  \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  mapping:\n    id:\n      type: string\n"
+	},
+	{
+		"name": "a schema without the entry leaves the annotation alone",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "other.thing.*:\n  mapping:\n    id:\n      type: string\n"
+	},
+	{
+		"name": "an entry without a mapping leaves the annotation alone",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  type: config_entity\n  label: 'Country'\n"
+	},
+	{
+		"name": "keys stop at the next top-level entry",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  mapping:\n    id:\n      type: string\n    name:\n      type: label\nuc_country.other.*:\n  mapping:\n    other:\n      type: string\n"
+	},
+	{
+		"name": "keys deeper than the mapping are not keys",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  mapping:\n    id:\n      type: string\n      deep:\n        type: string\n    name:\n      type: label\n"
+	},
+	{
+		"name": "a quoted entry name matches",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "'uc_country.country.*':\n  mapping:\n    id:\n      type: string\n"
+	},
+	{
+		"name": "comments and blank lines in the schema are skipped",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "# top comment\nuc_country.country.*:\n  mapping:\n\n    # the id\n    id:\n      type: string\n    name:\n      type: label\n"
+	},
+	{
+		"name": "CRLF schema",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\r\n  mapping:\r\n    id:\r\n      type: string\r\n    name:\r\n      type: label\r\n"
+	},
+	{
+		"name": "a non-ASCII character in a schema line ends the entry, as PHP reads bytes",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  type: config_entity\n  label: 'Ņ'\n  mapping:\n    id:\n      type: string\n"
+	},
+	{
+		"name": "a non-ASCII character outside the annotation is kept",
+		"code": "<?php\n\n// Ņ\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n * )\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  mapping:\n    id:\n      type: string\n"
+	},
+	{
+		"name": "an unbalanced annotation is left alone",
+		"code": "<?php\n\nnamespace Drupal\\uc_country\\Entity;\n\n/**\n * @ConfigEntityType(\n *   config_prefix = \"country\",\n */\nclass Country {}\n",
+		"schema": "uc_country.country.*:\n  mapping:\n    id:\n      type: string\n"
+	}
+]

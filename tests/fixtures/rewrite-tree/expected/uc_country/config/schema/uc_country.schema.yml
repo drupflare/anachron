@@ -1,0 +1,10 @@
+uc_country.country.*:
+  type: config_entity
+  label: 'Country'
+  mapping:
+    id:
+      type: string
+    name:
+      type: label
+    status:
+      type: boolean

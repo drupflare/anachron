@@ -1,0 +1,9 @@
+<?php
+
+function legacy_mod_now() {
+	return REQUEST_TIME;
+}
+
+function legacy_mod_hook_info() {
+	return array();
+}

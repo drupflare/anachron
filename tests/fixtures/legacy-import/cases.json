@@ -1,0 +1,66 @@
+[
+	{
+		"name": "import without an alias gets the short name",
+		"code": "<?php\nuse Drupal\\Component\\Utility\\Unicode;\n\nfunction f() {\n  return Unicode::truncate('abc', 2);\n}\n"
+	},
+	{
+		"name": "aliased import keeps its alias",
+		"code": "<?php\nuse Drupal\\Component\\Utility\\Unicode as U;\n\nU::truncate('abc', 2);\n"
+	},
+	{
+		"name": "fully qualified name in the body",
+		"code": "<?php\n$form = new \\Drupal\\Core\\Form\\ConfigFormBase();\n"
+	},
+	{
+		"name": "event import gets the new class and the old short name",
+		"code": "<?php\nuse Symfony\\Component\\HttpKernel\\Event\\FilterControllerEvent;\n"
+	},
+	{
+		"name": "event class in the body",
+		"code": "<?php\n$event = new \\Symfony\\Component\\HttpKernel\\Event\\GetResponseEvent($request);\n"
+	},
+	{
+		"name": "group import is left alone",
+		"code": "<?php\nuse Symfony\\Component\\HttpKernel\\Event\\{GetResponseEvent, PostResponseEvent};\n"
+	},
+	{
+		"name": "function import is rewritten the same way",
+		"code": "<?php\nuse function Drupal\\Component\\Utility\\Unicode;\n"
+	},
+	{
+		"name": "two names in one import",
+		"code": "<?php\nuse Drupal\\Component\\Utility\\Unicode, Drupal\\Core\\Form\\ConfigFormBase;\n"
+	},
+	{
+		"name": "comment between use and name",
+		"code": "<?php\nuse /* core */ Drupal\\Component\\Utility\\Unicode;\n"
+	},
+	{
+		"name": "closure use is left alone",
+		"code": "<?php\n$f = function () use ($x) {\n  return $x;\n};\n"
+	},
+	{
+		"name": "name in a string or a comment is left alone",
+		"code": "<?php\n// \\Drupal\\Component\\Utility\\Unicode\n$s = '\\Drupal\\Component\\Utility\\Unicode';\n"
+	},
+	{
+		"name": "a name that is not replaced is left alone",
+		"code": "<?php\nuse Drupal\\Core\\Form\\FormBase;\n"
+	},
+	{
+		"name": "a class declared with a replaced short name refuses the source",
+		"code": "<?php\nnamespace Example;\n\nuse Drupal\\Component\\Utility\\Unicode;\n\nfinal class Unicode\n{\n}\n"
+	},
+	{
+		"name": "a class with a longer name is not a declaration",
+		"code": "<?php\nclass Unicodes {}\nuse Drupal\\Component\\Utility\\Unicode;\n"
+	},
+	{
+		"name": "anonymous class and ::class are not declarations",
+		"code": "<?php\nuse Drupal\\Component\\Utility\\Unicode;\n$x = new class {\n};\n$y = Unicode::class;\n"
+	},
+	{
+		"name": "several rewrites in one file keep the line count",
+		"code": "<?php\nuse Drupal\\Component\\Utility\\Unicode;\nuse Symfony\\Component\\HttpKernel\\Event\\GetResponseForExceptionEvent;\n\n$x = \\Drupal\\Component\\Plugin\\ConfigurablePluginInterface::class;\n"
+	}
+]

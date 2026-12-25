@@ -25,12 +25,6 @@ parameters:
 			path: src/Drupal/Menu/MenuLinkManager.php
 
 		-
-			message: '#^Call to function is_callable\(\) with callable\-string&non\-falsy\-string will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/Drupal/ParamConverter/PageArgumentsConverter.php
-
-		-
 			message: '#^WeakMap\<Symfony\\Component\\HttpFoundation\\Request, string\> does not accept array\<string, string\>\.$#'
 			identifier: offsetAssign.valueType
 			count: 2

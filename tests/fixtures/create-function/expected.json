@@ -1,7 +1,7 @@
 [
 	{
 		"name": "chain_menu_access: interpolated path in the body",
-		"code": "<?php $child_paths = array_filter(array_keys($items), static function ($p) use ($path) {return preg_match('#^' . $path . '/[^/]*$#', $p);});",
+		"code": "<?php $child_paths = array_filter($names, static function ($p) use ($path) {return preg_match('#^' . $path . '/[^/]*$#', $p);});",
 		"refused": []
 	},
 	{

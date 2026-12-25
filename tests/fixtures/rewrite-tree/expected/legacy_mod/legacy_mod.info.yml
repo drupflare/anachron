@@ -1,0 +1,7 @@
+type: 'module'
+name: 'Legacy mod'
+description: 'A Drupal 7 module'
+files:
+  - 'legacy_mod.module'
+dependencies:
+  - 'options'

@@ -1,0 +1,106 @@
+[
+	{
+		"name": "string event name before the event",
+		"code": "<?php\n$dispatcher->dispatch($event, 'menu.event');\n"
+	},
+	{
+		"name": "class constant event name",
+		"code": "<?php\n$this->dispatch($event, KernelEvents::REQUEST);\n"
+	},
+	{
+		"name": "static class constant event name",
+		"code": "<?php\n$d->dispatch($e, static::REQUEST);\n"
+	},
+	{
+		"name": "fully qualified class constant event name",
+		"code": "<?php\n$d->dispatch($e, \\Symfony\\Component\\HttpKernel\\KernelEvents::REQUEST);\n"
+	},
+	{
+		"name": "double-quoted event name without interpolation",
+		"code": "<?php\n$d->dispatch($e, \"menu.event\");\n"
+	},
+	{
+		"name": "interpolated event name is left alone",
+		"code": "<?php\n$d->dispatch(\"menu.$name\", $e);\n"
+	},
+	{
+		"name": "variable first argument is left alone",
+		"code": "<?php\n$d->dispatch($name, $event);\n"
+	},
+	{
+		"name": "class constant with a variable is left alone",
+		"code": "<?php\n$d->dispatch(Foo::$bar, $e);\n"
+	},
+	{
+		"name": "null second argument is left alone",
+		"code": "<?php\n$d->dispatch('menu.event', null);\n"
+	},
+	{
+		"name": "NULL in capitals is left alone",
+		"code": "<?php\n$d->dispatch('menu.event', NULL);\n"
+	},
+	{
+		"name": "three arguments are left alone",
+		"code": "<?php\n$d->dispatch('menu.event', $e, 1);\n"
+	},
+	{
+		"name": "one argument is left alone",
+		"code": "<?php\n$d->dispatch('menu.event');\n"
+	},
+	{
+		"name": "a trailing comma makes three segments",
+		"code": "<?php\n$d->dispatch('menu.event', $e,);\n"
+	},
+	{
+		"name": "nullsafe arrow",
+		"code": "<?php\n$d?->dispatch($e, 'menu.event');\n"
+	},
+	{
+		"name": "method name in capitals",
+		"code": "<?php\n$d->DISPATCH($e, 'menu.event');\n"
+	},
+	{
+		"name": "spaces around the arrow",
+		"code": "<?php\n$d -> dispatch ($e, 'menu.event');\n"
+	},
+	{
+		"name": "static call is left alone",
+		"code": "<?php\nFoo::dispatch('menu.event', $e);\n"
+	},
+	{
+		"name": "plain function call is left alone",
+		"code": "<?php\ndispatch('menu.event', $e);\n"
+	},
+	{
+		"name": "property named dispatch without a call is left alone",
+		"code": "<?php\n$d->dispatch;\n"
+	},
+	{
+		"name": "newlines stay where they were",
+		"code": "<?php\n$d->dispatch(\n  $event,\n  'menu.event'\n);\n"
+	},
+	{
+		"name": "nested dispatch in the second argument waits for a second run",
+		"code": "<?php\n$d->dispatch($d->dispatch('inner.event', $e), 'menu.event');\n"
+	},
+	{
+		"name": "comment after the event name stays in place",
+		"code": "<?php\n$d->dispatch('menu.event' /* name */, $e);\n"
+	},
+	{
+		"name": "commas and brackets inside the first argument",
+		"code": "<?php\n$d->dispatch(f(1, 2), $e);\n"
+	},
+	{
+		"name": "an unbalanced bracket leaves the call alone",
+		"code": "<?php\n$d->dispatch('menu.event', $e]);\n"
+	},
+	{
+		"name": "two calls in one file",
+		"code": "<?php\n$a->dispatch($e1, 'one.event');\n$b->dispatch($e2, 'two.event');\n"
+	},
+	{
+		"name": "no dispatch at all",
+		"code": "<?php\n$x = 1;\n"
+	}
+]

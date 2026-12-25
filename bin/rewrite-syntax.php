@@ -7,7 +7,9 @@
  * Usage: php rewrite-syntax.php <source directory> <output directory>
  *
  * That is the curly string offset, `$s{0}` and `$s {0}`, and the REQUEST_TIME constant, which
- * becomes a call that reads the current request time, and the `array` type of a `$form_state`
+ * becomes a call that reads the current request time, the NODE_NEW_LIMIT constant becomes
+ * `\anachron_node_new_limit()` (the request time less thirty days), and the `array` type of a
+ * `$form_state`
  * parameter, which Drupal 11 passes as an object that reads like an array. A use of the constant PHP
  * evaluates at compile time (a parameter default, a constant declaration, a property default)
  * stays as written and is listed under `refused`. The source is only read. The output directory
@@ -16,7 +18,10 @@
  * rewrites the forms PHP 8.0 to 8.5 deprecate and lists the ones it refuses under `refused`.
  * The Drupal rewriters run after that: `LegacyIncludeRewriter` drops a require of a Drupal 7 core
  * include file, whose functions anachron already defines, `LegacyDispatchRewriter` puts the event
- * first in a `dispatch(name, event)` call, `LegacyImportRewriter` points an import of a removed
+ * first in a `dispatch(name, event)` call, `LegacyDbSelectRewriter` turns a Drupal 7
+ * `Database::getConnection()->select()` into `db_select()` so the legacy entity tables are served,
+ * `LegacyAddIndexRewriter` gives a three-argument `addIndex()` the `$spec` Drupal 11 requires,
+ * `LegacyImportRewriter` points an import of a removed
  * Drupal 8 to 10 class at its replacement, and `LegacyServiceRewriter` renames a service argument
  * that core re-typed. A by-reference `$form_state` parameter of a class method loses its `&` as
  * well, because Drupal 11 takes the form state by value. `ParameterTypeRewriter` runs last over
@@ -31,6 +36,8 @@
 declare(strict_types=1);
 
 use Drupflare\Anachron\Drupal\Extension\LegacyConfigExportRewriter;
+use Drupflare\Anachron\Drupal\Extension\LegacyAddIndexRewriter;
+use Drupflare\Anachron\Drupal\Extension\LegacyDbSelectRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyDispatchRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyDisplayRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyImportRewriter;
@@ -42,6 +49,8 @@ use Drupflare\Anachron\Php\ParameterTypeRewriter;
 use Drupflare\Anachron\Php\SyntaxRewriter;
 
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyConfigExportRewriter.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyAddIndexRewriter.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyDbSelectRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyDispatchRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyDisplayRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyImportRewriter.php';
@@ -82,12 +91,17 @@ foreach ($walk as $file) {
 }
 sort($files);
 
+// the drupal 7 entity module declares this name itself, so only drupal 8 alpha code means core's
+$drupal7 = preg_grep('/\.info$/', $files) !== [];
 $rewriter = new SyntaxRewriter(
 	'\anachron_request_time()',
 	['form_state'],
 	new DeprecationRewriter(),
+	$drupal7 ? SyntaxRewriter::D7_ARRAY_CALLS : ['entity_delete_multiple'],
 );
 $dispatches = new LegacyDispatchRewriter();
+$dbSelects = new LegacyDbSelectRewriter();
+$addIndexes = new LegacyAddIndexRewriter();
 $includes = new LegacyIncludeRewriter();
 $services = new LegacyServiceRewriter();
 $yaml = new LegacyYamlRewriter();
@@ -131,6 +145,8 @@ foreach ($files as $relative) {
 	$code = $rewriter->rewrite($source, $fileRefused);
 	$code = $includes->rewrite($code, $fileRefused);
 	$code = $dispatches->rewrite($code, $fileRefused);
+	$code = $drupal7 ? $dbSelects->rewrite($code) : $code;
+	$code = $drupal7 ? $addIndexes->rewrite($code) : $code;
 	$code = $services->rewritePhp($code, $fileRefused);
 	$code = $imports->rewrite($code, $fileRefused);
 	$code = $displays->rewrite($code);

@@ -1,0 +1,66 @@
+[
+	{
+		"name": "require_once with a concatenated path",
+		"code": "<?php\nrequire_once DRUPAL_ROOT . '/includes/bootstrap.inc';\n"
+	},
+	{
+		"name": "wrapped include_once with double quotes",
+		"code": "<?php\ninclude_once(DRUPAL_ROOT . \"/includes/file.mimetypes.inc\");\n"
+	},
+	{
+		"name": "expression across lines keeps its newlines",
+		"code": "<?php\nrequire\n\tDRUPAL_ROOT .\n\t'/includes/form.inc';\n"
+	},
+	{
+		"name": "keyword in capitals",
+		"code": "<?php\nREQUIRE DRUPAL_ROOT . '/includes/common.inc';\n"
+	},
+	{
+		"name": "CRLF line endings",
+		"code": "<?php\r\nrequire\r\n DRUPAL_ROOT . '/includes/menu.inc';\r\n"
+	},
+	{
+		"name": "install.core is in the list",
+		"code": "<?php\nrequire_once DRUPAL_ROOT . '/includes/install.core.inc';\n"
+	},
+	{
+		"name": "a name outside the list is left alone",
+		"code": "<?php\nrequire DRUPAL_ROOT . '/includes/sessions.inc';\n"
+	},
+	{
+		"name": "a path not built from DRUPAL_ROOT is left alone",
+		"code": "<?php\nrequire dirname(__FILE__) . '/includes/common.inc';\n"
+	},
+	{
+		"name": "an interpolated path is left alone",
+		"code": "<?php\nrequire DRUPAL_ROOT . \"/includes/$name.inc\";\n"
+	},
+	{
+		"name": "a comment between the tokens stops the match",
+		"code": "<?php\nrequire /* core */ DRUPAL_ROOT . '/includes/bootstrap.inc';\n"
+	},
+	{
+		"name": "an unclosed wrapper is left alone",
+		"code": "<?php\nrequire (DRUPAL_ROOT . '/includes/common.inc';\n"
+	},
+	{
+		"name": "a method named include is left alone",
+		"code": "<?php\n$loader->include(DRUPAL_ROOT . '/includes/common.inc');\n"
+	},
+	{
+		"name": "a static method named include is rewritten, as PHP reads it",
+		"code": "<?php\nFoo::include(DRUPAL_ROOT . '/includes/common.inc');\n"
+	},
+	{
+		"name": "several includes in a function body",
+		"code": "<?php\nfunction boot() {\n  require_once DRUPAL_ROOT . '/includes/bootstrap.inc';\n  include DRUPAL_ROOT . '/includes/password.inc';\n  require DRUPAL_ROOT . '/modules/system/system.module';\n}\n"
+	},
+	{
+		"name": "no include at all",
+		"code": "<?php\n$x = 1;\n"
+	},
+	{
+		"name": "text outside the open tag is not code",
+		"code": "require DRUPAL_ROOT . '/includes/common.inc';\n"
+	}
+]

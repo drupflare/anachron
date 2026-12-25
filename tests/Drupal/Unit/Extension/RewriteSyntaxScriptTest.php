@@ -47,6 +47,22 @@ final class RewriteSyntaxScriptTest extends TestCase
 		);
 	}
 
+	public function testTheScriptRewritesACoreConnectionSelectOnlyInADrupalSevenTree(): void
+	{
+		$sql = "<?php\nDatabase::getConnection('slave', 'other')->select('node', 'n');\n";
+		$seven = $this->tree('seven', [
+			'fixture.info' => "name = Fixture\n",
+			'fixture.module' => $sql,
+		]);
+		$eight = $this->tree('eight', ['fixture.module' => $sql]);
+
+		self::assertStringContainsString(
+			"db_select('node', 'n', ['target' => 'slave', 'key' => 'other'])",
+			(string) file_get_contents($seven . '/fixture.module'),
+		);
+		self::assertSame($sql, file_get_contents($eight . '/fixture.module'));
+	}
+
 	public function testTheScriptRewritesYamlServiceOverridesAndAnInterpolatedCreateFunction(): void
 	{
 		$root = sys_get_temp_dir() . '/rewrite-syntax-' . bin2hex(random_bytes(4));
@@ -100,5 +116,36 @@ final class RewriteSyntaxScriptTest extends TestCase
 			"use (\$path)",
 			(string) file_get_contents($out . '/fixture.module'),
 		);
+	}
+
+	/**
+	 * Writes a source tree, runs the script over it, and returns the output directory.
+	 *
+	 * @param array<string, string> $files
+	 *   File contents keyed by path inside the tree.
+	 */
+	private function tree(string $name, array $files): string
+	{
+		$root = sys_get_temp_dir() . '/rewrite-syntax-' . $name . '-' . bin2hex(random_bytes(4));
+		mkdir($root, 0777, true);
+		foreach ($files as $path => $code) {
+			file_put_contents($root . '/' . $path, $code);
+		}
+		$out = $root . '-out';
+
+		exec(
+			escapeshellarg(PHP_BINARY) .
+				' ' .
+				escapeshellarg(dirname(__DIR__, 4) . '/bin/rewrite-syntax.php') .
+				' ' .
+				escapeshellarg($root) .
+				' ' .
+				escapeshellarg($out) .
+				' 2>&1',
+			$lines,
+			$status,
+		);
+		self::assertSame(0, $status, implode("\n", $lines));
+		return $out;
 	}
 }

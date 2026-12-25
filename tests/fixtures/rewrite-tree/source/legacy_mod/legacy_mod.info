@@ -1,0 +1,6 @@
+name = Legacy mod
+description = "A Drupal 7 module"
+core = 7.x
+dependencies[] = list
+dependencies[] = blog (>=1.0)
+files[] = legacy_mod.module

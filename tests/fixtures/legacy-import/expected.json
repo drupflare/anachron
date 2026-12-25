@@ -1,0 +1,87 @@
+[
+	{
+		"name": "import without an alias gets the short name",
+		"code": "<?php\nuse Drupflare\\Anachron\\Drupal\\Compat\\Unicode as Unicode;\n\nfunction f() {\n  return Unicode::truncate('abc', 2);\n}\n",
+		"refused": []
+	},
+	{
+		"name": "aliased import keeps its alias",
+		"code": "<?php\nuse Drupflare\\Anachron\\Drupal\\Compat\\Unicode as U;\n\nU::truncate('abc', 2);\n",
+		"refused": []
+	},
+	{
+		"name": "fully qualified name in the body",
+		"code": "<?php\n$form = new \\Drupflare\\Anachron\\Drupal\\Form\\LegacyConfigFormBase();\n",
+		"refused": []
+	},
+	{
+		"name": "event import gets the new class and the old short name",
+		"code": "<?php\nuse Symfony\\Component\\HttpKernel\\Event\\ControllerEvent as FilterControllerEvent;\n",
+		"refused": []
+	},
+	{
+		"name": "event class in the body",
+		"code": "<?php\n$event = new \\Symfony\\Component\\HttpKernel\\Event\\RequestEvent($request);\n",
+		"refused": []
+	},
+	{
+		"name": "group import is left alone",
+		"code": "<?php\nuse Symfony\\Component\\HttpKernel\\Event\\{GetResponseEvent, PostResponseEvent};\n",
+		"refused": []
+	},
+	{
+		"name": "function import is rewritten the same way",
+		"code": "<?php\nuse function Drupflare\\Anachron\\Drupal\\Compat\\Unicode as Unicode;\n",
+		"refused": []
+	},
+	{
+		"name": "two names in one import",
+		"code": "<?php\nuse Drupflare\\Anachron\\Drupal\\Compat\\Unicode as Unicode, Drupflare\\Anachron\\Drupal\\Form\\LegacyConfigFormBase as ConfigFormBase;\n",
+		"refused": []
+	},
+	{
+		"name": "comment between use and name",
+		"code": "<?php\nuse /* core */ Drupflare\\Anachron\\Drupal\\Compat\\Unicode as Unicode;\n",
+		"refused": []
+	},
+	{
+		"name": "closure use is left alone",
+		"code": "<?php\n$f = function () use ($x) {\n  return $x;\n};\n",
+		"refused": []
+	},
+	{
+		"name": "name in a string or a comment is left alone",
+		"code": "<?php\n// \\Drupal\\Component\\Utility\\Unicode\n$s = '\\Drupal\\Component\\Utility\\Unicode';\n",
+		"refused": []
+	},
+	{
+		"name": "a name that is not replaced is left alone",
+		"code": "<?php\nuse Drupal\\Core\\Form\\FormBase;\n",
+		"refused": []
+	},
+	{
+		"name": "a class declared with a replaced short name refuses the source",
+		"code": "<?php\nnamespace Example;\n\nuse Drupal\\Component\\Utility\\Unicode;\n\nfinal class Unicode\n{\n}\n",
+		"refused": [
+			{
+				"line": 6,
+				"reason": "declares its own class Unicode"
+			}
+		]
+	},
+	{
+		"name": "a class with a longer name is not a declaration",
+		"code": "<?php\nclass Unicodes {}\nuse Drupflare\\Anachron\\Drupal\\Compat\\Unicode as Unicode;\n",
+		"refused": []
+	},
+	{
+		"name": "anonymous class and ::class are not declarations",
+		"code": "<?php\nuse Drupflare\\Anachron\\Drupal\\Compat\\Unicode as Unicode;\n$x = new class {\n};\n$y = Unicode::class;\n",
+		"refused": []
+	},
+	{
+		"name": "several rewrites in one file keep the line count",
+		"code": "<?php\nuse Drupflare\\Anachron\\Drupal\\Compat\\Unicode as Unicode;\nuse Symfony\\Component\\HttpKernel\\Event\\ExceptionEvent as GetResponseForExceptionEvent;\n\n$x = \\Drupal\\Component\\Plugin\\ConfigurableInterface::class;\n",
+		"refused": []
+	}
+]

@@ -1,0 +1,13 @@
+<?php
+
+function legacy_mod_now() {
+	return \anachron_request_time();
+}
+
+function legacy_mod_hook_info_unnormalised() {
+	return array();
+}
+
+function legacy_mod_hook_info() {
+	return \Drupflare\Anachron\Drupal\Extension\LegacyHookInfo::normalise(legacy_mod_hook_info_unnormalised());
+}

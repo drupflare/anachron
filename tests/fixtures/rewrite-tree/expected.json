@@ -1,0 +1,38 @@
+{
+	"info": {
+		"files": 5,
+		"hookInfoWrapped": [
+			"legacy_mod/legacy_mod.module"
+		],
+		"converted": [
+			{
+				"name": "legacy_mod",
+				"path": "legacy_mod",
+				"type": "module",
+				"dependencies": [
+					"options"
+				],
+				"dropped": [
+					"dependencies: blog"
+				]
+			}
+		],
+		"movedModules": [],
+		"sharedDirectory": [],
+		"coreCollisions": [],
+		"coreCollisionCallers": {
+			"renamed": 0,
+			"refused": []
+		},
+		"coreCollisionSkipped": []
+	},
+	"syntax": {
+		"files": 6,
+		"php": 2,
+		"changed": [
+			"legacy_mod/legacy_mod.module",
+			"uc_country/src/Entity/Country.php"
+		],
+		"refused": []
+	}
+}

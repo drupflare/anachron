@@ -1,0 +1,160 @@
+[
+	{
+		"name": "a child drops the type of an untyped parent parameter and keeps its default",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function build($items) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function build(array $items = []) {}\n}\n"
+		}
+	},
+	{
+		"name": "a parent with the same type keeps the child's type",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function build(array $items) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function build(array $items) {}\n}\n"
+		}
+	},
+	{
+		"name": "a parent without that parameter position leaves the child alone",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function build() {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function build(int $x) {}\n}\n"
+		}
+	},
+	{
+		"name": "an untyped parent found through an interface chain drops the type",
+		"files": {
+			"chain.php": "<?php\ninterface I {\n\tpublic function f($a);\n}\nclass B implements I {}\nclass C extends B {\n\tpublic function f(int $a) {}\n}\n"
+		}
+	},
+	{
+		"name": "a parent outside the tree is not read",
+		"files": {
+			"child.php": "<?php\nclass Child extends \\Vendor\\Thing {\n\tpublic function f(int $a) {}\n}\n"
+		}
+	},
+	{
+		"name": "constructors and private methods on either side are left alone",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function __construct($a) {}\n\tpublic function h($a) {}\n\tprivate function g($a) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function __construct(int $a) {}\n\tprivate function h(int $a) {}\n\tpublic function g(int $a) {}\n}\n"
+		}
+	},
+	{
+		"name": "nullable, union and intersection types are removed and a parenthesised type is kept",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function a($x, $y, $z) {}\n\tpublic function b($x) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function a(?int $x, string|int $y, Countable&Traversable $z) {}\n\tpublic function b((Countable&Traversable)|null $x) {}\n}\n"
+		}
+	},
+	{
+		"name": "a by-reference marker and a variadic marker stay when their type goes",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function c($a, $b) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function c(array &$a, int ...$b) {}\n}\n"
+		}
+	},
+	{
+		"name": "a type that spans a line break keeps its line break",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function d($x) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function d(int\n\t\t$x) {}\n}\n"
+		}
+	},
+	{
+		"name": "an attribute stays, and defaults with commas or calls are read as one parameter each",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function f($a, $b, $c) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function f(#[SensitiveParameter] int $a, $b = [1, 2], int $c = g(1, 2)) {}\n}\n"
+		}
+	},
+	{
+		"name": "a parent named through an alias and a fully qualified name resolves to the tree",
+		"files": {
+			"core.php": "<?php\nnamespace Acme\\Core;\n\nclass Base {\n\tpublic function run($x) {}\n}\n",
+			"ext.php": "<?php\nnamespace Acme\\Ext;\n\nuse Acme\\Core\\Base as Parent_;\n\nclass Child extends Parent_ {\n\tpublic function run(string $x) {}\n}\nclass Other extends \\Acme\\Core\\Base {\n\tpublic function run(int $x) {}\n}\n"
+		}
+	},
+	{
+		"name": "a grouped use is not read, so its name stays unresolved",
+		"files": {
+			"core.php": "<?php\nnamespace Acme\\Core;\n\nclass Base {\n\tpublic function run($x) {}\n}\n",
+			"group.php": "<?php\nuse Acme\\Core\\{Base};\n\nclass Child extends Base {\n\tpublic function run(int $x) {}\n}\n"
+		}
+	},
+	{
+		"name": "a class named inside a string or a comment is not declared, and X::class is not a class",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function run($x) {}\n}\n",
+			"text.php": "<?php\n// class Fake extends Base { public function run(int $x) {} }\n$s = 'class Fake2 extends Base { public function run(int $x) {} }';\n$n = Foo::class;\nclass Real extends Base {\n\tpublic function run(int $x) {}\n}\n"
+		}
+	},
+	{
+		"name": "an anonymous class inside a method does not change the enclosing methods",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function run($x) {}\n}\n",
+			"host.php": "<?php\nclass Host extends Base {\n\tpublic function run(int $x) {\n\t\t$o = new class extends Base {\n\t\t\tpublic function run(int $x) {}\n\t\t};\n\t\treturn function (int $y) { return $y; };\n\t}\n}\n"
+		}
+	},
+	{
+		"name": "a by-reference method name is read past its ampersand",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function &items($a) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function &items(int $a) {}\n}\n"
+		}
+	},
+	{
+		"name": "the first declaration of a name in the tree is the parent that counts",
+		"files": {
+			"a.php": "<?php\nclass P {\n\tpublic function f($a) {}\n}\n",
+			"b.php": "<?php\nclass P {\n\tpublic function f(int $a) {}\n}\n",
+			"child.php": "<?php\nclass K extends P {\n\tpublic function f(int $a) {}\n}\n"
+		}
+	},
+	{
+		"name": "method names match without regard to case",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function Build($a) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function build(int $a) {}\n}\n"
+		}
+	},
+	{
+		"name": "method names fold only ASCII letters, as PHP does",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function Ä($a) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function ä(int $a) {}\n}\n"
+		}
+	},
+	{
+		"name": "an interface extending several parents checks each of them",
+		"files": {
+			"ifaces.php": "<?php\ninterface I1 {\n\tpublic function f($a);\n}\ninterface I2 {\n\tpublic function f(int $a);\n}\ninterface J extends I2, I1 {}\nclass K implements J {\n\tpublic function f(int $a) {}\n}\n"
+		}
+	},
+	{
+		"name": "a class with no parent, a trait and an enum are left alone",
+		"files": {
+			"lone.php": "<?php\ntrait T {\n\tpublic function f($a) {}\n}\nenum E {\n\tcase A;\n\tpublic function f($a) {}\n}\nclass Z {\n\tpublic function f(int $a) {}\n}\n"
+		}
+	},
+	{
+		"name": "a trailing comma leaves no empty parameter behind",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function f($a) {}\n}\n",
+			"child.php": "<?php\nclass Child extends Base {\n\tpublic function f(int $a,) {}\n}\n"
+		}
+	},
+	{
+		"name": "an unbalanced class body is not read",
+		"files": {
+			"parent.php": "<?php\nclass Base {\n\tpublic function f($a) {}\n}\n",
+			"broken.php": "<?php\nclass Bad extends Base {\n\tpublic function f(int $a) {}\n"
+		}
+	},
+	{
+		"name": "a file with no declarations and a child of no tree parent return unchanged",
+		"files": {
+			"script.php": "<?php\necho 'hello';\n",
+			"child.php": "<?php\nclass Child extends Missing {\n\tpublic function f(int $a) {}\n}\n"
+		}
+	}
+]
