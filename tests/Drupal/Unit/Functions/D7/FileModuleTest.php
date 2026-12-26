@@ -153,6 +153,9 @@ final class FileModuleTest extends TestCase
 	 */
 	private function services(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$services['string_translation'] ??= $this->translation();
 		$services['entity_type.repository'] ??= $this->entityTypeRepository();
 		$container = $this->createMock(ContainerInterface::class);

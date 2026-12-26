@@ -266,6 +266,7 @@ final class SystemModuleTest extends TestCase
 
 	public function testSystemDateFormatLocaleIsFalseWithoutTheLocaleTable(): void
 	{
+		$this->useServices([]);
 		$this->useDatabase($this->database(tableExists: false));
 
 		$this->assertFalse(system_date_format_locale('en', 'short'));
@@ -322,6 +323,9 @@ final class SystemModuleTest extends TestCase
 	 */
 	private function useServices(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('has')->willReturnCallback(fn($id) => isset($services[$id]));
 		$container->method('get')->willReturnCallback(fn($id) => $services[$id]);
@@ -375,6 +379,9 @@ final class SystemModuleTest extends TestCase
 	 */
 	private function useServicesPast(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(fn(string $id) => $services[$id]);
 		\Drupal::setContainer($container);
@@ -406,6 +413,9 @@ final class SystemModuleTest extends TestCase
 	 */
 	private function container(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$this->request ??= Request::create('/');
 		$requestStack = new RequestStack();
 		$requestStack->push($this->request);
@@ -446,6 +456,9 @@ final class SystemModuleTest extends TestCase
 	 */
 	private function useServicesTailCoreB(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('has')->willReturnCallback(fn($id) => array_key_exists($id, $services));
 		$container->method('get')->willReturnCallback(fn($id) => $services[$id]);

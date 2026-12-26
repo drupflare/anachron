@@ -61,6 +61,17 @@ final class NodeModuleTest extends TestCase
 		CompatibilityRecord::reset();
 	}
 
+	public function testAWrappedTypeAnswersIssetFromItsProperties(): void
+	{
+		$type = $this->createStub(NodeTypeInterface::class);
+		$type->method('get')->willReturnMap([['type', 'page'], ['missing', null]]);
+		$wrapped = new WrappedConfigEntity($type);
+
+		$this->assertTrue(isset($wrapped->type));
+		$this->assertFalse(isset($wrapped->missing));
+		$this->assertSame('Administer users', user_permission()['administer users']['title']);
+	}
+
 	public function testNodeTypeGetTypesAndGetTypeWrapEachType(): void
 	{
 		$type = $this->createMock(NodeTypeInterface::class);
@@ -456,5 +467,21 @@ final class NodeModuleTest extends TestCase
 				fn(string $permission): bool => in_array($permission, $permissions, true),
 			);
 		return $account;
+	}
+
+	public function testTheNodeActionsAreListedAndSetTheirProperty(): void
+	{
+		$this->useNodeServices([
+			'string_translation' => $this->createMock(TranslationInterface::class),
+		]);
+
+		$node = (object) ['status' => 0, 'sticky' => 1];
+		foreach (['node_publish_action', 'node_make_unsticky_action'] as $action) {
+			self::assertArrayHasKey($action, node_action_info());
+			$action($node);
+		}
+
+		self::assertSame([1, 0], [$node->status, $node->sticky]);
+		self::assertArrayHasKey('node_unpromote_action', node_action_info());
 	}
 }

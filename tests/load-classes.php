@@ -91,9 +91,20 @@ foreach ($walk as $file) {
 }
 sort($classes);
 
+// a subclass of a core class that a later release removed; nothing asks for it there
+$removedParents = [
+	'Drupflare\\Anachron\\Drupal\\Migrate\\FieldInstanceSettings' =>
+		'core/modules/field/src/Plugin/migrate/process/d7/FieldInstanceSettings.php',
+];
+
 $pass = 0;
 $fail = 0;
 foreach ($classes as $class) {
+	$parent = $removedParents[$class] ?? null;
+	if ($parent !== null && !is_file("$root/$parent") && !is_file("$root/web/$parent")) {
+		echo "  skip $class: this release does not ship its parent\n";
+		continue;
+	}
 	$output = [];
 	$status = 0;
 	exec(

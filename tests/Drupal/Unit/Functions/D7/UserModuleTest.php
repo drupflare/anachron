@@ -65,13 +65,17 @@ final class UserModuleTest extends TestCase
 		$storage = $this->createMock(UserStorageInterface::class);
 		$storage->method('load')->willReturn($user);
 		$storage->method('loadMultiple')->willReturn([3 => $user]);
-		$storage->expects(self::once())->method('updateLastLoginTimestamp')->with($user);
+		$finalized = class_exists(\Drupal\user\LoginFinalizer::class);
+		$storage
+			->expects(self::exactly($finalized ? 0 : 1))
+			->method('updateLastLoginTimestamp')
+			->with($user);
 		$current = $this->createMock(AccountProxyInterface::class);
-		$current->expects(self::once())->method('setAccount')->with($user);
+		$current->expects(self::exactly($finalized ? 0 : 1))->method('setAccount')->with($user);
 		$stored = [];
 		$session = $this->createMock(SessionInterface::class);
 		$session
-			->expects(self::exactly(2))
+			->expects(self::exactly($finalized ? 0 : 2))
 			->method('set')
 			->willReturnCallback(static function (string $name, mixed $value) use (&$stored): void {
 				$stored[$name] = $value;
@@ -79,27 +83,41 @@ final class UserModuleTest extends TestCase
 		$handler = $this->createMock(ModuleHandlerInterface::class);
 		$handler->method('getModuleList')->willReturn([]);
 		$handler
-			->expects(self::once())
+			->expects(self::exactly($finalized ? 0 : 1))
 			->method('invokeAll')
 			->with('user_login', [$user]);
 		$time = $this->createMock(TimeInterface::class);
 		$time->method('getRequestTime')->willReturn(1000);
 		$factory = $this->createMock(LoggerChannelFactoryInterface::class);
 		$factory->method('get')->willReturn($this->createMock(LoggerChannelInterface::class));
-		$this->container([
-			'entity_type.manager' => $this->entityTypeManager(['user' => $storage]),
-			'current_user' => $current,
-			'session' => $session,
-			'module_handler' => $handler,
-			'datetime.time' => $time,
-			'logger.factory' => $factory,
-		]);
+		// core 11.5 logs in through a final service that does the steps above, so a stand-in
+		// records the account it was given
+		$finalizer = new class {
+			public ?object $account = null;
+
+			public function finalizeLogin(object $account): void
+			{
+				$this->account = $account;
+			}
+		};
+		$services = $finalized ? [\Drupal\user\LoginFinalizer::class => $finalizer] : [];
+		$this->container(
+			$services + [
+				'entity_type.manager' => $this->entityTypeManager(['user' => $storage]),
+				'current_user' => $current,
+				'session' => $session,
+				'module_handler' => $handler,
+				'datetime.time' => $time,
+				'logger.factory' => $factory,
+			],
+		);
 		$form_state = ['uid' => 3];
 
 		user_login_submit([], $form_state);
 
 		self::assertSame('user/3', $form_state['redirect']);
-		self::assertSame(['uid' => 3, 'check_logged_in' => true], $stored);
+		self::assertSame($finalized ? $user : null, $finalizer->account);
+		self::assertSame($finalized ? [] : ['uid' => 3, 'check_logged_in' => true], $stored);
 	}
 
 	public function testUserLoginSubmitWithAnUnknownUidLogsNobodyIn(): void
@@ -218,7 +236,28 @@ final class UserModuleTest extends TestCase
 			'roles' => ['editor' => 'Editor', '2' => 'authenticated'],
 		]);
 
-		self::assertSame($user, $saved);
+		self::assertSame($user, $saved->getEntity());
+	}
+
+	public function testUserSaveHandsTheHooksAStdClassAccount(): void
+	{
+		$user = $this->createMock(UserInterface::class);
+		$storage = $this->createMock(EntityStorageInterface::class);
+		$storage->method('create')->willReturn($user);
+		$handler = $this->createMock(ModuleHandlerInterface::class);
+		$handler
+			->method('invokeAllWith')
+			->willReturnCallback(static function (string $hook, callable $callback): void {
+				$callback(static fn() => null, __NAMESPACE__ . '\\user_module_test_typed');
+			});
+		$this->container([
+			'entity_type.manager' => $this->entityTypeManager(['user' => $storage]),
+			'module_handler' => $handler,
+		]);
+
+		self::assertInstanceOf(\stdClass::class, user_save((object) ['uid' => 0]));
+		self::assertSame(['presave', 'insert'], $GLOBALS['user_module_test_typed']);
+		unset($GLOBALS['user_module_test_typed']);
 	}
 
 	public function testUserBuildContentUsesTheDefaultViewMode(): void
@@ -401,6 +440,9 @@ final class UserModuleTest extends TestCase
 	 */
 	private function container(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$repository = $this->createMock(EntityTypeRepositoryInterface::class);
 		$repository->method('getEntityTypeFromClass')->willReturnCallback(
 			fn(string $class) => match ($class) {
@@ -478,6 +520,9 @@ final class UserModuleTest extends TestCase
 	 */
 	private function services(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$services['string_translation'] ??= $this->translation();
 		$services['entity_type.repository'] ??= $this->entityTypeRepository();
 		$container = $this->createMock(ContainerInterface::class);
@@ -549,6 +594,9 @@ final class UserModuleTest extends TestCase
 	 */
 	private function useServices(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('has')->willReturnCallback(fn($id) => isset($services[$id]));
 		$container->method('get')->willReturnCallback(fn($id) => $services[$id]);
@@ -569,4 +617,14 @@ function user_module_test_d7tail_test_page($value)
 function user_module_test_d7tail_user_insert(&$edit, $account, $category)
 {
 	$edit['category'] = $category;
+}
+
+function user_module_test_typed_user_presave(&$edit, \stdClass $account, $category)
+{
+	$GLOBALS['user_module_test_typed'][] = 'presave';
+}
+
+function user_module_test_typed_user_insert(&$edit, \stdClass $account, $category)
+{
+	$GLOBALS['user_module_test_typed'][] = 'insert';
 }

@@ -161,6 +161,15 @@ final class SearchModuleTest extends TestCase
 		search_index(5, 'node', 'some text');
 	}
 
+	public function testSearchReindexClearsTheSameTypeSearchIndexWrote(): void
+	{
+		$index = $this->createMock(SearchIndexInterface::class);
+		$index->expects($this->once())->method('clear')->with('node_search', 5);
+		$this->useServices(['search.index' => $index]);
+
+		search_reindex(5, 'node');
+	}
+
 	public function testAnachronSearchTypeMapsNodeToItsDrupalElevenTypeAndKeepsOtherTypes(): void
 	{
 		$this->assertSame('node_search', anachron_search_type('node'));

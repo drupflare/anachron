@@ -65,16 +65,16 @@ $count = static fn(string $sql): int => (int) $db->query($sql)->fetchField();
 search_index(5, 'node', '<h1>Anachron legacy search</h1> words that are indexed');
 $check(
 	'search_index writes index rows',
-	$count("SELECT COUNT(*) FROM {search_index} WHERE sid = 5 AND type = 'node'") > 0,
+	$count("SELECT COUNT(*) FROM {search_index} WHERE sid = 5 AND type = 'node_search'") > 0,
 );
 $check(
 	'search_index writes a dataset row',
-	$count("SELECT COUNT(*) FROM {search_dataset} WHERE sid = 5 AND type = 'node'") === 1,
+	$count("SELECT COUNT(*) FROM {search_dataset} WHERE sid = 5 AND type = 'node_search'") === 1,
 );
 search_reindex(5, 'node');
 $check(
 	'search_reindex(sid, module) clears the rows',
-	$count("SELECT COUNT(*) FROM {search_index} WHERE sid = 5 AND type = 'node'") === 0,
+	$count("SELECT COUNT(*) FROM {search_index} WHERE sid = 5 AND type = 'node_search'") === 0,
 );
 search_index(6, 'node', 'second item text');
 search_reindex();

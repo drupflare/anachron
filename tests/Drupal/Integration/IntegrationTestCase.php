@@ -22,6 +22,18 @@ abstract class IntegrationTestCase extends KernelTestBase
 		return [];
 	}
 
+	protected function setUp(): void
+	{
+		parent::setUp();
+		// core 11.5 keeps the text_with_summary schema in a module of that name
+		if (
+			\Drupal::moduleHandler()->moduleExists('text') &&
+			\Drupal::service('extension.list.module')->exists('text_with_summary')
+		) {
+			$this->enableModules(['text_with_summary']);
+		}
+	}
+
 	public function register(ContainerBuilder $container): void
 	{
 		parent::register($container);

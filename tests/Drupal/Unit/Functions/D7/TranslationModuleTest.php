@@ -110,6 +110,9 @@ final class TranslationModuleTest extends TestCase
 	 */
 	private function useServices(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('has')->willReturnCallback(fn($id) => array_key_exists($id, $services));
 		$container->method('get')->willReturnCallback(fn($id) => $services[$id]);
@@ -128,6 +131,9 @@ final class TranslationModuleTest extends TestCase
 	 */
 	private function container(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$this->request ??= Request::create('/');
 		$requestStack = new RequestStack();
 		$requestStack->push($this->request);

@@ -502,6 +502,9 @@ final class ImageModuleTest extends TestCase
 	 */
 	private function services(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$services['string_translation'] ??= $this->translation();
 		$services['entity_type.repository'] ??= $this->entityTypeRepository();
 		$container = $this->createMock(ContainerInterface::class);
@@ -535,6 +538,14 @@ final class ImageModuleTest extends TestCase
 	private function translation(): TranslationInterface
 	{
 		$translation = $this->createMock(TranslationInterface::class);
+		// core 11.5 types the result, so an unstubbed call may not answer null
+		$translation
+			->method('translateString')
+			->willReturnCallback(
+				static fn(
+					\Drupal\Core\StringTranslation\TranslatableMarkup $markup,
+				): string => $markup->getUntranslatedString(),
+			);
 		$translation
 			->method('translate')
 			->willReturnCallback(

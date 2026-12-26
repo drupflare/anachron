@@ -1,0 +1,13 @@
+<?php
+
+use Drupal\node\Entity\NodeType;
+
+/**
+ * Implements hook_install().
+ */
+function anachron_adds_body_install()
+{
+	$type = NodeType::create(['type' => 'memo', 'name' => 'Memo']);
+	$type->save();
+	node_add_body_field($type);
+}

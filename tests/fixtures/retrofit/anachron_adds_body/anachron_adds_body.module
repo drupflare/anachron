@@ -1,0 +1,17 @@
+<?php
+
+/**
+ * Implements hook_enable().
+ */
+function anachron_adds_body_enable()
+{
+	$GLOBALS['anachron_adds_body_hooks'][] = 'enable';
+}
+
+/**
+ * Implements hook_modules_enabled().
+ */
+function anachron_adds_body_modules_enabled($modules)
+{
+	$GLOBALS['anachron_adds_body_hooks'][] = implode(',', $modules);
+}

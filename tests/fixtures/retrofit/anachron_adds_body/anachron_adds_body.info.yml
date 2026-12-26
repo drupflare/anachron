@@ -1,0 +1,8 @@
+name: Adds body example
+description: Adds the body field to its own content type from hook_install, as a Drupal 7 profile does.
+package: Example modules
+type: module
+core_version_requirement: ^10 || ^11 || ^12
+dependencies:
+  - drupal:node
+  - drupal:text

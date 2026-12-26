@@ -16,7 +16,6 @@ required: false
 translatable: true
 default_value: {  }
 default_value_callback: ''
-settings:
-  display_summary: true
+settings: {  }
 field_type: text_with_summary
 third_party_settings: {  }
