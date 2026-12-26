@@ -5,12 +5,15 @@ import {
 	aliasModuleLiterals,
 	applyCollisions,
 	declaredNames,
+	FORWARDED,
+	forwardCallers,
 	MODULE_ALIASES,
 	rowLoads,
 	searchTypes,
 	themeHooks
 } from '../../ts/collision-ingest';
 import { HOOK_DISPATCHERS } from '../../ts/collisions';
+import { createLoader } from '../../ts/load';
 import type { Collision } from '../../ts/core-collisions';
 import { rewriteTree, type TreeReport } from '../../ts/rewrite-tree';
 import {
@@ -74,6 +77,10 @@ describe('the collision move against the PHP ingest, case by case', () => {
 		expect([...HOOK_DISPATCHERS]).toEqual(recorded.dispatchers);
 	});
 
+	it('keeps the forwarded names of CollisionIngest', () => {
+		expect([...FORWARDED]).toEqual(recorded.forwarded);
+	});
+
 	for (const [index, c] of caseList.entries()) {
 		it(c.name, () => {
 			expect(runCase(c)).toEqual(recorded.cases[index]);
@@ -124,5 +131,44 @@ describe.skipIf(!havePhp)('the recorded collision answers against the PHP ingest
 		const run = phpPipeline(SOURCE, collisionRows);
 		expect(run.report).toEqual(treeExpected as unknown as TreeReport);
 		expect(run.files).toEqual(recordedFiles);
+	});
+});
+
+describe('the forwarders of a Drupal 7 caller outside every alias directory', () => {
+	const call = '<?php\nfunction callers_render() {\n\tviews_get_current_view();\n}\n';
+	const renaming = { renameCoreCollisions: new Map() };
+
+	it('rewrites a Drupal 7 caller package uploaded alone', () => {
+		const loader = createLoader(
+			new Map([
+				['callers/callers.info', 'name = Callers\ncore = 7.x\nfiles[] = callers.module\n'],
+				['callers/callers.module', call]
+			]),
+			renaming
+		);
+		expect(loader.read('callers/callers.module')).toBe(
+			call.replace('views_get_current_view', 'anachron_via_views_get_current_view')
+		);
+	});
+
+	it('leaves a Drupal 10 package alone', () => {
+		const loader = createLoader(
+			new Map([
+				['d10/d10.info.yml', 'name: D10\ntype: module\ncore_version_requirement: ^10.2\n'],
+				['d10/d10.module', call]
+			]),
+			renaming
+		);
+		expect(loader.read('d10/d10.module')).toBe(call);
+	});
+
+	it('routes a call and an exact string, and leaves a declaration as written', () => {
+		const code =
+			"<?php\nfunction views_install() {}\nviews_install();\n$f = 'views_install';\n";
+		const out = forwardCallers(new Map([['m.module', code]]));
+		expect(out.changed.get('m.module')).toBe(
+			"<?php\nfunction views_install() {}\nanachron_via_views_install();\n$f = 'anachron_via_views_install';\n"
+		);
+		expect(out.renamed.map((row) => row.kind)).toEqual(['call', 'string']);
 	});
 });

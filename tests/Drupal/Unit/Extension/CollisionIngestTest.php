@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Tests\Drupal\Unit\Extension;
 
 use Drupflare\Anachron\Drupal\Extension\CollisionIngest;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 final class CollisionIngestTest extends TestCase
@@ -44,6 +45,16 @@ final class CollisionIngestTest extends TestCase
 		);
 		self::assertSame(['declaration'], array_column($report['renamed'], 'kind'));
 		self::assertSame([], $report['refused']);
+	}
+
+	public function testASkipNamingAFileLeavesThatFileAlone(): void
+	{
+		$report = CollisionIngest::apply($this->dir, ['views_theme'], ['anachron_views.module']);
+		self::assertSame(
+			"<?php\nfunction views_theme() {}\n",
+			file_get_contents($this->dir . '/anachron_views.module'),
+		);
+		self::assertSame([], $report['renamed']);
 	}
 
 	public function testDeclaredListsTheModulesOwnFunctionsAndNotNestedModulesOrMethods(): void
@@ -195,5 +206,62 @@ final class CollisionIngestTest extends TestCase
 		$report = CollisionIngest::apply($this->dir, ['views_get_view']);
 		self::assertSame($before, file_get_contents($this->dir . '/anachron_views.module'));
 		self::assertSame([], $report['renamed']);
+	}
+
+	public function testForwardRoutesACallerOutsideTheSkippedFilesAndLeavesTheAliasAlone(): void
+	{
+		file_put_contents($this->dir . '/caller.module', "<?php\nviews_get_current_view();\n");
+		$report = CollisionIngest::forward($this->dir, ['anachron_views.module']);
+		self::assertSame(
+			"<?php\nanachron_via_views_get_current_view();\n",
+			file_get_contents($this->dir . '/caller.module'),
+		);
+		self::assertSame(
+			"<?php\nfunction views_theme() {}\n",
+			file_get_contents($this->dir . '/anachron_views.module'),
+		);
+		self::assertSame(['call'], array_column($report['renamed'], 'kind'));
+		unlink($this->dir . '/caller.module');
+	}
+
+	public function testEveryForwardedNameHasAForwarderFunction(): void
+	{
+		foreach (CollisionIngest::FORWARDED as $name) {
+			self::assertTrue(function_exists('anachron_via_' . $name), $name);
+		}
+	}
+
+	#[RunInSeparateProcess]
+	public function testTheForwarderCallsTheRenamedFunctionWhenItExists(): void
+	{
+		// eval defines each stub in its own process, where the other one is absent
+		eval(
+			'function anachron_template_preprocess_views_view(&$vars) { $vars["via"] = "renamed"; }'
+		);
+		$vars = [];
+		anachron_via_template_preprocess_views_view($vars);
+		self::assertSame(['via' => 'renamed'], $vars);
+	}
+
+	#[RunInSeparateProcess]
+	public function testTheForwarderCallsCoresFunctionWhenNoRenamedFunctionExists(): void
+	{
+		eval('function template_preprocess_views_view(&$vars) { $vars["via"] = "core"; }');
+		$vars = [];
+		anachron_via_template_preprocess_views_view($vars);
+		self::assertSame(['via' => 'core'], $vars);
+	}
+
+	#[RunInSeparateProcess]
+	public function testTheViewForwardersPassViewArgumentsThrough(): void
+	{
+		// eval defines the stub in its own process, where no real one exists
+		eval('function anachron_views_embed_view() { return func_get_args(); }');
+
+		self::assertSame(
+			['news', 'page', 7, 'tag'],
+			anachron_via_views_embed_view('news', 'page', 7, 'tag'),
+		);
+		self::assertSame(['news'], anachron_via_views_embed_view('news'));
 	}
 }

@@ -35,7 +35,12 @@ export type CollisionRenamed = {
 export type CollisionRefused = { file: string; line: number; reason: string };
 
 /** what to prepend to a renamed function and which functions take hook names */
-export type CollisionOptions = { prefix?: string; dispatchers?: readonly string[] };
+export type CollisionOptions = {
+	prefix?: string;
+	dispatchers?: readonly string[];
+	/** rename calls and exact string names only; a declaration and a prefix string stay */
+	forward?: boolean;
+};
 
 /** the rewritten sources, keyed like the input, with what was renamed and what stayed */
 export type CollisionResult = {
@@ -131,6 +136,7 @@ function renameFile(
 	targets: Set<string>,
 	prefix: string,
 	dispatchers: string[],
+	forward: boolean,
 	renamed: CollisionRenamed[],
 	refused: CollisionRefused[]
 ): string {
@@ -177,6 +183,7 @@ function renameFile(
 				});
 				continue;
 			}
+			if (forward) continue;
 			kind = 'declaration';
 		} else if (nextText === '(') {
 			kind = 'call';
@@ -191,7 +198,8 @@ function renameFile(
 		if (token.t !== 'T_CONSTANT_ENCAPSED_STRING') continue;
 		const quote = token.s[0] as string;
 		const bare = token.s.slice(1, -1);
-		if (!targets.has(lower(bare)) && !prefixesTarget(tokens, index, bare, targets)) continue;
+		const prefixOnly = !forward && prefixesTarget(tokens, index, bare, targets);
+		if (!targets.has(lower(bare)) && !prefixOnly) continue;
 		if (inDispatcherCall(tokens, index, dispatchers)) {
 			refused.push({
 				file: path,
@@ -223,13 +231,14 @@ export function renameCollisions(
 ): CollisionResult {
 	const prefix = options.prefix ?? 'anachron_';
 	const dispatchers = (options.dispatchers ?? HOOK_DISPATCHERS).map(lower);
+	const forward = options.forward ?? false;
 	const targets = new Set(names.map(lower));
 	const renamed: CollisionRenamed[] = [];
 	const refused: CollisionRefused[] = [];
 	const out = Object.fromEntries(
 		Object.entries(files).map(([path, code]) => [
 			path,
-			renameFile(path, code, targets, prefix, dispatchers, renamed, refused)
+			renameFile(path, code, targets, prefix, dispatchers, forward, renamed, refused)
 		])
 	);
 	return { files: out, renamed, refused };

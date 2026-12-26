@@ -7,6 +7,16 @@ parameters:
     paths:
         - src
     treatPhpDocTypesAsCertain: false
+    ignoreErrors:
+        -
+            identifier: function.notFound
+            path: src/Drupal/functions/core-forwarders.php
+        -
+            identifier: function.void
+            path: src/Drupal/functions/core-forwarders.php
+        -
+            identifier: arguments.count
+            path: src/Drupal/functions/core-forwarders.php
     scanFiles:
         - vendor/drupal/core/includes/bootstrap.inc
         - vendor/drupal/core/includes/common.inc

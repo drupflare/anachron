@@ -22,6 +22,7 @@
 declare(strict_types=1);
 
 use Drupflare\Anachron\Drupal\Extension\CollisionIngest;
+use Drupflare\Anachron\Drupal\Extension\ExtensionEra;
 use Drupflare\Anachron\Drupal\Extension\HookInfoRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyInfoConverter;
 use Drupflare\Anachron\Drupal\Extension\ModuleAliases;
@@ -30,6 +31,7 @@ require_once dirname(__DIR__) . '/src/Drupal/Extension/HookInfoRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyInfoConverter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/ModuleAliases.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/CollisionIngest.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/ExtensionEra.php';
 require_once dirname(__DIR__) . '/src/Php/CollisionRenamer.php';
 require_once dirname(__DIR__) . '/src/Drupal/functions/common.php';
 
@@ -85,6 +87,10 @@ foreach ($walk as $file) {
 	}
 }
 sort($files);
+$era = new ExtensionEra(
+	$files,
+	static fn(string $f): string => (string) file_get_contents($from . '/' . $f),
+);
 
 $byDir = [];
 foreach ($files as $relative) {
@@ -177,7 +183,10 @@ foreach ($files as $relative) {
 		mkdir(dirname($target), 0777, true);
 	}
 	copy($from . '/' . $relative, $target);
-	if (in_array(pathinfo($relative, PATHINFO_EXTENSION), $phpExtensions, true)) {
+	if (
+		in_array(pathinfo($relative, PATHINFO_EXTENSION), $phpExtensions, true) &&
+		!$era->passthrough($relative)
+	) {
 		$source = (string) file_get_contents($from . '/' . $relative);
 		$wrapped = $hookInfo->rewrite($source);
 		if ($wrapped !== $source) {
@@ -244,9 +253,17 @@ foreach ($aliasDirs as $newDir => $alias) {
 	];
 }
 
+if ($renameCollisions) {
+	// runs with or without an alias directory: a Drupal 7 caller reaches core's name through its forwarder
+	$notSeven = array_filter($files, static fn(string $f): bool => !$era->drupalSeven($f));
+	CollisionIngest::forward($to, [...array_keys($aliasDirs), ...$notSeven]);
+}
+
 $callers = ['renamed' => 0, 'refused' => []];
 if ($aliasDirs !== []) {
-	$pass = CollisionIngest::apply($to, $names, array_keys($aliasDirs));
+	// a later extension's call to one of these names means core's
+	$later = array_filter($files, static fn(string $f): bool => $era->of($f) === false);
+	$pass = CollisionIngest::apply($to, $names, [...array_keys($aliasDirs), ...$later]);
 	$callers = ['renamed' => count($pass['renamed']), 'refused' => $pass['refused']];
 }
 

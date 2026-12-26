@@ -1,0 +1,9 @@
+<?php
+
+function callers_render() {
+	$view = anachron_via_views_get_current_view();
+	\anachron_via_views_embed_view('frontpage');
+	$name = 'anachron_via_views_get_view_result';
+	call_user_func('anachron_via_template_preprocess_views_view', $vars);
+	module_invoke_all('views_get_current_view');
+}

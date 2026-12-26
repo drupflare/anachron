@@ -328,4 +328,40 @@ final class CollisionRenamerTest extends TestCase
 		$this->assertSame([], $renamed);
 		$this->assertSame([], $refused);
 	}
+
+	public function testForwardRoutesCallsAndExactStringsOnly(): void
+	{
+		$source =
+			"<?php\n\$a = views_schema_6000();\n\\views_schema_6000();\n\$b = 'views_schema_6000';\n\$c = 'views_schema_' . \$x;\n";
+		$renamed = [];
+		$refused = [];
+		$out = (new CollisionRenamer('anachron_via_', [], true))->rename(
+			['m.module' => $source],
+			['views_schema_6000'],
+			$renamed,
+			$refused,
+		);
+		$this->assertSame(
+			"<?php\n\$a = anachron_via_views_schema_6000();\n\\anachron_via_views_schema_6000();\n\$b = 'anachron_via_views_schema_6000';\n\$c = 'views_schema_' . \$x;\n",
+			$out['m.module'],
+		);
+		$this->assertSame(['call', 'call', 'string'], array_column($renamed, 'kind'));
+		$this->assertSame([], $refused);
+	}
+
+	public function testForwardKeepsADeclarationAndRefusesAnImport(): void
+	{
+		$source = "<?php\nfunction views_theme() {}\nuse function views_theme;\n";
+		$renamed = [];
+		$refused = [];
+		$out = (new CollisionRenamer('anachron_via_', [], true))->rename(
+			['m.module' => $source],
+			['views_theme'],
+			$renamed,
+			$refused,
+		);
+		$this->assertSame($source, $out['m.module']);
+		$this->assertSame([], $renamed);
+		$this->assertSame(['import of a renamed function'], array_column($refused, 'reason'));
+	}
 }

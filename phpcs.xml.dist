@@ -58,6 +58,8 @@
 	<exclude-pattern>src/Drupal/functions/bootstrap.php</exclude-pattern>
 	<exclude-pattern>src/Drupal/functions/cache.php</exclude-pattern>
 	<exclude-pattern>src/Drupal/functions/common.php</exclude-pattern>
+	<!-- one forwarder per forwarded core name, each mirroring its Drupal 7 signature -->
+	<exclude-pattern>src/Drupal/functions/core-forwarders.php</exclude-pattern>
 	<exclude-pattern>src/Drupal/functions/db.php</exclude-pattern>
 	<exclude-pattern>src/Drupal/functions/field.php</exclude-pattern>
 	<exclude-pattern>src/Drupal/functions/file.php</exclude-pattern>

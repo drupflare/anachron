@@ -20,6 +20,58 @@ final class CollisionIngest
 	private const SKIPPED = '#(^|/)(tests?|fixtures?)(/|$)#';
 
 	/**
+	 * Core functions that Drupal 7 views and media also declare, reached through forwarders.
+	 *
+	 * A Drupal 7 caller outside the alias directory of those modules calls `anachron_via_NAME`.
+	 * The list is `coreCollisions()` over Drupal 7 views and media. `functions/core-forwarders.php`
+	 * declares one forwarder per name, and `ts/collision-ingest.ts` holds the same list.
+	 */
+	public const FORWARDED = [
+		'_views_query_tag_alter_condition',
+		'media_install',
+		'template_preprocess_views_exposed_form',
+		'template_preprocess_views_ui_display_tab_bucket',
+		'template_preprocess_views_ui_display_tab_setting',
+		'template_preprocess_views_ui_view_preview_section',
+		'template_preprocess_views_view',
+		'template_preprocess_views_view_field',
+		'template_preprocess_views_view_fields',
+		'template_preprocess_views_view_grid',
+		'template_preprocess_views_view_grouping',
+		'template_preprocess_views_view_list',
+		'template_preprocess_views_view_row_rss',
+		'template_preprocess_views_view_rss',
+		'template_preprocess_views_view_summary',
+		'template_preprocess_views_view_summary_unformatted',
+		'template_preprocess_views_view_table',
+		'template_preprocess_views_view_unformatted',
+		'views_add_contextual_links',
+		'views_element_validate_tags',
+		'views_embed_view',
+		'views_get_current_view',
+		'views_get_view_result',
+		'views_install',
+		'views_invalidate_cache',
+		'views_set_current_view',
+		'views_ui_add_ajax_trigger',
+		'views_ui_add_ajax_wrapper',
+		'views_ui_add_limited_validation',
+		'views_ui_ajax_update_form',
+		'views_ui_build_form_url',
+		'views_ui_contextual_links_suppress',
+		'views_ui_contextual_links_suppress_pop',
+		'views_ui_contextual_links_suppress_push',
+		'views_ui_form_button_was_clicked',
+		'views_ui_nojs_submit',
+		'views_ui_standard_display_dropdown',
+		'views_ui_view_preview_section_display_category_links',
+		'views_ui_view_preview_section_handler_links',
+		'views_ui_view_preview_section_rows_links',
+		'views_view_is_disabled',
+		'views_view_is_enabled',
+	];
+
+	/**
 	 * Renames the colliding functions in every runtime file of one module.
 	 *
 	 * @param string $directory
@@ -34,15 +86,64 @@ final class CollisionIngest
 	 */
 	public static function apply(string $directory, array $names, array $skip = []): array
 	{
+		return self::rename(
+			new CollisionRenamer('anachron_', ModuleAliases::DISPATCHERS),
+			$directory,
+			$names,
+			$skip,
+		);
+	}
+
+	/**
+	 * Points each Drupal 7 call of a forwarded core function at its `anachron_via_` forwarder.
+	 *
+	 * Runs on every runtime file that is not skipped, so the caller passes the alias directories
+	 * and the files that are not Drupal 7. A forwarder finds the renamed function when a module
+	 * provides it and core's function otherwise.
+	 *
+	 * @param string $directory
+	 *   The tree to rewrite, absolute.
+	 * @param array<int, string> $skip
+	 *   Directories and files to leave out, relative to the tree.
+	 *
+	 * @return array<string, array<int, array<string, mixed>>>
+	 *   The `renamed` and `refused` rows, as `apply()` reports them.
+	 */
+	public static function forward(string $directory, array $skip = []): array
+	{
+		return self::rename(
+			new CollisionRenamer('anachron_via_', ModuleAliases::DISPATCHERS, true),
+			$directory,
+			self::FORWARDED,
+			$skip,
+		);
+	}
+
+	/**
+	 * Renames the listed names with a renamer and writes back each file it changed.
+	 *
+	 * @param CollisionRenamer $renamer
+	 *   The renamer that holds the prefix and the mode.
+	 * @param string $directory
+	 *   The tree to rewrite, absolute.
+	 * @param array<int, string> $names
+	 *   Function names to rename, in any case.
+	 * @param array<int, string> $skip
+	 *   Directories and files to leave out, relative to the directory.
+	 *
+	 * @return array<string, array<int, array<string, mixed>>>
+	 *   The `renamed` and `refused` rows.
+	 */
+	private static function rename(
+		CollisionRenamer $renamer,
+		string $directory,
+		array $names,
+		array $skip,
+	): array {
 		$files = self::read($directory, $skip);
 		$renamed = [];
 		$refused = [];
-		$out = (new CollisionRenamer('anachron_', ModuleAliases::DISPATCHERS))->rename(
-			$files,
-			$names,
-			$renamed,
-			$refused,
-		);
+		$out = $renamer->rename($files, $names, $renamed, $refused);
 		foreach ($out as $path => $code) {
 			if (
 				$code !== $files[$path] &&
@@ -663,7 +764,7 @@ final class CollisionIngest
 	private static function under(string $path, array $directories): bool
 	{
 		foreach ($directories as $directory) {
-			if (str_starts_with($path, rtrim($directory, '/') . '/')) {
+			if ($path === $directory || str_starts_with($path, rtrim($directory, '/') . '/')) {
 				return true;
 			}
 		}

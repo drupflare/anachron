@@ -35,6 +35,7 @@
 
 declare(strict_types=1);
 
+use Drupflare\Anachron\Drupal\Extension\ExtensionEra;
 use Drupflare\Anachron\Drupal\Extension\LegacyConfigExportRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyAddIndexRewriter;
 use Drupflare\Anachron\Drupal\Extension\LegacyDbSelectRewriter;
@@ -48,6 +49,7 @@ use Drupflare\Anachron\Php\DeprecationRewriter;
 use Drupflare\Anachron\Php\ParameterTypeRewriter;
 use Drupflare\Anachron\Php\SyntaxRewriter;
 
+require_once dirname(__DIR__) . '/src/Drupal/Extension/ExtensionEra.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyConfigExportRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyAddIndexRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/Extension/LegacyDbSelectRewriter.php';
@@ -91,16 +93,28 @@ foreach ($walk as $file) {
 }
 sort($files);
 
-// the drupal 7 entity module declares this name itself, so only drupal 8 alpha code means core's
-$drupal7 = preg_grep('/\.info$/', $files) !== [];
-$rewriter = new SyntaxRewriter(
-	'\anachron_request_time()',
-	['form_state'],
-	new DeprecationRewriter(),
-	$drupal7
-		? [...SyntaxRewriter::D7_ARRAY_CALLS, 'field_info_instance', 'field_info_instances']
-		: ['entity_delete_multiple'],
+// the drupal 7 entity module declares entity_delete_multiple itself, so only drupal 8 alpha code
+// means core's
+$era = new ExtensionEra(
+	$files,
+	static fn(string $f): string => (string) file_get_contents($from . '/' . $f),
 );
+$rewriters = [];
+foreach (
+	[
+		[...SyntaxRewriter::D7_ARRAY_CALLS, 'field_info_instance', 'field_info_instances'],
+		['entity_delete_multiple'],
+	]
+	as $legacyCalls
+) {
+	$rewriters[] = new SyntaxRewriter(
+		'\anachron_request_time()',
+		['form_state'],
+		new DeprecationRewriter(),
+		$legacyCalls,
+	);
+}
+[$drupalSevenRewriter, $laterRewriter] = $rewriters;
 $dispatches = new LegacyDispatchRewriter();
 $dbSelects = new LegacyDbSelectRewriter();
 $addIndexes = new LegacyAddIndexRewriter();
@@ -113,6 +127,7 @@ $configExport = new LegacyConfigExportRewriter();
 $displays = new LegacyDisplayRewriter();
 $pending = [];
 $sources = [];
+$untouched = [];
 $changed = [];
 $refused = [];
 $php = 0;
@@ -124,8 +139,9 @@ foreach ($files as $relative) {
 	if (in_array(pathinfo($relative, PATHINFO_EXTENSION), ['yml', 'yaml'], true)) {
 		$source = (string) file_get_contents($from . '/' . $relative);
 		$fileRefused = [];
-		$text = $yaml->rewrite($source, $fileRefused);
-		if (str_ends_with($relative, '.services.yml')) {
+		$passthrough = $era->passthrough($relative);
+		$text = $passthrough ? $source : $yaml->rewrite($source, $fileRefused);
+		if (!$passthrough && str_ends_with($relative, '.services.yml')) {
 			$text = $services->rewriteYaml($text, $fileRefused);
 		}
 		if ($text !== $source) {
@@ -143,8 +159,15 @@ foreach ($files as $relative) {
 	}
 	$php++;
 	$source = (string) file_get_contents($from . '/' . $relative);
+	$sources[$relative] = $source;
+	if ($era->passthrough($relative)) {
+		$untouched[$relative] = true;
+		$pending[$relative] = $source;
+		continue;
+	}
 	$fileRefused = [];
-	$code = $rewriter->rewrite($source, $fileRefused);
+	$drupal7 = $era->drupalSeven($relative);
+	$code = ($drupal7 ? $drupalSevenRewriter : $laterRewriter)->rewrite($source, $fileRefused);
 	$code = $includes->rewrite($code, $fileRefused);
 	$code = $dispatches->rewrite($code, $fileRefused);
 	$code = $drupal7 ? $dbSelects->rewrite($code) : $code;
@@ -155,7 +178,6 @@ foreach ($files as $relative) {
 	foreach ($fileRefused as $use) {
 		$refused[] = ['file' => $relative] + $use;
 	}
-	$sources[$relative] = $source;
 	$pending[$relative] = $code;
 }
 
@@ -171,6 +193,10 @@ foreach ($files as $relative) {
 	}
 }
 foreach ($pending as $relative => $code) {
+	if (isset($untouched[$relative])) {
+		file_put_contents($to . '/' . $relative, $code);
+		continue;
+	}
 	$code = $parameters->rewrite($code, $tree);
 	if (
 		str_contains($code, '@ConfigEntityType(') &&

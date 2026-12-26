@@ -1,11 +1,18 @@
 {
 	"info": {
-		"files": 18,
+		"files": 22,
 		"hookInfoWrapped": [],
 		"converted": [
 			{
 				"name": "link",
 				"path": ".",
+				"type": "module",
+				"dependencies": [],
+				"dropped": []
+			},
+			{
+				"name": "callers",
+				"path": "profiles/demo/modules/contrib/callers",
 				"type": "module",
 				"dependencies": [],
 				"dropped": []
@@ -260,8 +267,8 @@
 		]
 	},
 	"syntax": {
-		"files": 27,
-		"php": 10,
+		"files": 32,
+		"php": 12,
 		"changed": [
 			"profiles/demo/modules/contrib/anachron_views/anachron_views.module"
 		],

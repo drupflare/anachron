@@ -13,9 +13,11 @@
 declare(strict_types=1);
 
 use Drupflare\Anachron\Drupal\CoreReturnTypes;
+use Drupflare\Anachron\Drupal\Extension\ExtensionEra;
 
 require_once dirname(__DIR__) . '/src/Php/ReturnTypeRewriter.php';
 require_once dirname(__DIR__) . '/src/Drupal/CoreReturnTypes.php';
+require_once dirname(__DIR__) . '/src/Drupal/Extension/ExtensionEra.php';
 
 $extensions = ['php', 'module', 'inc', 'install', 'theme', 'engine', 'profile'];
 $from = isset($argv[1]) ? realpath($argv[1]) : false;
@@ -46,6 +48,10 @@ foreach ($walk as $file) {
 	}
 }
 sort($files);
+$era = new ExtensionEra(
+	$files,
+	static fn(string $f): string => (string) file_get_contents($from . '/' . $f),
+);
 
 $rewriter = CoreReturnTypes::rewriter();
 $sources = [];
@@ -64,7 +70,7 @@ foreach ($files as $relative) {
 	if (!is_dir(dirname($target))) {
 		mkdir(dirname($target), 0777, true);
 	}
-	if (!isset($sources[$relative])) {
+	if (!isset($sources[$relative]) || $era->passthrough($relative)) {
 		copy($from . '/' . $relative, $target);
 		continue;
 	}

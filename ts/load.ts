@@ -10,6 +10,7 @@ import {
 	aliasModuleLiterals,
 	applyCollisions,
 	declaredNames,
+	forwardCallers,
 	MODULE_ALIASES,
 	RUNTIME,
 	rowLoads,
@@ -18,6 +19,7 @@ import {
 } from './collision-ingest.js';
 import type { CollisionRefused, CollisionRenamed } from './collisions.js';
 import { parseInfoFormat } from './drupal-info-format.js';
+import { extensionEra } from './extension-era.js';
 import { rewriteAddIndex } from './legacy-add-index.js';
 import { rewriteConfigExport } from './legacy-config-export.js';
 import { rewriteDbSelect } from './legacy-db-select.js';
@@ -59,6 +61,12 @@ export type IndexEntry = { parents: string[]; methods: [string, boolean[]][] };
 export type FileContext = {
 	target: string;
 	drupal7: boolean;
+	/** false under a Drupal 8 or later extension, whose calls to a renamed name mean core's */
+	callers: boolean;
+	/** Drupal 7 and outside an alias directory: forwarded core calls go through a forwarder */
+	forward: boolean;
+	/** true under an extension that admits Drupal 11 or later only: its files pass through unchanged */
+	passthrough: boolean;
 	names: string[];
 	aliasDirs: string[];
 	info: InfoFacts | null;
@@ -316,7 +324,9 @@ function collide(
 	path: string,
 	body: string,
 	aliasDirs: readonly string[],
-	names: readonly string[]
+	names: readonly string[],
+	renameCallers: boolean,
+	forward: boolean
 ): { body: string; aliasPasses: AliasPass[]; callers: CallerPass | null } {
 	let text = body;
 	const aliasPasses: AliasPass[] = [];
@@ -326,8 +336,11 @@ function collide(
 		aliasPasses.push({ dir, renamed: pass.renamed, refused: pass.refused });
 		text = pass.body;
 	}
+	if (forward) {
+		text = forwardCallers(new Map([[path, text]])).changed.get(path) ?? text;
+	}
 	let callers: CallerPass | null = null;
-	if (aliasPasses.length === 0 && aliasDirs.length > 0) {
+	if (aliasPasses.length === 0 && aliasDirs.length > 0 && renameCallers) {
 		const pass = applyCollisions(new Map([[path, text]]), names, aliasDirs);
 		text = pass.changed.get(path) ?? text;
 		callers = { renamed: pass.renamed, refused: pass.refused };
@@ -364,7 +377,7 @@ function syntaxPre(
 	});
 	let code = rewriteIncludes(syntax.code);
 	code = rewriteDispatch(code);
-	code = rewriteDbSelect(code);
+	if (drupal7) code = rewriteDbSelect(code);
 	if (drupal7) code = rewriteAddIndex(code);
 	const service = rewriteServicePhp(code);
 	code = service.code;
@@ -469,13 +482,28 @@ export function buildContext(
 	}
 	const names = [...new Set([...rowNames, ...declared])];
 	const keys = sorted(finals.keys());
-	const drupal7 = keys.some((path) => path.endsWith('.info'));
+	const era = extensionEra(new Map(keys.map((key) => [key, finals.get(key)?.body ?? ''])));
+	const renaming = options.renameCoreCollisions !== undefined;
+	const forwards = (path: string): boolean =>
+		renaming && era.drupal7(path) && !newDirs.some((dir) => path.startsWith(`${dir}/`));
 
 	const pre = new Map<string, string>();
 	for (const key of keys) {
 		if (!SYNTAX_EXTENSIONS.has(extOf(key))) continue;
-		const body = collide(key, finals.get(key)?.body as string, newDirs, names).body;
-		pre.set(key, syntaxPre(key, body, drupal7).code);
+		const source = finals.get(key)?.body as string;
+		if (era.passthrough(key)) {
+			pre.set(key, source);
+			continue;
+		}
+		const body = collide(
+			key,
+			source,
+			newDirs,
+			names,
+			era.of(key) !== false,
+			forwards(key)
+		).body;
+		pre.set(key, syntaxPre(key, body, era.drupal7(key)).code);
 	}
 	const index = parameterTypeIndex(pre.values());
 
@@ -520,7 +548,10 @@ export function buildContext(
 					path,
 					{
 						target: file.target,
-						drupal7,
+						drupal7: era.drupal7(file.target),
+						callers: era.of(file.target) !== false,
+						forward: forwards(file.target),
+						passthrough: era.passthrough(file.target),
 						names,
 						aliasDirs: newDirs,
 						info: file.info,
@@ -543,6 +574,18 @@ export function buildContext(
  * build context. The output paths can differ from `path` (a moved file, a generated `.info.yml`).
  */
 export function rewriteFile(path: string, source: string, file: FileContext): FileRewrite {
+	if (file.passthrough) {
+		const output: FileOutput = {
+			path,
+			body: source,
+			aliasPasses: [],
+			callers: null,
+			changed: false,
+			php: SYNTAX_EXTENSIONS.has(extOf(path)),
+			refused: []
+		};
+		return { outputs: [output], hookInfoWrapped: false, converted: null };
+	}
 	if (!needsRewrite(path, file)) {
 		const output: FileOutput = {
 			path,
@@ -568,7 +611,14 @@ export function rewriteFileFully(path: string, source: string, file: FileContext
 	const convert = convertOutputs(path, source, file);
 	const index = toIndex(file.index);
 	const outputs = convert.outputs.map((out): FileOutput => {
-		const collided = collide(out.path, out.body, file.aliasDirs, file.names);
+		const collided = collide(
+			out.path,
+			out.body,
+			file.aliasDirs,
+			file.names,
+			file.callers,
+			file.forward
+		);
 		const syntax = syntaxStage(out.path, collided.body, file, index);
 		return {
 			path: out.path,

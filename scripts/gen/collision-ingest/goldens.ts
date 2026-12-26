@@ -10,8 +10,8 @@
  * - `expected.json` runs `CollisionIngest::declared`, `apply`, `aliasModuleLiterals`, `rowLoads`,
  *   `themeHooks` and `searchTypes` on each case in `cases.json`, and records the names, the renamed and refused rows,
  *   and the files after.
- *   It also records `ModuleAliases::TABLE` and `ModuleAliases::DISPATCHERS`, so the TypeScript
- *   table cannot drift from PHP without a failing check.
+ *   It also records `ModuleAliases::TABLE`, `ModuleAliases::DISPATCHERS` and
+ *   `CollisionIngest::FORWARDED`, so the TypeScript tables cannot drift from PHP without a failing check.
  * - `tree/expected/` and `tree/expected.json` run `bin/convert-info.php` with the rename flag and a
  *   collision file per module in `tree/collisions.json`, then `bin/rewrite-syntax.php` over its
  *   output. The TypeScript `rewriteTree()` with the same rows has to write the same bytes and report
@@ -53,6 +53,7 @@ export type CaseGolden = {
 export type CollisionGoldens = {
 	aliases: Record<string, string>;
 	dispatchers: string[];
+	forwarded: string[];
 	cases: CaseGolden[];
 };
 
@@ -114,7 +115,12 @@ foreach ($cases as $index => $case) {
 	];
 }
 echo json_encode(
-	['aliases' => ModuleAliases::TABLE, 'dispatchers' => ModuleAliases::DISPATCHERS, 'cases' => $out],
+	[
+		'aliases' => ModuleAliases::TABLE,
+		'dispatchers' => ModuleAliases::DISPATCHERS,
+		'forwarded' => CollisionIngest::FORWARDED,
+		'cases' => $out,
+	],
 	JSON_THROW_ON_ERROR,
 );`;
 

@@ -13,6 +13,7 @@
 import {
 	HOOK_DISPATCHERS,
 	renameCollisions,
+	type CollisionOptions,
 	type CollisionRefused,
 	type CollisionRenamed
 } from './collisions.js';
@@ -146,10 +147,78 @@ export function applyCollisions(
 	names: readonly string[],
 	skip: readonly string[] = []
 ): CollisionApply {
+	return renameIn(files, names, skip, { prefix: 'anachron_' });
+}
+
+/**
+ * The Drupal 11 core functions that Drupal 7 views and media also declare, which a Drupal 7 caller
+ * reaches through `anachron_via_NAME`. The list is `coreCollisions()` over Drupal 7 views and media.
+ * `PHP CollisionIngest::FORWARDED` holds the same names, and `tests/ts/collision-ingest.test.ts`
+ * holds the two equal.
+ */
+export const FORWARDED: readonly string[] = [
+	'_views_query_tag_alter_condition',
+	'media_install',
+	'template_preprocess_views_exposed_form',
+	'template_preprocess_views_ui_display_tab_bucket',
+	'template_preprocess_views_ui_display_tab_setting',
+	'template_preprocess_views_ui_view_preview_section',
+	'template_preprocess_views_view',
+	'template_preprocess_views_view_field',
+	'template_preprocess_views_view_fields',
+	'template_preprocess_views_view_grid',
+	'template_preprocess_views_view_grouping',
+	'template_preprocess_views_view_list',
+	'template_preprocess_views_view_row_rss',
+	'template_preprocess_views_view_rss',
+	'template_preprocess_views_view_summary',
+	'template_preprocess_views_view_summary_unformatted',
+	'template_preprocess_views_view_table',
+	'template_preprocess_views_view_unformatted',
+	'views_add_contextual_links',
+	'views_element_validate_tags',
+	'views_embed_view',
+	'views_get_current_view',
+	'views_get_view_result',
+	'views_install',
+	'views_invalidate_cache',
+	'views_set_current_view',
+	'views_ui_add_ajax_trigger',
+	'views_ui_add_ajax_wrapper',
+	'views_ui_add_limited_validation',
+	'views_ui_ajax_update_form',
+	'views_ui_build_form_url',
+	'views_ui_contextual_links_suppress',
+	'views_ui_contextual_links_suppress_pop',
+	'views_ui_contextual_links_suppress_push',
+	'views_ui_form_button_was_clicked',
+	'views_ui_nojs_submit',
+	'views_ui_standard_display_dropdown',
+	'views_ui_view_preview_section_display_category_links',
+	'views_ui_view_preview_section_handler_links',
+	'views_ui_view_preview_section_rows_links',
+	'views_view_is_disabled',
+	'views_view_is_enabled'
+];
+
+/**
+ * Points each Drupal 7 call of a forwarded core function at its `anachron_via_` forwarder, in the
+ * runtime files that are not skipped. Mirrors `CollisionIngest::forward()`.
+ */
+export function forwardCallers(files: Sources, skip: readonly string[] = []): CollisionApply {
+	return renameIn(files, FORWARDED, skip, { prefix: 'anachron_via_', forward: true });
+}
+
+function renameIn(
+	files: Sources,
+	names: readonly string[],
+	skip: readonly string[],
+	options: CollisionOptions
+): CollisionApply {
 	const sources = runtimeFiles(files, skip);
 	const result = renameCollisions(Object.fromEntries(sources), names, {
-		prefix: 'anachron_',
-		dispatchers: HOOK_DISPATCHERS
+		dispatchers: HOOK_DISPATCHERS,
+		...options
 	});
 	const changed = new Map<string, string>();
 	for (const [path, code] of sources) {

@@ -34,10 +34,14 @@ final class CollisionRenamer
 	 * @param array<int, string> $dispatchers
 	 *   Functions whose string arguments are hook names, such as `module_invoke_all`. A string
 	 *   passed directly to one of them is never renamed.
+	 * @param bool $forward
+	 *   Rename calls and exact string names only. A declaration stays as written, and a string that
+	 *   merely prefixes a name stays too, since a forwarder exists only for the whole name.
 	 */
 	public function __construct(
 		private readonly string $prefix = 'anachron_',
 		array $dispatchers = [],
+		private readonly bool $forward = false,
 	) {
 		$this->dispatchers = array_map('strtolower', $dispatchers);
 	}
@@ -166,6 +170,9 @@ final class CollisionRenamer
 					];
 					continue;
 				}
+				if ($this->forward) {
+					continue;
+				}
 				$kind = 'declaration';
 			} elseif ($nextText === '(') {
 				$kind = 'call';
@@ -220,10 +227,9 @@ final class CollisionRenamer
 			}
 			$quote = $token[1][0];
 			$bare = substr($token[1], 1, -1);
-			if (
-				!isset($targets[strtolower($bare)]) &&
-				!$this->prefixesTarget($tokens, $index, $bare, $targets)
-			) {
+			$prefixOnly =
+				!$this->forward && $this->prefixesTarget($tokens, $index, $bare, $targets);
+			if (!isset($targets[strtolower($bare)]) && !$prefixOnly) {
 				continue;
 			}
 			if ($this->inDispatcherCall($tokens, $index)) {
