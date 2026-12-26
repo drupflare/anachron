@@ -1,0 +1,24 @@
+<?php
+
+/**
+ * Implements hook_schema().
+ */
+function migrate_contrib_example_schema()
+{
+	return [
+		'migrate_contrib_rows' => [
+			'fields' => [
+				'pid' => ['type' => 'serial', 'not null' => true],
+				'kind' => ['type' => 'varchar', 'length' => 32, 'not null' => true, 'default' => ''],
+			],
+			'primary key' => ['pid'],
+		],
+		'migrate_contrib_extra' => [
+			'fields' => [
+				'id' => ['type' => 'int', 'not null' => true, 'default' => 0],
+				'note' => ['type' => 'varchar', 'length' => 32, 'not null' => true, 'default' => ''],
+			],
+			'primary key' => ['id'],
+		],
+	];
+}

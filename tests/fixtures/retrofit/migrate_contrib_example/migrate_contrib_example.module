@@ -1,0 +1,17 @@
+<?php
+
+/**
+ * Implements hook_entity_info().
+ */
+function migrate_contrib_example_entity_info()
+{
+	return [
+		'contrib_row' => [
+			'label' => 'Contrib row',
+			'base table' => 'migrate_contrib_rows',
+			'fieldable' => true,
+			'entity keys' => ['id' => 'pid', 'bundle' => 'kind'],
+			'bundles' => ['box' => ['label' => 'Box']],
+		],
+	];
+}

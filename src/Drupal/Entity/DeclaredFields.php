@@ -208,7 +208,7 @@ final class DeclaredFields
 	/**
 	 * Turns a Drupal 7 field array into the item list Drupal 11 takes.
 	 */
-	private static function items(FieldDefinitionInterface $field, mixed $value): mixed
+	public static function items(FieldDefinitionInterface $field, mixed $value): mixed
 	{
 		if (!is_array($value) || $value === []) {
 			return [];
@@ -223,6 +223,12 @@ final class DeclaredFields
 			}
 			$value = $value[LANGUAGE_NONE] ?? reset($value);
 		}
+		if ($field->getType() === 'link') {
+			return array_map(self::link(...), $value);
+		}
+		if (in_array($field->getType(), ['datetime', 'daterange'], true)) {
+			return array_map(self::date(...), $value);
+		}
 		if ($field->getFieldStorageDefinition()->getMainPropertyName() !== 'target_id') {
 			return $value;
 		}
@@ -232,6 +238,49 @@ final class DeclaredFields
 			}
 		}
 		return $value;
+	}
+
+	/**
+	 * Gives a Drupal 7 link item, which has a url and attributes, the uri Drupal 11 takes.
+	 */
+	private static function link(mixed $item): mixed
+	{
+		if (!is_array($item) || !isset($item['url']) || isset($item['uri'])) {
+			return $item;
+		}
+		$url = (string) $item['url'];
+		$item['uri'] = match (true) {
+			$url === '' || $url === '<front>' => 'internal:/',
+			parse_url($url, PHP_URL_SCHEME) !== null => $url,
+			in_array($url[0], ['/', '?', '#'], true) => "internal:$url",
+			str_starts_with($url, 'www.') => "http://$url",
+			default => "internal:/$url",
+		};
+		$attributes = $item['attributes'] ?? [];
+		if (is_string($attributes)) {
+			$attributes = (array) unserialize($attributes, ['allowed_classes' => false]);
+		}
+		$item['options'] = ['attributes' => $attributes];
+		return $item;
+	}
+
+	/**
+	 * Gives a Drupal 7 date item, a timestamp or a spaced date, the string Drupal 11 stores.
+	 */
+	private static function date(mixed $item): mixed
+	{
+		if (!is_array($item)) {
+			return $item;
+		}
+		foreach (['value' => 'value', 'value2' => 'end_value'] as $from => $to) {
+			$value = $item[$from] ?? null;
+			if ($value !== null && $value !== '') {
+				$item[$to] = is_numeric($value)
+					? gmdate('Y-m-d\TH:i:s', (int) $value)
+					: str_replace(' ', 'T', substr((string) $value, 0, 19));
+			}
+		}
+		return $item;
 	}
 
 	/**

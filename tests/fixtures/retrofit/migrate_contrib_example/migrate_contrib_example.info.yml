@@ -1,0 +1,5 @@
+name: Migrate contrib example
+description: Declares a table and a fieldable entity type the way a Drupal 7 module did, for the contrib data copy.
+package: Example modules
+type: module
+core_version_requirement: ^10
