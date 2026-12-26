@@ -317,7 +317,9 @@ final class HookMenuRoutes extends RouteSubscriberBase
 			$definition['access callback'] === '' ||
 			$definition['access callback'] === 'user_access'
 		) {
-			$route->setRequirement('_permission', (string) reset($accessArguments) ?: '');
+			// drupal 7 denied an empty permission to everyone but user 1; drupal 11 throws on it
+			$permission = (string) reset($accessArguments);
+			$route->setRequirement('_permission', $permission ?: 'anachron empty permission');
 		} elseif (is_bool($definition['access callback'])) {
 			$route->setRequirement('_access', $definition['access callback'] ? 'TRUE' : 'FALSE');
 		} else {

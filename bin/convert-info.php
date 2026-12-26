@@ -202,7 +202,11 @@ foreach ($files as $relative) {
 	$result = LegacyInfoConverter::convert($info, $type, $moved, $name);
 	if ($type === 'theme' && !in_array("$name.theme", $byDir[$dir], true)) {
 		if (in_array('template.php', $byDir[$dir], true)) {
-			copy($from . '/' . $dir . '/template.php', $to . '/' . $dir . "/$name.theme");
+			// a module may include template.php itself, so the theme file loads it once
+			file_put_contents(
+				$to . '/' . $dir . "/$name.theme",
+				"<?php\n\nrequire_once __DIR__ . '/template.php';\n",
+			);
 		}
 	}
 	file_put_contents($target . '.yml', LegacyInfoConverter::toYaml($result['info']));

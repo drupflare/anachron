@@ -3,7 +3,7 @@
  *
  * `rewriteTree()` runs the `.info` conversion of `bin/convert-info.php` first, then the source
  * rewrite of `bin/rewrite-syntax.php` over its output. The first stage writes the `.info.yml`
- * beside each `.info` file that has none, copies a `template.php` to `NAME.theme` for a theme
+ * beside each `.info` file that has none, writes a `NAME.theme` that requires `template.php` for a theme
  * that needs one, and wraps the `hook_hook_info` implementations. The second stage runs the PHP
  * rewriters, the YAML rewriters and the parameter type rewrite over the tree. A file is a map
  * entry of its path to its bytes, read as latin1 so each character is one byte, as PHP reads it.
@@ -251,7 +251,11 @@ export function convertTree(
 			!siblings.includes(`${name}.theme`) &&
 			siblings.includes('template.php')
 		) {
-			out.set(pathIn(dir, `${name}.theme`), input.get(pathIn(dir, 'template.php')) as string);
+			// a module may include template.php itself, so the theme file loads it once
+			out.set(
+				pathIn(dir, `${name}.theme`),
+				"<?php\n\nrequire_once __DIR__ . '/template.php';\n"
+			);
 		}
 		out.set(`${target}.yml`, toYaml(result.info));
 		const deps = result.info.get('dependencies');
@@ -345,7 +349,9 @@ function syntaxStage(input: ReadonlyMap<string, string>): {
 		const syntax = rewriteSyntax(source, {
 			requestTime: REQUEST_TIME,
 			untypedParameters: ['form_state'],
-			legacyCalls: drupal7 ? D7_ARRAY_CALLS : ['entity_delete_multiple'],
+			legacyCalls: drupal7
+				? [...D7_ARRAY_CALLS, 'field_info_instance', 'field_info_instances']
+				: ['entity_delete_multiple'],
 			deprecations: {}
 		});
 		let code = rewriteIncludes(syntax.code);

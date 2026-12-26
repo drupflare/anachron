@@ -262,8 +262,14 @@ if (!function_exists('file_save_data')) {
 				default => FileExists::Replace,
 			};
 		}
+		// drupal 7 handed the data to file_put_contents(), which reads a stream
+		if (is_resource($data)) {
+			$data = (string) stream_get_contents($data);
+		}
 		try {
-			return \Drupal::service('file.repository')->writeData($data, $destination, $replace);
+			$file = \Drupal::service('file.repository')->writeData($data, $destination, $replace);
+			// drupal 7 code reads `$file->fid` and `$file->uri` as values
+			return anachron_d7_caller() ? _file_d7_object($file) : $file;
 		} catch (InvalidStreamWrapperException $e) {
 			\Drupal::logger('file')->notice(
 				'The data could not be saved because the destination %destination is invalid. This may be caused by improper use of file_save_data() or a missing stream wrapper.',

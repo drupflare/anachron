@@ -1729,3 +1729,60 @@ if (!function_exists('_filter_xss_attributes')) {
 		return $attrarr;
 	}
 }
+
+if (!function_exists('drupal_unlink')) {
+	/**
+	 * Deletes a file by path or stream URI, as Drupal 7's drupal_unlink() did.
+	 */
+	function drupal_unlink($uri, $context = null)
+	{
+		return \Drupal::service('file_system')->unlink($uri, $context);
+	}
+}
+
+if (!function_exists('drupal_load_stylesheet')) {
+	/**
+	 * Reads a stylesheet, as Drupal 7's drupal_load_stylesheet() did; imports stay as written.
+	 */
+	function drupal_load_stylesheet($file, $optimize = null, $reset_basepath = true)
+	{
+		return (string) file_get_contents($file);
+	}
+}
+
+if (!function_exists('drupal_install_schema')) {
+	/**
+	 * Creates the tables a module's hook_schema() describes and that do not exist yet.
+	 */
+	function drupal_install_schema($module)
+	{
+		\Drupal::moduleHandler()->loadInclude($module, 'install');
+		$schema = \Drupal::database()->schema();
+		foreach (\Drupal::moduleHandler()->invoke($module, 'schema') ?? [] as $name => $table) {
+			if (!$schema->tableExists($name)) {
+				$schema->createTable($name, $table);
+			}
+		}
+	}
+}
+
+if (!function_exists('file_create_filename')) {
+	/**
+	 * Gives a name not yet used in a directory, as Drupal 7's file_create_filename() did.
+	 */
+	function file_create_filename($basename, $directory)
+	{
+		return \Drupal::service('file_system')->createFilename($basename, $directory);
+	}
+}
+
+if (!function_exists('user_check_password')) {
+	/**
+	 * Checks a password against an account's stored hash, as Drupal 7's did.
+	 */
+	function user_check_password($password, $account)
+	{
+		$hash = method_exists($account, 'getPassword') ? $account->getPassword() : $account->pass;
+		return \Drupal::service('password')->check($password, (string) $hash);
+	}
+}

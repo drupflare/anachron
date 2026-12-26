@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Drupal;
 
 use Drupflare\Anachron\Drupal\Language\GlobalLanguage;
+use Drupflare\Anachron\Drupal\User\GlobalUser;
 
 /**
  * Sets the globals Drupal 7 code reads for a job that never went through a request.
@@ -28,7 +29,20 @@ final class LegacyGlobals
 		if (!array_key_exists('install_state', $GLOBALS)) {
 			$GLOBALS['install_state'] = null;
 		}
-		if (isset($GLOBALS['language']) || !\Drupal::hasContainer()) {
+		if (!\Drupal::hasContainer()) {
+			return;
+		}
+		// drupal 7 always had $user; an install on the command line sets none
+		if (!isset($GLOBALS['user']) && \Drupal::hasService('current_user')) {
+			$GLOBALS['user'] = new GlobalUser(\Drupal::currentUser()->getAccount());
+		}
+		if (!isset($GLOBALS['theme_key']) && \Drupal::hasService('config.factory')) {
+			$theme = \Drupal::config('system.theme')->get('default');
+			if (is_string($theme) && $theme !== '') {
+				$GLOBALS['theme_key'] = $theme;
+			}
+		}
+		if (isset($GLOBALS['language'])) {
 			return;
 		}
 		try {

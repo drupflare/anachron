@@ -107,6 +107,9 @@ final class FormTest extends TestCase
 	 */
 	private function container(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$this->request ??= Request::create('/');
 		$requestStack = new RequestStack();
 		$requestStack->push($this->request);
@@ -141,6 +144,9 @@ final class FormTest extends TestCase
 	 */
 	private function useServicesKeyed(array $services): void
 	{
+		$services['cache.memory'] ??= $this->createStub(
+			\Drupal\Core\Cache\CacheBackendInterface::class,
+		);
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('has')->willReturnCallback(fn($id) => array_key_exists($id, $services));
 		$container->method('get')->willReturnCallback(fn($id) => $services[$id]);
@@ -312,6 +318,7 @@ final class FormTest extends TestCase
 
 	public function testFormSetClassAddsRequiredAndErrorClasses(): void
 	{
+		$this->container([]);
 		form_set_error('tail_b_name', 'Name is required.');
 		$element = ['#required' => true, '#parents' => ['tail_b_name'], '#validated' => true];
 		_form_set_class($element, ['form-text']);
@@ -362,6 +369,7 @@ final class FormTest extends TestCase
 
 	public function testFormClearErrorRemovesTheErrorsSetBefore(): void
 	{
+		$this->container([]);
 		form_clear_error();
 		form_set_error('tail_c_name', 'Name is required.');
 		self::assertNotEmpty(form_get_errors());

@@ -14,6 +14,7 @@ use Drupal\user\UserInterface;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheCollector;
 use Drupflare\Anachron\Drupal\Entity\Role;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 
 if (!function_exists('user_load_multiple')) {
 	/**
@@ -180,8 +181,8 @@ if (!function_exists('user_save')) {
 	 * @param string $category
 	 *   The account settings category, passed to the user hooks.
 	 *
-	 * @return \Drupal\user\UserInterface
-	 *   The saved account.
+	 * @return \Drupflare\Anachron\Drupal\Entity\LegacyEntity
+	 *   The saved account, whose `uid`, `name` and `mail` read as values.
 	 */
 	function user_save($account, array $edit = [], $category = 'account')
 	{
@@ -195,9 +196,14 @@ if (!function_exists('user_save')) {
 		if ($isNew) {
 			$entity = $storage->create([]);
 		}
+		// drupal 7 hooks type the account as stdClass
+		$view = LegacyEntity::wrap($entity);
 		foreach (module_implements('user_presave') as $module) {
 			$hook = $module . '_user_presave';
-			$hook($edit, $entity, $category);
+			$hook($edit, $view, $category);
+		}
+		if ($view instanceof LegacyEntity) {
+			$view->commit();
 		}
 		if (isset($edit['name'])) {
 			$entity->setUsername(trim((string) $edit['name']));
@@ -227,9 +233,9 @@ if (!function_exists('user_save')) {
 		$hook = $isNew ? 'user_insert' : 'user_update';
 		foreach (module_implements($hook) as $module) {
 			$function = $module . '_' . $hook;
-			$function($edit, $entity, $category);
+			$function($edit, $view, $category);
 		}
-		return $entity;
+		return $view;
 	}
 }
 

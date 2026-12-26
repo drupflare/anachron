@@ -23,11 +23,12 @@ function drupal_get_messages(?string $type = null, bool $clear_queue = true): ar
  */
 function drupal_set_message(
 	null|string|\Stringable $message = null,
-	string $type = 'status',
+	mixed $type = 'status',
 	bool $repeat = true,
 ): array {
 	$messenger = \Drupal::messenger();
-	if ($message !== null) {
+	// drupal 7 lost a message whose type was not a string, as from a misplaced t() argument
+	if ($message !== null && is_string($type)) {
 		$messenger->addMessage(Markup::create($message), $type, $repeat);
 	}
 	return $messenger->all();

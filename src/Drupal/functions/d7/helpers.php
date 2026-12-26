@@ -434,7 +434,7 @@ function anachron_d7_list_values($field, $instance, $entity_type, $entity): arra
  * Records that a field call cannot store or load the fields of a declared entity type.
  *
  * Drupal 11 writes and loads field values with the entity, so a Drupal 11 type records nothing.
- * A declared type has no Drupal 11 field storage, so its values are neither stored nor loaded.
+ * A declared type that is not fieldable, or has no integer id column, has no field tables.
  */
 function anachron_d7_field_attach_refusal(string $function, string $entity_type): void
 {
@@ -444,7 +444,7 @@ function anachron_d7_field_attach_refusal(string $function, string $entity_type)
 	CompatibilityRecord::note(
 		"$function()",
 		CompatibilityRecord::REFUSED,
-		"the fields of $entity_type are not stored: a declared type has no Drupal 11 field storage",
+		"the fields of $entity_type are not stored: the declared type has no field tables",
 	);
 }
 
@@ -1941,4 +1941,20 @@ if (!function_exists('_anachron_d7_shortcut_set_object')) {
 			'links' => $links,
 		];
 	}
+}
+
+/**
+ * Says whether the caller of the calling function sits in a Drupal 7 module.
+ *
+ * Such a module has an `.info` file beside the calling file or up to two directories above.
+ */
+function anachron_d7_caller(): bool
+{
+	$directory = dirname(debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2)[1]['file'] ?? '');
+	for ($level = 0; $level < 3; $level++, $directory = dirname($directory)) {
+		if (glob("$directory/*.info") !== []) {
+			return true;
+		}
+	}
+	return false;
 }

@@ -87,6 +87,23 @@ final class FilesTest extends LegacyTestCase
 			),
 		);
 		self::assertFalse(file_save_data('x', 'nowrapper://legacy-d9/flags.txt'));
+
+		$stream = fopen('php://memory', 'r+');
+		fwrite($stream, 'streamed');
+		rewind($stream);
+		$streamed = file_save_data($stream, 'public://legacy-d9/streamed.txt');
+		self::assertSame('streamed', file_get_contents($streamed->getFileUri()));
+
+		$module = sys_get_temp_dir() . '/anachron-d7-caller';
+		is_dir($module) || mkdir($module);
+		file_put_contents("$module/seven.info", '');
+		file_put_contents(
+			"$module/seven.inc",
+			"<?php\nreturn file_save_data('seven', 'public://legacy-d9/seven.txt');\n",
+		);
+		$seven = require "$module/seven.inc";
+		self::assertSame('public://legacy-d9/seven.txt', $seven->uri);
+		self::assertIsInt($seven->fid);
 	}
 
 	public function testFileMungeFilenameRenamesAnInnerExtensionThatIsNotAllowed(): void

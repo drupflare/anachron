@@ -1,5 +1,3 @@
 <?php
 
-function mytheme_preprocess_page(&$vars) {
-	$vars['site'] = 1;
-}
+require_once __DIR__ . '/template.php';

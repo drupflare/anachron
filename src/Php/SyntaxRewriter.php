@@ -640,6 +640,7 @@ final class SyntaxRewriter
 		'fread',
 		'fwrite',
 		'fclose',
+		'set_error_handler',
 	];
 	// the array functions a Drupal 7 tree calls, which PHP 8 throws on where PHP 7 warned for a null;
 	// array_multisort is out because its by-reference variadic arguments cannot pass through a helper

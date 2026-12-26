@@ -226,6 +226,10 @@ final class LegacyInfoConverterTest extends TestCase
 		self::assertSame(0, $status);
 		self::assertSame(['m', 't'], array_column($report['converted'], 'name'));
 		self::assertSame(['module', 'theme'], array_column($report['converted'], 'type'));
+		self::assertStringContainsString(
+			"require_once __DIR__ . '/template.php';",
+			(string) file_get_contents("$base/out/t/t.theme"),
+		);
 		self::assertFileExists("$base/out/m/m.info");
 		self::assertSame(
 			[

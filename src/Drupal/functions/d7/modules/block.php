@@ -26,7 +26,7 @@ if (!function_exists('_block_rehash')) {
 		$blocks = [];
 		foreach (module_implements('block_info') as $module) {
 			$hook = $module . '_block_info';
-			foreach ($hook() as $delta => $block) {
+			foreach ((array) $hook() as $delta => $block) {
 				$block['module'] = $module;
 				$block['delta'] = $delta;
 				$block['theme'] = $theme;
@@ -192,5 +192,34 @@ if (!function_exists('block_load')) {
 			$block->delta = $delta;
 		}
 		return $block;
+	}
+}
+
+if (!function_exists('_block_get_renderable_array')) {
+	/**
+	 * Turns rendered blocks into a render array, as Drupal 7's _block_get_renderable_array() did.
+	 *
+	 * @param array<string, object> $list
+	 *   Blocks from _block_render_blocks().
+	 *
+	 * @return array<string, mixed>
+	 *   The render array, one entry per block.
+	 */
+	function _block_get_renderable_array($list = [])
+	{
+		$weight = 0;
+		$build = [];
+		foreach ($list as $key => $block) {
+			$content = $block->content ?? '';
+			unset($block->content);
+			$build[$key] = is_array($content) ? $content : ['#markup' => $content];
+			$build[$key] += [
+				'#block' => $block,
+				'#weight' => ++$weight,
+				'#theme_wrappers' => ['block'],
+			];
+		}
+		$build['#sorted'] = true;
+		return $build;
 	}
 }

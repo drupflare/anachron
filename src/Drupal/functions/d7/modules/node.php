@@ -500,3 +500,118 @@ if (!function_exists('node_revision_delete')) {
 		return true;
 	}
 }
+
+if (!function_exists('node_action_info')) {
+	/**
+	 * Lists the node actions, as Drupal 7's node_action_info() did.
+	 *
+	 * The actions that need a configuration form are left out, because their forms are not here.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 *   Keyed by callback name.
+	 */
+	function node_action_info(): array
+	{
+		$labels = [
+			'node_publish_action' => t('Publish content'),
+			'node_unpublish_action' => t('Unpublish content'),
+			'node_make_sticky_action' => t('Make content sticky'),
+			'node_make_unsticky_action' => t('Make content unsticky'),
+			'node_promote_action' => t('Promote content to front page'),
+			'node_unpromote_action' => t('Remove content from front page'),
+		];
+		return array_map(
+			static fn($label): array => [
+				'type' => 'node',
+				'label' => $label,
+				'configurable' => false,
+				'behavior' => ['changes_property'],
+				'triggers' => [
+					'node_presave',
+					'comment_insert',
+					'comment_update',
+					'comment_delete',
+				],
+			],
+			$labels,
+		);
+	}
+
+	/**
+	 * Publishes a node, as Drupal 7's node_publish_action() did.
+	 *
+	 * @param object $node
+	 *   The node, changed in place.
+	 * @param array<string, mixed> $context
+	 *   Not read.
+	 */
+	function node_publish_action(object $node, array $context = []): void
+	{
+		$node->status = 1;
+	}
+
+	/**
+	 * Unpublishes a node, as Drupal 7's node_unpublish_action() did.
+	 *
+	 * @param object $node
+	 *   The node, changed in place.
+	 * @param array<string, mixed> $context
+	 *   Not read.
+	 */
+	function node_unpublish_action(object $node, array $context = []): void
+	{
+		$node->status = 0;
+	}
+
+	/**
+	 * Makes sticky a node, as Drupal 7's node_make_sticky_action() did.
+	 *
+	 * @param object $node
+	 *   The node, changed in place.
+	 * @param array<string, mixed> $context
+	 *   Not read.
+	 */
+	function node_make_sticky_action(object $node, array $context = []): void
+	{
+		$node->sticky = 1;
+	}
+
+	/**
+	 * Makes unsticky a node, as Drupal 7's node_make_unsticky_action() did.
+	 *
+	 * @param object $node
+	 *   The node, changed in place.
+	 * @param array<string, mixed> $context
+	 *   Not read.
+	 */
+	function node_make_unsticky_action(object $node, array $context = []): void
+	{
+		$node->sticky = 0;
+	}
+
+	/**
+	 * Promotes a node, as Drupal 7's node_promote_action() did.
+	 *
+	 * @param object $node
+	 *   The node, changed in place.
+	 * @param array<string, mixed> $context
+	 *   Not read.
+	 */
+	function node_promote_action(object $node, array $context = []): void
+	{
+		$node->promote = 1;
+	}
+
+	/**
+	 * Demotes a node, as Drupal 7's node_unpromote_action() did.
+	 *
+	 * @param object $node
+	 *   The node, changed in place.
+	 * @param array<string, mixed> $context
+	 *   Not read.
+	 */
+	function node_unpromote_action(object $node, array $context = []): void
+	{
+		$node->promote = 0;
+	}
+}

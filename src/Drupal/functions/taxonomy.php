@@ -12,10 +12,13 @@ use Drupflare\Anachron\Drupal\Entity\WrappedContentEntity;
 
 function taxonomy_get_vocabularies(): array
 {
-	return array_map(
-		static fn(VocabularyInterface $vocabulary) => new WrappedConfigEntity($vocabulary),
-		Vocabulary::loadMultiple(),
-	);
+	// drupal 7 rows keyed by vid; code matches them on machine_name
+	$rows = [];
+	foreach (Vocabulary::loadMultiple() as $vocabulary) {
+		$row = anachron_taxonomy_vocabulary_object($vocabulary);
+		$rows[$row->vid] = $row;
+	}
+	return $rows;
 }
 
 function taxonomy_get_parents($tid)

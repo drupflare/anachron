@@ -10,6 +10,7 @@ declare(strict_types=1);
 use Drupal\Component\Utility\Xss;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Entity\EntityViewBuilder;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
 use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\Entity\RevisionableInterface;
@@ -25,6 +26,7 @@ use Drupal\Core\TypedData\OptionsProviderInterface;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field\FieldStorageConfigInterface;
+use Drupflare\Anachron\Drupal\Entity\DeclaredFields;
 use Drupflare\Anachron\Drupal\Field\FieldValidationException;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldIds;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldInstance;
@@ -326,7 +328,10 @@ if (!function_exists('field_update_field')) {
 			throw new RuntimeException('Attempt to update a non-existent field.');
 		}
 		foreach ($storages as $storage) {
-			if (isset($field['type']) && $field['type'] !== $storage->getType()) {
+			if (
+				isset($field['type']) &&
+				anachron_d7_field_type($field['type']) !== $storage->getType()
+			) {
 				throw new RuntimeException("Cannot change an existing field's type.");
 			}
 			if (isset($field['settings'])) {
@@ -423,11 +428,13 @@ if (!function_exists('field_update_instance')) {
 			if ($instance['widget']['type'] === 'hidden') {
 				$form->removeComponent($field_name);
 			} else {
-				$form->setComponent($field_name, [
-					'type' => $instance['widget']['type'],
-					'settings' => $instance['widget']['settings'] ?? [],
-					'weight' => $instance['widget']['weight'] ?? 0,
-				]);
+				$form->setComponent(
+					$field_name,
+					anachron_field_component('widget', $instance['widget']['type'], [
+						'settings' => $instance['widget']['settings'] ?? [],
+						'weight' => $instance['widget']['weight'] ?? 0,
+					]),
+				);
 			}
 			$form->save();
 		}
@@ -436,12 +443,14 @@ if (!function_exists('field_update_instance')) {
 			if ($display['type'] === 'hidden') {
 				$view->removeComponent($field_name);
 			} else {
-				$view->setComponent($field_name, [
-					'type' => $display['type'],
-					'label' => $display['label'] ?? 'hidden',
-					'settings' => $display['settings'] ?? [],
-					'weight' => $display['weight'] ?? 0,
-				]);
+				$view->setComponent(
+					$field_name,
+					anachron_field_component('formatter', $display['type'], [
+						'label' => $display['label'] ?? 'hidden',
+						'settings' => $display['settings'] ?? [],
+						'weight' => $display['weight'] ?? 0,
+					]),
+				);
 			}
 			if ($view->isNew() && $view_mode !== 'default') {
 				$view->disable();
@@ -500,6 +509,7 @@ if (!function_exists('field_get_items')) {
 		string $field_name,
 		?string $langcode = null,
 	) {
+		$entity = DeclaredFields::entity($entity_type, $entity);
 		$translation = anachron_d7_translation($entity, $langcode);
 		if ($translation === null || !$translation->hasField($field_name)) {
 			return false;
@@ -537,6 +547,7 @@ if (!function_exists('field_view_field')) {
 		array|string $display = [],
 		?string $langcode = null,
 	): array {
+		$entity = DeclaredFields::entity($entity_type, $entity);
 		$translation = anachron_d7_translation($entity, $langcode);
 		if ($translation === null || !$translation->hasField($field_name)) {
 			return [];
@@ -572,13 +583,18 @@ if (!function_exists('field_attach_view')) {
 		?string $langcode = null,
 		array $options = [],
 	): array {
+		$object = $entity;
+		$entity = DeclaredFields::entity($entity_type, $entity);
 		$translation = anachron_d7_translation($entity, $langcode);
 		if ($translation === null) {
 			return [];
 		}
-		$build = \Drupal::entityTypeManager()
-			->getViewBuilder($entity_type)
-			->view($translation, $view_mode);
+		$builder = \Drupal::entityTypeManager()->getViewBuilder($entity_type);
+		$build = $builder->view($translation, $view_mode);
+		// an object's caller gets the built fields, not a lazy builder keyed on an entity
+		if ($entity !== $object && $builder instanceof EntityViewBuilder) {
+			$build = $builder->build($build);
+		}
 		return array_intersect_key(
 			$build,
 			array_flip(array_keys($translation->getFieldDefinitions())),
@@ -794,6 +810,7 @@ if (!function_exists('field_attach_prepare_view')) {
 		$options = is_array($options) ? $options : [];
 		$prepare = [];
 		foreach ($entities as $id => $entity) {
+			$entity = DeclaredFields::entity($entity_type, $entity);
 			if (!anachron_d7_prepare_state($entity, 'field_view', true)) {
 				$prepare[$id] = $entity;
 			}
@@ -1387,6 +1404,7 @@ if (!function_exists('field_attach_form')) {
 	): void {
 		$options = is_array($options) ? $options : [];
 		$form += ['#parents' => []];
+		$entity = DeclaredFields::entity($entity_type, $entity);
 		$bundle = $entity->bundle();
 		$language = field_valid_language($langcode);
 		anachron_d7_with_form_state($form_state, static function (FormStateInterface $state) use (
@@ -1442,15 +1460,21 @@ if (!function_exists('field_attach_form_validate')) {
 		$options = [],
 	): void {
 		$options = is_array($options) ? $options : [];
+		$object = $entity;
+		$entity = DeclaredFields::entity($entity_type, $entity);
 		anachron_d7_with_form_state($form_state, static function (FormStateInterface $state) use (
 			$entity_type,
 			$entity,
+			$object,
 			$form,
 			$options,
 		): void {
 			\Drupal::service('entity_display.repository')
 				->getFormDisplay($entity_type, $entity->bundle())
 				->extractFormValues($entity, $form, $state);
+			if ($entity !== $object) {
+				DeclaredFields::copy($entity, $object);
+			}
 			try {
 				field_attach_validate($entity_type, $entity, $options);
 			} catch (FieldValidationException $exception) {
@@ -1485,15 +1509,19 @@ if (!function_exists('field_attach_submit')) {
 	 */
 	function field_attach_submit($entity_type, $entity, $form, &$form_state, $options = []): void
 	{
+		$built = DeclaredFields::entity($entity_type, $entity);
 		anachron_d7_with_form_state($form_state, static function (FormStateInterface $state) use (
 			$entity_type,
-			$entity,
+			$built,
 			$form,
 		): void {
 			\Drupal::service('entity_display.repository')
-				->getFormDisplay($entity_type, $entity->bundle())
-				->extractFormValues($entity, $form, $state);
+				->getFormDisplay($entity_type, $built->bundle())
+				->extractFormValues($built, $form, $state);
 		});
+		if ($built !== $entity) {
+			DeclaredFields::copy($built, $entity);
+		}
 		foreach (module_implements('field_attach_submit') as $module) {
 			$function = $module . '_field_attach_submit';
 			$function($entity_type, $entity, $form, $form_state);
@@ -1521,12 +1549,13 @@ if (!function_exists('field_attach_validate')) {
 	function field_attach_validate($entity_type, $entity, $options = []): void
 	{
 		$errors = [];
-		if ($entity instanceof ContentEntityInterface) {
-			$language = $entity->language()->getId();
-			foreach ($entity->validate() as $violation) {
+		$validated = DeclaredFields::entity($entity_type, $entity);
+		if ($validated instanceof ContentEntityInterface) {
+			$language = $validated->language()->getId();
+			foreach ($validated->validate() as $violation) {
 				$path = explode('.', $violation->getPropertyPath());
 				$field_name = $path[0];
-				if (!$entity->hasField($field_name)) {
+				if (!$validated->hasField($field_name)) {
 					continue;
 				}
 				$delta = isset($path[1]) && ctype_digit($path[1]) ? (int) $path[1] : 0;
@@ -1582,6 +1611,11 @@ if (!function_exists('field_attach_update')) {
 	 */
 	function field_attach_update($entity_type, $entity): void
 	{
+		if (is_object($entity) && !($entity instanceof EntityInterface)) {
+			if (!DeclaredFields::write($entity_type, $entity, true)) {
+				anachron_d7_field_attach_refusal('field_attach_update', $entity_type);
+			}
+		}
 		static $saving = null;
 		$saving ??= new WeakMap();
 		if ($entity instanceof ContentEntityInterface && !isset($saving[$entity])) {
@@ -1607,7 +1641,9 @@ if (!function_exists('field_attach_insert')) {
 	 */
 	function field_attach_insert($entity_type, $entity): void
 	{
-		anachron_d7_field_attach_refusal('field_attach_insert', $entity_type);
+		if (!DeclaredFields::write($entity_type, $entity, false)) {
+			anachron_d7_field_attach_refusal('field_attach_insert', $entity_type);
+		}
 		module_invoke_all('field_attach_insert', $entity_type, $entity);
 	}
 }
@@ -1623,7 +1659,9 @@ if (!function_exists('field_attach_delete')) {
 	 */
 	function field_attach_delete($entity_type, $entity): void
 	{
-		anachron_d7_field_attach_refusal('field_attach_delete', $entity_type);
+		if (!DeclaredFields::delete($entity_type, $entity)) {
+			anachron_d7_field_attach_refusal('field_attach_delete', $entity_type);
+		}
 		module_invoke_all('field_attach_delete', $entity_type, $entity);
 	}
 }
@@ -1636,11 +1674,21 @@ if (!function_exists('field_attach_load')) {
 	 *   The entity type.
 	 * @param array $entities
 	 *   The entities.
+	 * @param string $age
+	 *   Passed to the hooks; the current values are what is loaded.
+	 * @param array<string, mixed> $options
+	 *   Passed to the hooks.
 	 */
-	function field_attach_load($entity_type, array $entities): void
-	{
-		anachron_d7_field_attach_refusal('field_attach_load', $entity_type);
-		module_invoke_all('field_attach_load', $entity_type, $entities);
+	function field_attach_load(
+		$entity_type,
+		array $entities,
+		$age = FIELD_LOAD_CURRENT,
+		$options = [],
+	): void {
+		if (!DeclaredFields::load($entity_type, $entities)) {
+			anachron_d7_field_attach_refusal('field_attach_load', $entity_type);
+		}
+		module_invoke_all('field_attach_load', $entity_type, $entities, $age, $options);
 	}
 }
 
@@ -1991,6 +2039,10 @@ if (!function_exists('field_attach_load_revision')) {
 	 */
 	function field_attach_load_revision($entity_type, $entities, $options = [])
 	{
+		// the field tables of a declared type hold the current values only
+		if (DeclaredFields::load($entity_type, $entities)) {
+			return;
+		}
 		$storage = \Drupal::entityTypeManager()->getStorage($entity_type);
 		if (!($storage instanceof RevisionableStorageInterface)) {
 			return;

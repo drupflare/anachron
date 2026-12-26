@@ -106,6 +106,14 @@ final class IncludeTimeFunctionsTest extends TestCase
 		drupal_get_path('module', 'no_such_module_anywhere');
 	}
 
+	public function testTheDrupalSevenPathOfNoNameIsEmpty(): void
+	{
+		self::assertSame('', drupal_get_path('theme', null));
+		self::assertSame('', drupal_html_class(null));
+		self::assertSame('fallback', variable_get('anything', 'fallback'));
+		self::assertSame('', drupal_encode_path(null));
+	}
+
 	public function testTheRequestTimeComesFromTheRequestWhenAContainerExists(): void
 	{
 		$time = $this->createMock(TimeInterface::class);

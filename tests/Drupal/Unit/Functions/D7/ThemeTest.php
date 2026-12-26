@@ -216,6 +216,19 @@ final class ThemeTest extends TestCase
 		theme_enable(['olivero']);
 	}
 
+	public function testThemeEnableInstallsTheSuccessorOfADrupalSevenCoreTheme(): void
+	{
+		require_once __DIR__ . '/../../../../../src/Drupal/functions/variable.php';
+		$installer = $this->createMock(ThemeInstallerInterface::class);
+		$installer
+			->expects($this->once())
+			->method('install')
+			->with(['claro', 'mine']);
+		$this->useServices(['theme_installer' => $installer]);
+
+		theme_enable(['seven', 'mine']);
+	}
+
 	public function testThemeDisableUninstallsThemesThatAreNotTheDefault(): void
 	{
 		$installer = $this->createMock(ThemeInstallerInterface::class);

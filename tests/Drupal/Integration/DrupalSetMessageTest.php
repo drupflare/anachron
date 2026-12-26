@@ -37,4 +37,10 @@ final class DrupalSetMessageTest extends KernelTestBase
 			drupal_set_message(),
 		);
 	}
+
+	public function testAMessageWithAnArrayForItsTypeIsDroppedAsDrupalSevenLostIt(): void
+	{
+		// phpcs:ignore
+		self::assertSame([], drupal_set_message('lost', ['@path' => 'admin']));
+	}
 }

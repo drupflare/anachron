@@ -119,7 +119,8 @@ const LEGACY_CALLS = [
 	'fgets',
 	'fread',
 	'fwrite',
-	'fclose'
+	'fclose',
+	'set_error_handler'
 ];
 
 // a name after one of these is a member or a declaration, not a call of a plain function

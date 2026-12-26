@@ -147,6 +147,31 @@ class HookMenuRoutesTest extends TestCase
 		self::assertArrayNotHasKey('/orphan', $byPath);
 	}
 
+	public function testAnEmptyPermissionRequiresOneNobodyHolds(): void
+	{
+		require_once __DIR__ . '/fixtures/empty_permission_menu.php';
+		$moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+		$moduleHandler
+			->method('invokeAllWith')
+			->willReturnCallback(static function (string $hook, callable $callback): void {
+				if ($hook === 'menu') {
+					$callback('empty_permission_menu_menu', 'empty_permission_menu');
+				}
+			});
+		$sut = new HookMenuRoutes(
+			$moduleHandler,
+			new HookMenuRegistry($moduleHandler, new NullBackend('foo')),
+		);
+		$collection = new RouteCollection();
+
+		$sut->onAlterRoutes(new RouteBuildEvent($collection));
+
+		self::assertSame(
+			'anachron empty permission',
+			array_values($collection->all())[0]->getRequirement('_permission'),
+		);
+	}
+
 	public function testAnOptionalPageParameterDoesNotRepeatAPlaceholderTheAccessArgumentsAdded(): void
 	{
 		require_once __DIR__ . '/fixtures/optional_arg_menu.php';

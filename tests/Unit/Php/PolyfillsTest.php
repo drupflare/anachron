@@ -309,4 +309,72 @@ final class PolyfillsTest extends TestCase
 		}
 		return [$result, $warned];
 	}
+
+	public function testAFailedSearchUsedAsAnOffsetIsZero(): void
+	{
+		$values = ['a', 'b'];
+
+		self::assertSame(['a'], legacy_array_slice($values, false, 1));
+		self::assertSame(['a'], legacy_array_splice($values, false, 1, ['c']));
+		self::assertSame(['c', 'b'], $values);
+	}
+
+	public function testAnErrorHandlerIsStillGivenTheFiveArgumentsPhpSevenPassed(): void
+	{
+		$seen = null;
+		legacy_set_error_handler(static function ($level, $message, $file, $line, $context) use (
+			&$seen,
+		) {
+			$seen = [$level, $message, $context];
+		});
+		try {
+			trigger_error('probe', E_USER_NOTICE);
+		} finally {
+			restore_error_handler();
+		}
+
+		self::assertSame([E_USER_NOTICE, 'probe', []], $seen);
+	}
+
+	public function testAHelperCallsTheProtectedMethodItsCallerCouldCall(): void
+	{
+		$caller = new class {
+			protected static function positive(int $n): bool
+			{
+				return $n > 0;
+			}
+
+			/**
+			 * @return array<int, int>
+			 */
+			public function filtered(): array
+			{
+				return legacy_array_filter([-1, 2], [$this, 'positive']) ?? [];
+			}
+		};
+
+		self::assertSame([1 => 2], $caller->filtered());
+	}
+
+	public function testAWarningThatPhpSevenRaisedAsANoticeDoesNotReachTheOldHandler(): void
+	{
+		$calls = 0;
+		$previous = set_error_handler(static fn(): bool => true);
+		legacy_set_error_handler(static function () use (&$calls): void {
+			$calls++;
+		});
+		try {
+			$empty = [];
+			$value = @$empty['missing'];
+			trigger_error('real', E_USER_WARNING);
+		} finally {
+			restore_error_handler();
+			restore_error_handler();
+			set_error_handler($previous);
+			restore_error_handler();
+		}
+
+		self::assertNull($value);
+		self::assertSame(1, $calls);
+	}
 }

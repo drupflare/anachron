@@ -125,6 +125,8 @@ namespace Drupal\field {
 
 namespace {
 	use Drupal\Core\Database\Database as CoreDatabase;
+	use Drupflare\Anachron\Drupal\Entity\LegacyEntityFieldQuery;
+	use Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes;
 	use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 	use Drupflare\Anachron\Drupal\Extension\LegacyPsr0Autoloader;
 	use Drupflare\Anachron\Php\CompatibilityRecord;
@@ -255,12 +257,8 @@ namespace {
 			protected function attachLoad(&$queried_entities, $revision_id = false)
 			{
 				if (!empty($this->entityInfo['fieldable'])) {
-					$attach = $revision_id ? 'field_attach_load_revision' : 'field_attach_load';
-					CompatibilityRecord::note(
-						"$attach()",
-						CompatibilityRecord::REFUSED,
-						"the fields of $this->entityType are not loaded: Drupal 11 has no such function",
-					);
+					// the field tables of a declared type hold the current values only
+					field_attach_load($this->entityType, $queried_entities);
 				}
 				foreach (module_implements('entity_load') as $module) {
 					$function = $module . '_entity_load';
@@ -299,7 +297,7 @@ namespace {
 
 			private function refuseADrupalElevenType(string $method): void
 			{
-				if (\Drupal::entityTypeManager()->hasDefinition($this->entityType)) {
+				if (LegacyEntityTypes::isCore($this->entityType)) {
 					throw new LogicException(
 						"DrupalDefaultEntityController::$method() is refused for $this->entityType: " .
 							'Drupal 11 entities load through the entity storage, which ' .
@@ -378,6 +376,11 @@ namespace {
 	// Drupal 7 code calls Database::getConnection() by the global name
 	if (!class_exists('Database', false)) {
 		class_alias(CoreDatabase::class, 'Database');
+	}
+
+	// Drupal 7 code calls new EntityFieldQuery by the global name; the handler tests for it by that name too
+	if (!class_exists('EntityFieldQuery', false)) {
+		class_alias(LegacyEntityFieldQuery::class, 'EntityFieldQuery');
 	}
 
 	// Drupal 8 to 10 type their parameters with a dispatcher class Drupal 11 no longer has; the

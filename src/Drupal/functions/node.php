@@ -92,6 +92,7 @@ function node_types_add_body_field(NodeTypeInterface $type, string $label): void
 	if (FieldConfig::loadByName('node', $type->id(), 'body') !== null) {
 		return;
 	}
+	anachron_require_text_with_summary();
 	FieldConfig::create([
 		'field_storage' => FieldStorageConfig::loadByName('node', 'body'),
 		'bundle' => $type->id(),
@@ -177,4 +178,14 @@ function node_types_rebuild(): void
 				($dropped === [] ? '' : '; not applied: ' . implode(', ', $dropped)),
 		);
 	}
+}
+
+/**
+ * Lists the content types with configured permissions, as Drupal 7 did: every type here.
+ *
+ * @return string[]
+ */
+function node_permissions_get_configured_types(): array
+{
+	return array_keys(NodeType::loadMultiple());
 }

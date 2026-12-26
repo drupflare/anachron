@@ -215,7 +215,7 @@ if (!function_exists('search_reindex')) {
 			$index->clear();
 			return;
 		}
-		$index->clear($module, $sid);
+		$index->clear($module === null ? null : anachron_search_type($module), $sid);
 	}
 }
 

@@ -33,8 +33,10 @@ use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
-function drupal_encode_path(string $path): string
+function drupal_encode_path(?string $path): string
 {
+	// drupal 7 read null as an empty string
+	$path = (string) $path;
 	return UrlHelper::encodePath($path);
 }
 
@@ -343,8 +345,12 @@ function element_children(?array &$elements, bool $sort = false): array
 	return Element::children($elements, $sort);
 }
 
-function drupal_get_path(string $type, string $name): string
+function drupal_get_path(string $type, ?string $name): string
 {
+	// drupal 7 answered an empty path for a theme or module with no name
+	if ($name === null || $name === '') {
+		return '';
+	}
 	if (!\Drupal::hasContainer()) {
 		$found = IncludeTimePath::find(
 			$name,
@@ -579,8 +585,10 @@ function drupal_add_css(string|null $data = null, array|string|null $options = n
 	return [];
 }
 
-function drupal_html_class(string $class): string
+function drupal_html_class(?string $class): string
 {
+	// drupal 7 read null as an empty string
+	$class = (string) $class;
 	return Html::getClass($class);
 }
 
@@ -699,8 +707,10 @@ function drupal_get_library(string $module, ?string $name = null): array|false
 /**
  * @return array<int|string, mixed>
  */
-function drupal_get_query_array(string $query): array
+function drupal_get_query_array(?string $query): array
 {
+	// drupal 7 read null as an empty string
+	$query = (string) $query;
 	parse_str($query, $result);
 	return $result;
 }
@@ -724,8 +734,10 @@ function drupal_goto(string $path = '', array $options = [], int $http_response_
 	}
 }
 
-function drupal_json_decode(string $var): mixed
+function drupal_json_decode(?string $var): mixed
 {
+	// drupal 7 read null as an empty string
+	$var = (string) $var;
 	return Json::decode($var);
 }
 

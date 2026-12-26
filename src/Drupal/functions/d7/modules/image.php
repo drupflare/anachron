@@ -830,7 +830,8 @@ if (!function_exists('image_field_presave')) {
 
 		foreach ($items as &$item) {
 			if (!isset($item['width']) || !isset($item['height'])) {
-				$info = image_get_info(file_load($item['fid'])->getFileUri());
+				$file = file_load($item['fid']);
+				$info = $file ? image_get_info($file->getFileUri()) : false;
 				if (is_array($info)) {
 					$item['width'] = $info['width'];
 					$item['height'] = $info['height'];

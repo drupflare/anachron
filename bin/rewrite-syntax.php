@@ -97,7 +97,9 @@ $rewriter = new SyntaxRewriter(
 	'\anachron_request_time()',
 	['form_state'],
 	new DeprecationRewriter(),
-	$drupal7 ? SyntaxRewriter::D7_ARRAY_CALLS : ['entity_delete_multiple'],
+	$drupal7
+		? [...SyntaxRewriter::D7_ARRAY_CALLS, 'field_info_instance', 'field_info_instances']
+		: ['entity_delete_multiple'],
 );
 $dispatches = new LegacyDispatchRewriter();
 $dbSelects = new LegacyDbSelectRewriter();

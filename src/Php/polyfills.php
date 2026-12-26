@@ -159,8 +159,9 @@ if (!function_exists('legacy_implode')) {
 	 */
 	function legacy_implode(mixed $separator, mixed $array = null): string
 	{
-		if (is_array($separator) && is_string($array)) {
-			return implode($array, $separator);
+		if (is_array($separator)) {
+			// some php releases refuse implode($pieces, null)
+			return implode(is_string($array) ? $array : '', $separator);
 		}
 		return implode($separator, $array);
 	}
@@ -286,6 +287,34 @@ if (!function_exists('legacy_fclose')) {
 	}
 }
 
+if (!function_exists('legacy_set_error_handler')) {
+	/**
+	 * Sets an error handler and passes it the fifth argument PHP 8 dropped, the variables, empty.
+	 */
+	function legacy_set_error_handler(?callable $callback, mixed ...$levels): mixed
+	{
+		return set_error_handler(
+			$callback === null
+				? null
+				: static function (
+					int $level,
+					string $message,
+					string $file = '',
+					int $line = 0,
+				) use ($callback) {
+					// php 8 raised these from notices; old handlers that throw would now halt
+					$promoted =
+						'/^(Undefined |Attempt to read property|Trying to access array offset)/';
+					if ($level === E_WARNING && preg_match($promoted, $message) === 1) {
+						return false;
+					}
+					return $callback($level, $message, $file, $line, []);
+				},
+			...$levels,
+		);
+	}
+}
+
 if (!function_exists('legacy_positional')) {
 	/**
 	 * Drops the string keys of an argument array, which PHP 7 ignored and PHP 8 reads as names.
@@ -312,9 +341,39 @@ if (!function_exists('legacy_arrays')) {
 }
 
 // phpcs:disable Drupal.Commenting.FunctionComment.Missing -- each helper stands for the php function it is named after
+if (!function_exists('legacy_callback')) {
+	/**
+	 * Makes the caller's own callback callable from a helper.
+	 *
+	 * The rewrite puts a helper in front of an array function, and a helper cannot call the
+	 * protected or private method its caller could.
+	 */
+	function legacy_callback(mixed $callback): mixed
+	{
+		if ($callback === null || is_callable($callback)) {
+			return $callback;
+		}
+		// frame 2 is the method that called the helper
+		$caller =
+			debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT | DEBUG_BACKTRACE_IGNORE_ARGS, 3)[2] ??
+			[];
+		if (!isset($caller['class'])) {
+			return $callback;
+		}
+		return Closure::bind(
+			static fn(callable|array|string $c): Closure => Closure::fromCallable($c),
+			null,
+			$caller['class'],
+		)($callback);
+	}
+}
+
 if (!function_exists('legacy_array_filter')) {
 	function legacy_array_filter(mixed $array, mixed ...$args): ?array
 	{
+		if (isset($args[0])) {
+			$args[0] = legacy_callback($args[0]);
+		}
 		return legacy_arrays('array_filter', 1, $array) ? array_filter($array, ...$args) : null;
 	}
 }
@@ -322,6 +381,7 @@ if (!function_exists('legacy_array_filter')) {
 if (!function_exists('legacy_array_map')) {
 	function legacy_array_map(mixed $callback, mixed ...$arrays): ?array
 	{
+		$callback = legacy_callback($callback);
 		return legacy_arrays('array_map', 2, ...$arrays) ? array_map($callback, ...$arrays) : null;
 	}
 }
@@ -329,6 +389,9 @@ if (!function_exists('legacy_array_map')) {
 if (!function_exists('legacy_array_reduce')) {
 	function legacy_array_reduce(mixed $array, mixed ...$args): mixed
 	{
+		if (isset($args[0])) {
+			$args[0] = legacy_callback($args[0]);
+		}
 		return legacy_arrays('array_reduce', 1, $array) ? array_reduce($array, ...$args) : null;
 	}
 }
@@ -336,6 +399,9 @@ if (!function_exists('legacy_array_reduce')) {
 if (!function_exists('legacy_array_walk')) {
 	function legacy_array_walk(mixed &$array, mixed ...$args): ?bool
 	{
+		if (isset($args[0])) {
+			$args[0] = legacy_callback($args[0]);
+		}
 		return is_object($array) || legacy_arrays('array_walk', 1, $array)
 			? array_walk($array, ...$args)
 			: null;
@@ -345,6 +411,9 @@ if (!function_exists('legacy_array_walk')) {
 if (!function_exists('legacy_array_walk_recursive')) {
 	function legacy_array_walk_recursive(mixed &$array, mixed ...$args): ?bool
 	{
+		if (isset($args[0])) {
+			$args[0] = legacy_callback($args[0]);
+		}
 		return legacy_arrays('array_walk_recursive', 1, $array)
 			? array_walk_recursive($array, ...$args)
 			: null;
@@ -406,6 +475,10 @@ if (!function_exists('legacy_array_unique')) {
 if (!function_exists('legacy_array_slice')) {
 	function legacy_array_slice(mixed $array, mixed ...$args): ?array
 	{
+		// php 7 took false from a failed array_search() as offset 0; this file is strict
+		if (is_bool($args[0] ?? null)) {
+			$args[0] = (int) $args[0];
+		}
 		return legacy_arrays('array_slice', 1, $array) ? array_slice($array, ...$args) : null;
 	}
 }
@@ -413,6 +486,10 @@ if (!function_exists('legacy_array_slice')) {
 if (!function_exists('legacy_array_splice')) {
 	function legacy_array_splice(mixed &$array, mixed ...$args): ?array
 	{
+		// php 7 took false from a failed array_search() as offset 0; this file is strict
+		if (is_bool($args[0] ?? null)) {
+			$args[0] = (int) $args[0];
+		}
 		return legacy_arrays('array_splice', 1, $array) ? array_splice($array, ...$args) : null;
 	}
 }
@@ -608,6 +685,9 @@ if (!function_exists('legacy_rsort')) {
 if (!function_exists('legacy_usort')) {
 	function legacy_usort(mixed &$array, mixed ...$args): ?bool
 	{
+		if (isset($args[0])) {
+			$args[0] = legacy_callback($args[0]);
+		}
 		return legacy_arrays('usort', 1, $array) ? usort($array, ...$args) : null;
 	}
 }
@@ -615,6 +695,9 @@ if (!function_exists('legacy_usort')) {
 if (!function_exists('legacy_uasort')) {
 	function legacy_uasort(mixed &$array, mixed ...$args): ?bool
 	{
+		if (isset($args[0])) {
+			$args[0] = legacy_callback($args[0]);
+		}
 		return legacy_arrays('uasort', 1, $array) ? uasort($array, ...$args) : null;
 	}
 }
@@ -622,6 +705,9 @@ if (!function_exists('legacy_uasort')) {
 if (!function_exists('legacy_uksort')) {
 	function legacy_uksort(mixed &$array, mixed ...$args): ?bool
 	{
+		if (isset($args[0])) {
+			$args[0] = legacy_callback($args[0]);
+		}
 		return legacy_arrays('uksort', 1, $array) ? uksort($array, ...$args) : null;
 	}
 }

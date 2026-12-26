@@ -54,7 +54,9 @@ function drupal_alter(
 
 function module_exists(string $module): bool
 {
-	$module = ModuleAliases::resolve($module);
+	// drupal 7 core modules that drupal 11 ships under another name
+	$module =
+		['list' => 'options', 'menu' => 'menu_ui'][$module] ?? ModuleAliases::resolve($module);
 	if (!\Drupal::hasContainer()) {
 		$building = BuildModules::has($module);
 		if ($building !== null) {
