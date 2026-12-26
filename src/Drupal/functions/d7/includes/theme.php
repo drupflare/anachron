@@ -61,7 +61,10 @@ if (!function_exists('theme_enable')) {
 	 */
 	function theme_enable($theme_list)
 	{
-		Drupal::service('theme_installer')->install($theme_list);
+		// drupal 11 dropped drupal 7's core themes
+		Drupal::service('theme_installer')->install(
+			array_values(array_map(anachron_theme_successor(...), $theme_list)),
+		);
 	}
 }
 
@@ -86,7 +89,14 @@ if (!function_exists('theme_disable')) {
 				return;
 			}
 		}
-		Drupal::service('theme_installer')->uninstall($theme_list);
+		// drupal 7 let a theme that was never enabled be disabled; drupal 11 throws
+		$installed = Drupal::config('core.extension')->get('theme');
+		if (is_array($installed)) {
+			$theme_list = array_values(array_intersect($theme_list, array_keys($installed)));
+		}
+		if ($theme_list !== []) {
+			Drupal::service('theme_installer')->uninstall($theme_list);
+		}
 	}
 }
 

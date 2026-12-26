@@ -36,6 +36,8 @@ final class DrupalGetForm extends FormBase
 
 	public function validateForm(array &$form, FormStateInterface $form_state)
 	{
+		// drupal 7 kept no value for a button named '', and its handlers read one as input
+		$form_state->unsetValue('');
 		$callback = $this->formId . '_validate';
 		if (!is_callable($callback)) {
 			return;

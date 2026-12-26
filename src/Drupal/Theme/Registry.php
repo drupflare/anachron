@@ -53,8 +53,34 @@ final class Registry extends CoreRegistry
 		$this->processLegacyExtension($own, $name, $type, $theme, $path);
 		foreach ($own as $hook => $info) {
 			$clash = str_starts_with($hook, $legacy . '_') || $hook === $legacy;
+			// a module's own preprocess was renamed at ingest, so this name is core's
+			if ($clash && isset($info['preprocess functions'])) {
+				$info['preprocess functions'] = array_values(
+					array_diff($info['preprocess functions'], ['template_preprocess_' . $hook]),
+				);
+			}
 			$cache[$clash ? 'anachron_' . $hook : $hook] = $info;
 		}
+	}
+
+	/**
+	 * Tells a compatibility theme function that would replace a template core still ships.
+	 *
+	 * Core preprocesses the variables for its own template, so the Drupal 7 function would get
+	 * them in the wrong shape; core's template also reads what a Drupal 7 caller passes.
+	 *
+	 * @param array<string, mixed> $info
+	 *   The registry entry.
+	 */
+	private static function shadowsCoreTemplate(array $info, string $function): bool
+	{
+		$themePath = $info['theme path'] ?? '';
+		return is_string($themePath) &&
+			str_starts_with($themePath, 'core/') &&
+			str_starts_with(
+				(string) (new \ReflectionFunction($function))->getFileName(),
+				dirname(__DIR__) . '/functions/',
+			);
 	}
 
 	private static function aliasedName(string $name, string $type): ?string
@@ -86,7 +112,11 @@ final class Registry extends CoreRegistry
 			}
 			if ($type === 'module') {
 				$theme_function = $info['function'] ?? 'theme_' . $theme_hook;
-				if (is_string($theme_function) && function_exists($theme_function)) {
+				if (
+					is_string($theme_function) &&
+					function_exists($theme_function) &&
+					!self::shadowsCoreTemplate($info, $theme_function)
+				) {
 					$cache[$theme_hook]['template'] = 'theme-function';
 					$cache[$theme_hook]['path'] = '@retrofit';
 					$cache[$theme_hook]['retrofit function'] = $theme_function;

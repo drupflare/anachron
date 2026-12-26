@@ -24,6 +24,7 @@ class LegacyModuleInstaller extends ModuleInstaller
 {
 	public function install(array $module_list, $enable_dependencies = true)
 	{
+		$this->createLaterProfileSchemas($module_list);
 		try {
 			return parent::install($module_list, $enable_dependencies);
 		} catch (Throwable $e) {
@@ -64,16 +65,94 @@ class LegacyModuleInstaller extends ModuleInstaller
 		])->save();
 		return true;
 	}
+
+	/**
+	 * Creates the tables of the profile's modules that a later install batch enables.
+	 *
+	 * Drupal 11 installs a profile in batches of modules, and a module's install hook can write to a
+	 * table that a module of a later batch defines. Drupal 7 ran a module's schema before its install
+	 * hook, so the table existed when a hook wrote to it.
+	 *
+	 * @param string[] $module_list
+	 *   The modules of this install call, which the installer sets up itself.
+	 */
+	private function createLaterProfileSchemas(array $module_list): void
+	{
+		$profile = \Drupal::installProfile();
+		if (
+			!is_string($profile) ||
+			$profile === '' ||
+			!defined('MAINTENANCE_MODE') ||
+			MAINTENANCE_MODE !== 'install'
+		) {
+			return;
+		}
+		$paths = \Drupal::service('extension.list.module');
+		foreach (install_profile_info($profile)['install'] as $module) {
+			// a core module's schema can need its own classes, and the installer creates it anyway
+			if (
+				in_array($module, $module_list, true) ||
+				$this->moduleHandler->moduleExists($module) ||
+				str_starts_with($paths->getPath($module), 'core/')
+			) {
+				continue;
+			}
+			$this->moduleHandler->load($module);
+			$this->moduleHandler->loadInclude($module, 'install');
+			$this->installSchema($module);
+		}
+	}
+
+	/**
+	 * Creates the tables of a module's hook_schema() that do not exist yet.
+	 *
+	 * @param string $module
+	 *   The module's machine name.
+	 */
+	protected function installSchema(string $module): void
+	{
+		$schema = $this->connection->schema();
+		foreach ($this->invoke($module, 'schema') ?? [] as $name => $table) {
+			if (!$schema->tableExists($name)) {
+				$schema->createTable($name, $table);
+			}
+		}
+	}
+
 	protected function invoke(string $module, string $hook, array $args = []): mixed
 	{
 		if ($this->isForeignImplementation($module, $hook)) {
 			return null;
 		}
-		$result = $this->keptInvoke($module, $hook, $args) ?? parent::invoke($module, $hook, $args);
+		if ($hook === 'install' && $this->addsBodyFields($module)) {
+			anachron_require_text_with_summary();
+			$this->addBodyStorage();
+		}
+		try {
+			$result =
+				$this->keptInvoke($module, $hook, $args) ?? parent::invoke($module, $hook, $args);
+		} catch (Throwable $error) {
+			$path = \Drupal::service('extension.list.module')->getPath($module);
+			if (!is_file("$this->root/$path/$module.info")) {
+				throw $error;
+			}
+			// drupal 7 install code may fail on the newer runtime; the install goes on and logs it
+			DrupalSevenFailure::record("$module $hook", $error);
+			return null;
+		}
 		if ($hook !== 'schema' || !is_array($result)) {
 			return $result;
 		}
 		return LegacyCacheSchema::withBackendColumns(LegacyPrimaryKey::forSqlite($result));
+	}
+
+	// drupal 7's node_add_body_field() made the storage; drupal 11's expects it to exist
+	private function addsBodyFields(string $module): bool
+	{
+		$path = \Drupal::service('extension.list.module')->getPath($module);
+		$file = "$this->root/$path/$module.install";
+		return is_file($file) &&
+			str_contains((string) file_get_contents($file), 'node_add_body_field(');
 	}
 
 	/**
@@ -101,7 +180,7 @@ class LegacyModuleInstaller extends ModuleInstaller
 		}
 		$file = (new ReflectionFunction($function))->getFileName();
 		$directory = realpath(
-			$this->root . '/' . $this->moduleHandler->getModule($module)->getPath(),
+			$this->root . '/' . \Drupal::service('extension.list.module')->getPath($module),
 		);
 		return $file === false || $directory === false || !str_starts_with($file, $directory . '/');
 	}
@@ -128,7 +207,7 @@ class LegacyModuleInstaller extends ModuleInstaller
 		$function = ModuleAliases::keptImplementation(
 			$legacy,
 			$hook,
-			$this->root . '/' . $this->moduleHandler->getModule($module)->getPath(),
+			$this->root . '/' . \Drupal::service('extension.list.module')->getPath($module),
 		);
 		return $function === null ? null : $function(...$args);
 	}

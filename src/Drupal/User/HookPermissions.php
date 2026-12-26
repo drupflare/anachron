@@ -21,7 +21,7 @@ final class HookPermissions implements PermissionHandlerInterface
 			callable $hook,
 			string $module,
 		) use (&$all_permissions) {
-			$permissions = $hook();
+			$permissions = $hook() ?? [];
 			foreach ($permissions as $permission => $data) {
 				$permissions[$permission]['description'] = $data['description'] ?? '';
 				$permissions[$permission]['provider'] = $module;

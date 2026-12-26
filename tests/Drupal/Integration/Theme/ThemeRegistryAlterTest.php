@@ -36,6 +36,22 @@ final class ThemeRegistryAlterTest extends IntegrationTestCase
 		self::assertArrayHasKey('demo_view', $entries);
 	}
 
+	public function testARenamedHookDoesNotRunThePreprocessCoreKeepsUnderTheOldName(): void
+	{
+		// core's function of the old name is global, so it is declared from a file
+		if (!function_exists('template_preprocess_views_like_row')) {
+			$file = tempnam(sys_get_temp_dir(), 'anachron-preprocess-');
+			file_put_contents($file, '<?php function template_preprocess_views_like_row(&$v) {}');
+			require $file;
+			unlink($file);
+		}
+		$this->enableModules(['anachron_link']);
+
+		$functions = $this->preprocessFunctionsOf('anachron_views_like_row');
+
+		self::assertNotContains('template_preprocess_views_like_row', $functions);
+	}
+
 	public function testThemeUsesTheFirstSuggestionThatIsRegistered(): void
 	{
 		$this->container->get('theme_installer')->install(['stark']);

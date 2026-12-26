@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupflare\Anachron\Drupal\Extension;
 
 use Drupal;
+use Drupal\image\Entity\ImageStyle;
+use Drupal\system\Entity\Menu;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Block\BlockPluginInterface;
@@ -21,6 +23,7 @@ use Drupal\Core\Routing\RouteMatchInterface;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheSchema;
 use Drupflare\Anachron\Drupal\Database\LegacyPrimaryKey;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes;
 use Drupflare\Anachron\Drupal\Asset\LegacyLibraryAlter;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldTypes;
 use Drupal\views\ViewExecutable;
@@ -207,7 +210,15 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			);
 			return null;
 		}
-		$result = parent::invoke($module, $hook, $args);
+		try {
+			$result = parent::invoke($module, $hook, $args);
+		} catch (\Throwable $error) {
+			if (!isset($this->moduleList[$module]) || !$this->isDrupalSevenModule($module)) {
+				throw $error;
+			}
+			DrupalSevenFailure::record("$module $hook", $error);
+			return self::failClosed($hook, $args);
+		}
 		if ($hook !== 'schema' || !is_array($result)) {
 			return $result;
 		}
@@ -410,6 +421,19 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				"$identifier is not a function; a class method named like a hook is skipped",
 			);
 		}
+		if (!isset($this->hookIncludes[$hook])) {
+			return;
+		}
+		// a file core would include for a method only declares a class, often of a module that is off
+		$this->hookIncludes[$hook] = array_values(
+			array_filter(
+				$this->hookIncludes[$hook],
+				static fn(string $include): bool => preg_grep(
+					'/_' . preg_quote($hook, '/') . '$/',
+					IncludeHooks::functions((string) file_get_contents($include)),
+				) !== [],
+			),
+		);
 	}
 
 	/**
@@ -496,6 +520,10 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			return;
 		}
 		if ($type === 'element_info' && is_array($data)) {
+			// drupal 11 never calls hook_element_info(), so a drupal 7 type would have no defaults
+			$this->invokeAllWith('element_info', function (callable $hook) use (&$data): void {
+				$data += (array) $hook();
+			});
 			$stubbed = LegacyElementInfoTypes::stub($data);
 			try {
 				parent::alter($type, $data, $context1, $context2);
@@ -531,6 +559,9 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}
 			return;
 		}
+		if ($type === 'entity_bundle_info' && is_array($data)) {
+			self::declaredBundles($data);
+		}
 		if (is_array($type) && in_array('form_system_modules', $type, true) && is_array($data)) {
 			self::defaultModuleLinks($data);
 		}
@@ -564,6 +595,27 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	private function isEnabledModule(mixed $module): bool
 	{
 		return is_string($module) && $this->moduleExists($module);
+	}
+
+	/**
+	 * Gives each declared type with field tables the bundles `entity_get_info()` lists for it.
+	 *
+	 * @param array<mixed> $bundles
+	 */
+	private static function declaredBundles(array &$bundles): void
+	{
+		foreach (\Drupal::entityTypeManager()->getDefinitions() as $id => $definition) {
+			if ($definition->get(LegacyEntityTypes::MARK) !== true) {
+				continue;
+			}
+			$listed = (array) (entity_get_info($id)['bundles'] ?? []);
+			if ($listed !== []) {
+				$bundles[$id] = array_map(
+					static fn(array $info): array => ['label' => $info['label'] ?? $id],
+					$listed,
+				);
+			}
+		}
 	}
 
 	/**
@@ -616,6 +668,24 @@ class LegacyAlterModuleHandler extends ModuleHandler
 					: $listener,
 				$listeners,
 			);
+		}
+		if (in_array('entity_query_alter', $hooks, true)) {
+			// drupal 7 alters an EntityFieldQuery; drupal 11 passes its own content or config query
+			return array_map(function (callable $listener) use ($hooks): callable {
+				if (!is_string($listener) || !$this->isDrupalSevenFunction($listener, $hooks)) {
+					return $listener;
+				}
+				return static function (
+					&$data,
+					&$context1 = null,
+					&$context2 = null,
+				) use ($listener) {
+					// drupal 11 has no such class unless something ports it
+					if (is_a($data, 'EntityFieldQuery')) {
+						$listener($data, $context1, $context2);
+					}
+				};
+			}, $listeners);
 		}
 		if (!str_starts_with($hooks[0] ?? '', 'block_view')) {
 			return $listeners;
@@ -752,6 +822,15 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}
 			return;
 		}
+		if (in_array($hook, ['menu_insert', 'menu_update', 'menu_delete'], true)) {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(self::withMenuArray($listener), $module);
+			}
+			return;
+		}
 		if (in_array($hook, self::D7_ENTITY_HOOKS, true)) {
 			foreach (
 				$this->getHookImplementationList($hook)->iterateByModule()
@@ -793,6 +872,15 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				as $module => $listener
 			) {
 				$callback(self::withViewObject($listener), $module);
+			}
+			return;
+		}
+		if ($hook === 'image_style_flush') {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(self::withStyleArray($listener), $module);
 			}
 			return;
 		}
@@ -880,6 +968,12 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		if (isset(self::LEGACY_EVENTS[$hook])) {
 			$this->invokeAll(self::LEGACY_EVENTS[$hook], [$args[0] ?? []]);
 		}
+		if ($hook === 'modules_installed') {
+			$this->enableDrupalSeven((array) ($args[0] ?? []));
+		}
+		if ($hook === 'entity_bundle_create') {
+			anachron_create_pending_field_instances((string) $args[0], (string) $args[1]);
+		}
 		if ($hook === 'cache_flush') {
 			$this->clearDrupalSevenBins();
 		}
@@ -896,6 +990,27 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				default => $this->noOpinion($hook, $result),
 			};
 		}, $results);
+	}
+
+	/**
+	 * Runs `hook_enable()` of each Drupal 7 module just installed, then `hook_modules_enabled()`,
+	 * as Drupal 7's module_enable() did after the install hooks.
+	 *
+	 * @param string[] $modules
+	 */
+	private function enableDrupalSeven(array $modules): void
+	{
+		foreach ($modules as $module) {
+			if (!isset($this->moduleList[$module]) || !$this->isDrupalSevenModule($module)) {
+				continue;
+			}
+			$this->loadInclude($module, 'install');
+			$function = $module . '_enable';
+			if (function_exists($function)) {
+				DrupalSevenFailure::run("$module enable", $function, [], null);
+			}
+		}
+		$this->invokeAll('modules_enabled', [$modules]);
 	}
 
 	/**
@@ -1166,6 +1281,32 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	 * is skipped and recorded when the caller passes a Drupal 7 view object. The other arguments
 	 * stay references to the caller's variables, so `&$args` and `&$output` still write through.
 	 */
+	private static function withMenuArray(callable $listener): callable
+	{
+		// drupal 7 passed the menu as an array; a drupal 8 implementation is typed for the entity
+		return static function (mixed ...$args) use ($listener) {
+			if (is_string($listener) && ($args[0] ?? null) instanceof Menu) {
+				$args[0] = [
+					'menu_name' => (string) $args[0]->id(),
+					'title' => (string) $args[0]->label(),
+					'description' => $args[0]->getDescription(),
+				];
+			}
+			return $listener(...$args);
+		};
+	}
+
+	private static function withStyleArray(callable $listener): callable
+	{
+		// drupal 7 passed the style as an array; a drupal 8 implementation is typed for the entity
+		return static function (mixed ...$args) use ($listener) {
+			if (is_string($listener) && ($args[0] ?? null) instanceof ImageStyle) {
+				$args[0] = _image_d7_style_array($args[0]);
+			}
+			return $listener(...$args);
+		};
+	}
+
 	private static function withViewObject(callable $listener): callable
 	{
 		return static function (mixed &...$args) use ($listener) {
@@ -1479,7 +1620,7 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		if ($match[1] === 'user' && $match[2] !== 'delete' && $match[2] !== 'predelete') {
 			return false;
 		}
-		return \Drupal::hasContainer() && \Drupal::entityTypeManager()->hasDefinition($match[1]);
+		return \Drupal::hasContainer() && LegacyEntityTypes::isCore($match[1]);
 	}
 
 	private function isLoadHookWithoutDrupalSeven(string $hook): bool
@@ -1490,7 +1631,7 @@ class LegacyAlterModuleHandler extends ModuleHandler
 		$type = substr($hook, 0, -5);
 		return !in_array($type, self::D7_LOAD_HOOKS, true) &&
 			\Drupal::hasContainer() &&
-			\Drupal::entityTypeManager()->hasDefinition($type);
+			LegacyEntityTypes::isCore($type);
 	}
 
 	/**

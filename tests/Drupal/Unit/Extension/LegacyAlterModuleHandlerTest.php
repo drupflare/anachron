@@ -412,6 +412,28 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertTrue($data['touched']);
 	}
 
+	public function testADrupalSevenEntityQueryAlterIsSkippedForACoreQuery(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$this->root . '/modules/anachron_views/anachron_views.info',
+			"name = Views\n",
+		);
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_entity_query_alter(EntityFieldQuery \$query) {\n" .
+				"\t\$query->altered = true;\n}\n",
+		);
+		require_once $file;
+		$query = new \stdClass();
+
+		$this->handler('entity_query_alter', [
+			'anachron_views_entity_query_alter' => 'anachron_views',
+		])->alter('entity_query', $query);
+
+		self::assertSame([], (array) $query);
+	}
+
 	public function testAConvertedModuleWithNoInfoFileGetsTheBlockObject(): void
 	{
 		$GLOBALS['anachron_converted_block'] = null;
@@ -942,6 +964,62 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		$select->addTag('node_list');
 
 		$this->failClosed('query_alter', $select);
+	}
+
+	public function testAFileWithOnlyAClassIsNotIncludedForAMethodNamedLikeAHook(): void
+	{
+		$classOnly = $this->root . '/modules/anachron_views/behavior.inc';
+		$withHook = $this->root . '/modules/anachron_views/hooks.inc';
+		file_put_contents(
+			$classOnly,
+			"<?php\nclass B extends Missing { function options_init() {} }\n",
+		);
+		file_put_contents($withHook, "<?php\nfunction anachron_views_init() {}\n");
+		$handler = $this->handler('init', []);
+		$includes = new \ReflectionProperty($handler, 'hookIncludes');
+		$includes->setValue($handler, ['init' => [$classOnly, $withHook]]);
+
+		(new \ReflectionMethod($handler, 'dropMethodsNamedLikeHooks'))->invoke($handler, 'init');
+
+		self::assertSame(['init' => [$withHook]], $includes->getValue($handler));
+	}
+
+	public function testAnElementTypeADrupalSevenModuleDeclaresGetsItsDefaults(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_element_info() { return ['anachron_box' => ['#input' => true]]; }\n",
+		);
+		require_once $file;
+		$handler = $this->handler('element_info', [
+			'anachron_views_element_info' => 'anachron_views',
+		]);
+		$types = [];
+
+		$handler->alter('element_info', $types);
+
+		self::assertTrue($types['anachron_box']['#input']);
+	}
+
+	public function testADrupalSevenMenuHookGetsTheMenuAsAnArray(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$file,
+			'<?php function anachron_views_menu_insert($menu) { $GLOBALS["anachron_menu"] = $menu["menu_name"]; }',
+		);
+		require_once $file;
+		$menu = $this->createStub(\Drupal\system\Entity\Menu::class);
+		$menu->method('id')->willReturn('tools');
+		$handler = $this->handler('menu_insert', [
+			'anachron_views_menu_insert' => 'anachron_views',
+		]);
+
+		$handler->invokeAll('menu_insert', [$menu]);
+
+		self::assertSame('tools', $GLOBALS['anachron_menu']);
+		unset($GLOBALS['anachron_menu']);
 	}
 
 	private function selectExpectingWhere(int $times): Select
