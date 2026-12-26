@@ -8,6 +8,7 @@ use Drupal\Component\Utility\Html;
 use Drupal\Component\Render\MarkupInterface;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Theme\Registry;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -64,6 +65,8 @@ final class RetrofitExtension extends AbstractExtension
 		if ($theme_hook === 'html') {
 			$context = self::drupalSevenHtml($context);
 		}
+		// a drupal 7 template reads $node->nid and $account->name off the entities it is given
+		$context = array_map([LegacyEntity::class, 'wrap'], $context);
 		extract($context, EXTR_SKIP);
 		ob_start();
 		include $template_file;

@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 use Drupal\Core\Render\BubbleableMetadata;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 
 if (!function_exists('token_generate')) {
 	/**
@@ -30,7 +31,7 @@ if (!function_exists('token_generate')) {
 		return \Drupal::token()->generate(
 			$type,
 			$tokens,
-			$data,
+			array_map(LegacyEntity::unwrap(...), $data),
 			$options,
 			new BubbleableMetadata(),
 		);
@@ -72,6 +73,8 @@ if (!function_exists('token_replace')) {
 			};
 		}
 		$token = \Drupal::token();
+		// core's token hooks are typed for the drupal 11 entity behind a drupal 7 view
+		$data = array_map(LegacyEntity::unwrap(...), $data);
 		return $sanitize
 			? $token->replace((string) $text, $data, $options)
 			: $token->replacePlain((string) $text, $data, $options);

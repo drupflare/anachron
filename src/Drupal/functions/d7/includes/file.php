@@ -12,6 +12,7 @@ use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\StreamWrapper\StreamWrapperInterface;
 use Drupal\file\Entity\File;
 use Drupal\file\FileInterface;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 
 if (!function_exists('drupal_basename')) {
 	/**
@@ -228,6 +229,7 @@ if (!function_exists('file_save')) {
 	 */
 	function file_save($file)
 	{
+		$file = LegacyEntity::unwrap($file);
 		if ($file instanceof FileInterface) {
 			$file->setSize(filesize($file->getFileUri()));
 			$file->save();

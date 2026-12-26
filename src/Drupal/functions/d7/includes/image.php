@@ -7,6 +7,8 @@
 
 declare(strict_types=1);
 
+use Drupal\system\Plugin\ImageToolkit\GDToolkit;
+
 if (!function_exists('image_get_info')) {
 	/**
 	 * Reads the size and type of an image file, as Drupal 7's image_get_info() did.
@@ -81,16 +83,74 @@ if (!function_exists('image_load')) {
 		if (!is_array($info)) {
 			return false;
 		}
-		$resource = \Drupal::service('image.factory')->get($file, $toolkit);
-		if (!$resource->isValid()) {
+		$handle = \Drupal::service('image.factory')->get($file, $toolkit);
+		if (!$handle->isValid()) {
 			return false;
 		}
-		return (object) [
+		$image = (object) [
 			'source' => $file,
 			'info' => $info,
 			'toolkit' => $toolkit,
-			'resource' => $resource,
+			'resource' => $handle,
 		];
+		// drupal 7 gd code draws on the resource itself; the image object stays for the operations
+		if ($handle->getToolkit() instanceof GDToolkit) {
+			$image->resource = $handle->getToolkit()->getImage();
+			$image->handle = $handle;
+		}
+		return $image;
+	}
+}
+
+if (!function_exists('image_gd_create_tmp')) {
+	/**
+	 * Creates a blank truecolor image, transparent for a PNG or GIF source, as Drupal 7 did.
+	 *
+	 * @param object $image
+	 *   The source image, whose extension picks the background.
+	 * @param int $width
+	 *   The width.
+	 * @param int $height
+	 *   The height.
+	 */
+	function image_gd_create_tmp($image, $width, $height): \GdImage
+	{
+		$blank = imagecreatetruecolor((int) $width, (int) $height);
+		if (in_array($image->info['extension'] ?? '', ['png', 'gif', 'webp'], true)) {
+			imagealphablending($blank, false);
+			imagefill($blank, 0, 0, imagecolorallocatealpha($blank, 0, 0, 0, 127));
+			imagealphablending($blank, true);
+			imagesavealpha($blank, true);
+		} else {
+			imagefill($blank, 0, 0, imagecolorallocate($blank, 255, 255, 255));
+		}
+		return $blank;
+	}
+}
+
+if (!function_exists('_image_d7_handle')) {
+	/**
+	 * The Drupal 11 image holding the resource, which GD code may have replaced since the load.
+	 */
+	function _image_d7_handle(object $image): ?object
+	{
+		$resource = $image->resource ?? null;
+		if (!($resource instanceof \GdImage)) {
+			return $resource;
+		}
+		$handle = $image->handle ?? \Drupal::service('image.factory')->get(null, 'gd');
+		$toolkit = $handle->getToolkit();
+		$toolkit->setImage($resource);
+		$toolkit->setType(
+			match ($image->info['extension'] ?? '') {
+				'gif' => IMAGETYPE_GIF,
+				'jpg', 'jpeg' => IMAGETYPE_JPEG,
+				'webp' => IMAGETYPE_WEBP,
+				default => IMAGETYPE_PNG,
+			},
+		);
+		$image->handle = $handle;
+		return $handle;
 	}
 }
 
@@ -110,7 +170,7 @@ if (!function_exists('image_toolkit_invoke')) {
 	 */
 	function image_toolkit_invoke($method, $image, array $params = [])
 	{
-		$resource = $image->resource ?? null;
+		$resource = _image_d7_handle($image);
 		if (
 			$resource === null ||
 			!in_array($method, ['save', 'resize', 'crop', 'rotate', 'desaturate'], true)
@@ -139,6 +199,9 @@ if (!function_exists('image_toolkit_invoke')) {
 		if ($done && in_array($method, ['resize', 'crop', 'rotate'], true)) {
 			$image->info['width'] = $resource->getWidth();
 			$image->info['height'] = $resource->getHeight();
+			if (($image->resource ?? null) instanceof \GdImage) {
+				$image->resource = $resource->getToolkit()->getImage();
+			}
 		}
 		return (bool) $done;
 	}

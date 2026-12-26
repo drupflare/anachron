@@ -17,6 +17,7 @@ use Drupflare\Anachron\Drupal\Http\LegacyResponseHeaders;
 use Drupflare\Anachron\Drupal\Render\LegacyPageState;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 use GuzzleHttp\Exception\GuzzleException;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -889,6 +890,7 @@ if (!function_exists('entity_form_submit_build_entity')) {
 			$form_state instanceof FormStateInterface
 				? $form_state->getValues()
 				: $form_state['values'] ?? [];
+		$entity = LegacyEntity::unwrap($entity);
 		$fieldable = $entity instanceof FieldableEntityInterface;
 		foreach ($values as $key => $value) {
 			if ($fieldable && $entity->hasField($key)) {

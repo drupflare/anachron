@@ -91,6 +91,16 @@ final class ImageTest extends TestCase
 		return $path;
 	}
 
+	public function testAGdScratchImageIsTransparentForAPngAndWhiteOtherwise(): void
+	{
+		$png = image_gd_create_tmp((object) ['info' => ['extension' => 'png']], 3, 2);
+		$jpeg = image_gd_create_tmp((object) ['info' => ['extension' => 'jpg']], 3, 2);
+
+		$this->assertSame([3, 2], [imagesx($png), imagesy($png)]);
+		$this->assertSame(127, imagecolorsforindex($png, imagecolorat($png, 0, 0))['alpha']);
+		$this->assertSame(0xffffff, imagecolorat($jpeg, 0, 0));
+	}
+
 	private function imageObject(int $width, int $height, ImageInterface $resource): object
 	{
 		return (object) [

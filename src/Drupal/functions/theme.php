@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Drupal\Component\Render\MarkupInterface;
 use Drupal\Core\Extension\ThemeHandlerInterface;
+use Drupal\Core\Render\Markup;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\Core\Session\UserSession;
 use Drupal\views\ViewExecutable;
@@ -56,12 +57,46 @@ function theme(string|array $hook, array $variables = []): string
 		]);
 	}
 	$build['#theme'] = $chosen;
+	if ($chosen === 'table' || str_starts_with((string) $chosen, 'table__')) {
+		$variables = anachron_d7_table_cells($variables);
+	}
 	foreach ($variables as $key => $variable) {
 		$build["#$key"] = $variable;
 	}
 	$renderer = \Drupal::service('renderer');
 	assert($renderer instanceof RendererInterface);
 	return (string) $renderer->renderInIsolation($build);
+}
+
+/**
+ * Marks string cells as markup, which Drupal 7's theme_table() printed unescaped.
+ *
+ * @param array<string, mixed> $variables
+ *
+ * @return array<string, mixed>
+ */
+function anachron_d7_table_cells(array $variables): array
+{
+	$cells = static fn(array $row): array => array_map(static function (mixed $cell): mixed {
+		if (is_string($cell)) {
+			return Markup::create($cell);
+		}
+		if (is_array($cell) && is_string($cell['data'] ?? null)) {
+			$cell['data'] = Markup::create($cell['data']);
+		}
+		return $cell;
+	}, $row);
+	if (is_array($variables['header'] ?? null)) {
+		$variables['header'] = $cells($variables['header']);
+	}
+	foreach ($variables['rows'] ?? [] as $index => $row) {
+		if (is_array($row['data'] ?? null)) {
+			$variables['rows'][$index]['data'] = $cells($row['data']);
+		} elseif (is_array($row)) {
+			$variables['rows'][$index] = $cells($row);
+		}
+	}
+	return $variables;
 }
 
 /**

@@ -14,6 +14,7 @@ use Drupal\Core\Ajax\HtmlCommand;
 use Drupal\Core\Ajax\PrependCommand;
 use Drupal\Core\Ajax\RemoveCommand;
 use Drupal\Core\Ajax\ReplaceCommand;
+use Drupal\Core\Render\Element\RenderElementBase;
 use Drupflare\Anachron\Drupal\Form\ArrayAccessFormState;
 use Drupflare\Anachron\Drupal\Render\AttachmentResponseSubscriber;
 
@@ -362,5 +363,25 @@ if (!function_exists('ajax_deliver')) {
 		print $iframeUpload ? '<textarea>' . $json . '</textarea>' : $json;
 
 		ajax_footer();
+	}
+}
+
+if (!function_exists('ajax_process_form')) {
+	/**
+	 * Adds an element's Ajax behavior, as Drupal 7's ajax_process_form() did.
+	 */
+	function ajax_process_form($element, &$form_state = null, &$complete_form = [])
+	{
+		return RenderElementBase::processAjaxForm($element, $form_state, $complete_form);
+	}
+}
+
+if (!function_exists('ajax_pre_render_element')) {
+	/**
+	 * Attaches an element's Ajax settings, as Drupal 7's ajax_pre_render_element() did.
+	 */
+	function ajax_pre_render_element($element)
+	{
+		return RenderElementBase::preRenderAjaxForm($element);
 	}
 }
