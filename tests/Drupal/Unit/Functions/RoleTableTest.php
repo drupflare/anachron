@@ -272,6 +272,18 @@ final class RoleTableTest extends TestCase
 			->execute();
 	}
 
+	public function testARawQueryMatchesRoleNamesWithLike(): void
+	{
+		$this->givenRole('editor', 'Editor', 3, []);
+		$this->givenRole('reviewer', 'Reviewer', 4, []);
+
+		$names = db_query('SELECT name FROM {role} WHERE name LIKE :name', [
+			':name' => 'edit%',
+		])->fetchCol();
+
+		self::assertSame(['Editor'], $names);
+	}
+
 	public function testRoleInsertWithoutRidReturnsTheMachineName(): void
 	{
 		$this->storages['user_role']

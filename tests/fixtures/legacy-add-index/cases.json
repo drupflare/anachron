@@ -1,5 +1,9 @@
 [
 	{
+		"name": "a key chained on merge takes the whole array",
+		"code": "<?php\n$this->connection->merge($this->mapTable)\n  ->key($keys)\n  ->execute();\n$i->key();\n$q->merge('t')->key('a', 1);\n$q->select('t')->key($x);\n"
+	},
+	{
 		"name": "a removed connection method is renamed",
 		"code": "<?php\n$p = $this->connection->tablePrefix();\n$q = $c->tablePrefix($table);\n$tablePrefix = 'tablePrefix';\n"
 	},

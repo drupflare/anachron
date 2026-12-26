@@ -15,7 +15,7 @@ final class RoleTableSql
 {
 	private const NAMES = 'role|role_permission|users_roles';
 
-	private const COMPARE = '/^(?:\w+\.)?(\w+)\s*(=|<>|!=|<=|>=|<|>)\s*(:\w+(?:\[\])?|-?\d+|\'[^\']*\')$/';
+	private const COMPARE = '/^(?:\w+\.)?(\w+)\s*(=|<>|!=|<=|>=|<|>|(?<=\s)LIKE(?=\s))\s*(:\w+(?:\[\])?|-?\d+|\'[^\']*\')$/i';
 
 	private const IN = '/^(?:\w+\.)?(\w+)\s+(NOT\s+)?IN\s*\(\s*(:\w+(?:\[\])?)\s*\)$/i';
 
@@ -148,7 +148,7 @@ final class RoleTableSql
 		foreach (preg_split('/\s+AND\s+/i', $where) ?: [] as $test) {
 			$test = trim($test);
 			if (preg_match(self::COMPARE, $test, $c) === 1) {
-				$builder->condition($c[1], self::value($c[3], $args), $c[2]);
+				$builder->condition($c[1], self::value($c[3], $args), strtoupper($c[2]));
 			} elseif (preg_match(self::IN, $test, $c) === 1) {
 				$builder->condition(
 					$c[1],

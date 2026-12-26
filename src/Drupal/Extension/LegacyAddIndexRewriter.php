@@ -41,6 +41,13 @@ final class LegacyAddIndexRewriter
 				if ($name >= 0 && $this->tokenText($tokens[$name]) === 'tablePrefix') {
 					$renamed[$name] = 'getPrefix';
 				}
+				if (
+					$name >= 0 &&
+					$this->tokenText($tokens[$name]) === 'key' &&
+					$this->followsMerge($tokens, $index, $name)
+				) {
+					$renamed[$name] = 'keys';
+				}
 			}
 		}
 		if ($insert === [] && $renamed === []) {
@@ -51,6 +58,53 @@ final class LegacyAddIndexRewriter
 			$out .= ($insert[$index] ?? '') . ($renamed[$index] ?? $this->tokenText($token));
 		}
 		return $out;
+	}
+
+	/**
+	 * Tells a one-argument `->key()` chained straight on a `->merge()` call: Drupal 7 passed the
+	 * whole key array there, which Drupal 11 takes as keys().
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $arrow
+	 *   Index of the arrow before `key`.
+	 * @param int $name
+	 *   Index of `key`.
+	 */
+	private function followsMerge(array $tokens, int $arrow, int $name): bool
+	{
+		$open = $this->nextSignificant($tokens, $name);
+		if ($open < 0 || $this->tokenText($tokens[$open]) !== '(') {
+			return false;
+		}
+		$call = $this->arguments($tokens, $open);
+		if ($call === null || count($call['args']) !== 1) {
+			return false;
+		}
+		$depth = 0;
+		$seen = false;
+		for ($index = $arrow - 1; $index >= 0; $index--) {
+			$text = $this->tokenText($tokens[$index]);
+			if ($this->kind($tokens[$index]) === T_WHITESPACE) {
+				continue;
+			}
+			if ($text === ')') {
+				$depth++;
+				$seen = true;
+			} elseif ($text === '(') {
+				$depth--;
+				if ($depth === 0) {
+					$before = $index - 1;
+					while ($before >= 0 && $this->kind($tokens[$before]) === T_WHITESPACE) {
+						$before--;
+					}
+					return strtolower($this->tokenText($tokens[$before])) === 'merge';
+				}
+			} elseif (!$seen) {
+				return false;
+			}
+		}
+		return false;
 	}
 
 	/**

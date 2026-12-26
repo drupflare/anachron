@@ -31,11 +31,41 @@ export function rewriteAddIndex(source: string): string {
 		if (token.s !== '->') return;
 		const name = nextSignificant(tokens, index);
 		if (name >= 0 && tokens[name]?.s === 'tablePrefix') renamed.set(name, 'getPrefix');
+		if (name >= 0 && tokens[name]?.s === 'key' && followsMerge(tokens, index, name)) {
+			renamed.set(name, 'keys');
+		}
 	});
 	if (insert.size === 0 && renamed.size === 0) return source;
 	return tokens
 		.map((token, index) => (insert.get(index) ?? '') + (renamed.get(index) ?? token.s))
 		.join('');
+}
+
+/** a one-argument `->key()` chained straight on `->merge()`, which Drupal 11 takes as keys() */
+function followsMerge(tokens: PhpToken[], arrow: number, name: number): boolean {
+	const open = nextSignificant(tokens, name);
+	if (open < 0 || tokens[open]?.s !== '(') return false;
+	const call = argumentsOf(tokens, open);
+	if (call === undefined || call.args.length !== 1) return false;
+	let depth = 0;
+	let seen = false;
+	for (let index = arrow - 1; index >= 0; index--) {
+		const token = tokens[index];
+		if (token === undefined || token.t === 'T_WHITESPACE') continue;
+		if (token.s === ')') {
+			depth++;
+			seen = true;
+		} else if (token.s === '(') {
+			depth--;
+			if (depth === 0) {
+				const before = previousSignificant(tokens, index);
+				return asciiLower(tokens[before]?.s ?? '') === 'merge';
+			}
+		} else if (!seen) {
+			return false;
+		}
+	}
+	return false;
 }
 
 /** matches `->addIndex(table, name, fields)` starting at an arrow token */

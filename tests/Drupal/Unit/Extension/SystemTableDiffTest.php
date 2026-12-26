@@ -45,6 +45,24 @@ final class SystemTableDiffTest extends TestCase
 		];
 	}
 
+	public function testAQueryMadeWhileTheRowsAreWrittenDoesNotStartAgain(): void
+	{
+		$syncing = new \ReflectionProperty(
+			\Drupflare\Anachron\Drupal\Extension\SystemTable::class,
+			'syncing',
+		);
+		\Drupal::unsetContainer();
+		$syncing->setValue(null, true);
+		$db = $this->createMock(\Drupal\Core\Database\Connection::class);
+		$db->expects(self::never())->method('schema');
+
+		try {
+			\Drupflare\Anachron\Drupal\Extension\SystemTable::sync($db);
+		} finally {
+			$syncing->setValue(null, false);
+		}
+	}
+
 	public function testNoChangeLeavesStateAndInstallerAlone(): void
 	{
 		$diff = SystemTable::diff($this->core(), $this->core(), self::NONE);

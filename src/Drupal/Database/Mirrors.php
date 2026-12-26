@@ -22,6 +22,8 @@ final class Mirrors
 		LanguagesTable::class,
 		VocabularyTable::class,
 		FilterFormatTable::class,
+		NodeTypeTable::class,
+		ActionsTable::class,
 	];
 
 	/**

@@ -35,6 +35,11 @@ final class SystemTable
 	private static bool $applying = false;
 
 	/**
+	 * Set while the rows are being written, so a query made from a hook does not start again.
+	 */
+	private static bool $syncing = false;
+
+	/**
 	 * Describes the table.
 	 *
 	 * @return array<string, mixed>
@@ -84,10 +89,29 @@ final class SystemTable
 	 */
 	public static function sync(Connection $db): void
 	{
+		// with no container the rows written last are all there is to read
+		if (self::$syncing || !\Drupal::hasContainer()) {
+			return;
+		}
 		$stamp = spl_object_id($db) . md5(serialize(\Drupal::config('core.extension')->get()));
 		if ($stamp === self::$stamp) {
 			return;
 		}
+		// reading the extension lists runs hooks, and a drupal 7 one may query this table
+		self::$syncing = true;
+		try {
+			self::fill($db);
+		} finally {
+			self::$syncing = false;
+		}
+		self::$stamp = $stamp;
+	}
+
+	/**
+	 * Creates the table when missing and writes the current rows.
+	 */
+	private static function fill(Connection $db): void
+	{
 		if (!$db->schema()->tableExists(self::TABLE)) {
 			$db->schema()->createTable(self::TABLE, self::schema());
 		}
@@ -122,7 +146,6 @@ final class SystemTable
 				->execute();
 		}
 		unset($transaction);
-		self::$stamp = $stamp;
 	}
 
 	/**
