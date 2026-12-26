@@ -150,6 +150,20 @@ final class LegacyEntityQueryTest extends IntegrationTestCase
 		self::assertCount(1, $result['node']);
 	}
 
+	public function testAnEntityFieldQueryKeepsItsConditionsAsDrupalSevenAltersReadThem(): void
+	{
+		$query = (new EntityFieldQuery())
+			->entityCondition('entity_type', 'node')
+			->fieldCondition('field_absent', 'value', 1)
+			->propertyOrderBy('title', 'DESC')
+			->range(0, 5);
+
+		self::assertSame('node', $query->entityConditions['entity_type']['value']);
+		self::assertSame('field_absent', $query->fieldConditions[0]['field']['field_name']);
+		self::assertSame('title', $query->order[0]['specifier']);
+		self::assertSame(['start' => 0, 'length' => 5], $query->range);
+	}
+
 	/**
 	 * @param string[] $permissions
 	 */

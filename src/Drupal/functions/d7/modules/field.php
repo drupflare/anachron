@@ -27,6 +27,7 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field\FieldStorageConfigInterface;
 use Drupflare\Anachron\Drupal\Entity\DeclaredFields;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Field\FieldValidationException;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldIds;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldInstance;
@@ -583,6 +584,7 @@ if (!function_exists('field_attach_view')) {
 		?string $langcode = null,
 		array $options = [],
 	): array {
+		$entity = LegacyEntity::unwrap($entity);
 		$object = $entity;
 		$entity = DeclaredFields::entity($entity_type, $entity);
 		$translation = anachron_d7_translation($entity, $langcode);
@@ -630,6 +632,7 @@ if (!function_exists('field_access')) {
 		$entity = null,
 		?AccountInterface $account = null,
 	): bool {
+		$entity = LegacyEntity::unwrap($entity);
 		if (
 			!($entity instanceof FieldableEntityInterface) ||
 			!in_array($op, ['view', 'edit'], true) ||
@@ -758,6 +761,10 @@ if (!function_exists('_field_sql_storage_tablename')) {
 	 */
 	function _field_sql_storage_tablename($field): string
 	{
+		// drupal 7 views code passes a field that is not there, which only warned
+		if (empty($field['field_name'])) {
+			return 'field_data_';
+		}
 		if (!empty($field['deleted'])) {
 			return "field_deleted_data_{$field['id']}";
 		}
@@ -774,6 +781,9 @@ if (!function_exists('_field_sql_storage_revision_tablename')) {
 	 */
 	function _field_sql_storage_revision_tablename($field): string
 	{
+		if (empty($field['field_name'])) {
+			return 'field_revision_';
+		}
 		if (!empty($field['deleted'])) {
 			return "field_deleted_revision_{$field['id']}";
 		}
@@ -810,7 +820,7 @@ if (!function_exists('field_attach_prepare_view')) {
 		$options = is_array($options) ? $options : [];
 		$prepare = [];
 		foreach ($entities as $id => $entity) {
-			$entity = DeclaredFields::entity($entity_type, $entity);
+			$entity = DeclaredFields::entity($entity_type, LegacyEntity::unwrap($entity));
 			if (!anachron_d7_prepare_state($entity, 'field_view', true)) {
 				$prepare[$id] = $entity;
 			}
@@ -1404,7 +1414,7 @@ if (!function_exists('field_attach_form')) {
 	): void {
 		$options = is_array($options) ? $options : [];
 		$form += ['#parents' => []];
-		$entity = DeclaredFields::entity($entity_type, $entity);
+		$entity = DeclaredFields::entity($entity_type, LegacyEntity::unwrap($entity));
 		$bundle = $entity->bundle();
 		$language = field_valid_language($langcode);
 		anachron_d7_with_form_state($form_state, static function (FormStateInterface $state) use (
@@ -1460,6 +1470,7 @@ if (!function_exists('field_attach_form_validate')) {
 		$options = [],
 	): void {
 		$options = is_array($options) ? $options : [];
+		$entity = LegacyEntity::unwrap($entity);
 		$object = $entity;
 		$entity = DeclaredFields::entity($entity_type, $entity);
 		anachron_d7_with_form_state($form_state, static function (FormStateInterface $state) use (
@@ -1509,6 +1520,7 @@ if (!function_exists('field_attach_submit')) {
 	 */
 	function field_attach_submit($entity_type, $entity, $form, &$form_state, $options = []): void
 	{
+		$entity = LegacyEntity::unwrap($entity);
 		$built = DeclaredFields::entity($entity_type, $entity);
 		anachron_d7_with_form_state($form_state, static function (FormStateInterface $state) use (
 			$entity_type,
@@ -1549,6 +1561,7 @@ if (!function_exists('field_attach_validate')) {
 	function field_attach_validate($entity_type, $entity, $options = []): void
 	{
 		$errors = [];
+		$entity = LegacyEntity::unwrap($entity);
 		$validated = DeclaredFields::entity($entity_type, $entity);
 		if ($validated instanceof ContentEntityInterface) {
 			$language = $validated->language()->getId();
@@ -1588,6 +1601,7 @@ if (!function_exists('field_attach_presave')) {
 	 */
 	function field_attach_presave($entity_type, $entity): void
 	{
+		$entity = LegacyEntity::unwrap($entity);
 		if ($entity instanceof FieldableEntityInterface) {
 			foreach ($entity->getFields() as $items) {
 				$items->preSave();
@@ -1611,6 +1625,7 @@ if (!function_exists('field_attach_update')) {
 	 */
 	function field_attach_update($entity_type, $entity): void
 	{
+		$entity = LegacyEntity::unwrap($entity);
 		if (is_object($entity) && !($entity instanceof EntityInterface)) {
 			if (!DeclaredFields::write($entity_type, $entity, true)) {
 				anachron_d7_field_attach_refusal('field_attach_update', $entity_type);
@@ -1641,6 +1656,7 @@ if (!function_exists('field_attach_insert')) {
 	 */
 	function field_attach_insert($entity_type, $entity): void
 	{
+		$entity = LegacyEntity::unwrap($entity);
 		if (!DeclaredFields::write($entity_type, $entity, false)) {
 			anachron_d7_field_attach_refusal('field_attach_insert', $entity_type);
 		}
@@ -1659,6 +1675,7 @@ if (!function_exists('field_attach_delete')) {
 	 */
 	function field_attach_delete($entity_type, $entity): void
 	{
+		$entity = LegacyEntity::unwrap($entity);
 		if (!DeclaredFields::delete($entity_type, $entity)) {
 			anachron_d7_field_attach_refusal('field_attach_delete', $entity_type);
 		}
@@ -1687,8 +1704,59 @@ if (!function_exists('field_attach_load')) {
 	): void {
 		if (!DeclaredFields::load($entity_type, $entities)) {
 			anachron_d7_field_attach_refusal('field_attach_load', $entity_type);
+		} else {
+			anachron_d7_field_load($entity_type, $entities, $age);
 		}
 		module_invoke_all('field_attach_load', $entity_type, $entities, $age, $options);
+	}
+}
+
+if (!function_exists('anachron_d7_field_load')) {
+	/**
+	 * Runs each field module's hook_field_load() over loaded values, as Drupal 7 did.
+	 *
+	 * The hook finishes what storage returns; Commerce turns empty price data into an array there.
+	 *
+	 * @param string $entity_type
+	 *   The entity type.
+	 * @param array<int|string, object> $entities
+	 *   The Drupal 7 entity objects, keyed by id.
+	 * @param mixed $age
+	 *   FIELD_LOAD_CURRENT or FIELD_LOAD_REVISION.
+	 */
+	function anachron_d7_field_load(string $entity_type, array $entities, mixed $age): void
+	{
+		$bundle_key = entity_get_info($entity_type)['entity keys']['bundle'] ?? '';
+		$instances = [];
+		foreach ($entities as $id => $entity) {
+			$bundle =
+				$bundle_key !== '' && !empty($entity->$bundle_key)
+					? $entity->$bundle_key
+					: $entity_type;
+			foreach (field_info_instances($entity_type, $bundle) as $name => $instance) {
+				$instances[$name][$id] = $instance;
+			}
+		}
+		foreach ($instances as $name => $by_id) {
+			$field = field_info_field($name);
+			$function = ($field['module'] ?? '') . '_field_load';
+			if ($field === null || !function_exists($function)) {
+				continue;
+			}
+			$languages = [];
+			foreach (array_keys($by_id) as $id) {
+				foreach ((array) ($entities[$id]->$name ?? []) as $language => $values) {
+					$languages[$language][$id] = $values;
+				}
+			}
+			foreach ($languages as $language => $items) {
+				$with = array_intersect_key($entities, $items);
+				$function($entity_type, $with, $field, $by_id, $language, $items, $age);
+				foreach ($items as $id => $values) {
+					$entities[$id]->{$name}[$language] = $values;
+				}
+			}
+		}
 	}
 }
 
@@ -2257,5 +2325,65 @@ if (!function_exists('field_sync_field_status')) {
 			CompatibilityRecord::CHANGED,
 			'Drupal 11 fields have no active flag, so nothing is refreshed',
 		);
+	}
+}
+
+if (!function_exists('file_field_is_empty')) {
+	/**
+	 * Tells whether a Drupal 7 file item holds no file.
+	 */
+	function file_field_is_empty($item, $field): bool
+	{
+		return empty($item['fid']);
+	}
+}
+
+if (!function_exists('image_field_is_empty')) {
+	/**
+	 * Tells whether a Drupal 7 image item holds no file.
+	 */
+	function image_field_is_empty($item, $field): bool
+	{
+		return empty($item['fid']);
+	}
+}
+
+if (!function_exists('text_field_is_empty')) {
+	/**
+	 * Tells whether a Drupal 7 text item has neither text nor a summary.
+	 */
+	function text_field_is_empty($item, $field): bool
+	{
+		return (string) ($item['value'] ?? '') === '' && (string) ($item['summary'] ?? '') === '';
+	}
+}
+
+if (!function_exists('number_field_is_empty')) {
+	/**
+	 * Tells whether a Drupal 7 number item has no value; zero is a value.
+	 */
+	function number_field_is_empty($item, $field): bool
+	{
+		return empty($item['value']) && (string) ($item['value'] ?? '') !== '0';
+	}
+}
+
+if (!function_exists('list_field_is_empty')) {
+	/**
+	 * Tells whether a Drupal 7 list item has no value; zero is a value.
+	 */
+	function list_field_is_empty($item, $field): bool
+	{
+		return empty($item['value']) && (string) ($item['value'] ?? '') !== '0';
+	}
+}
+
+if (!function_exists('taxonomy_field_is_empty')) {
+	/**
+	 * Tells whether a Drupal 7 term reference item names no term.
+	 */
+	function taxonomy_field_is_empty($item, $field): bool
+	{
+		return !is_array($item) || (empty($item['tid']) && (string) ($item['tid'] ?? '') !== '0');
 	}
 }

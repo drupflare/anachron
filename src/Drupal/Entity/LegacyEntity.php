@@ -34,9 +34,33 @@ final class LegacyEntity extends \stdClass
 		return $value instanceof ContentEntityInterface ? new self($value) : $value;
 	}
 
+	/**
+	 * The Drupal 11 entity behind a view, holding what was edited in place; anything else as it was.
+	 */
 	public static function unwrap(mixed $value): mixed
 	{
-		return $value instanceof self ? $value->entity : $value;
+		if (!($value instanceof self)) {
+			return $value;
+		}
+		$value->commit();
+		return $value->entity;
+	}
+
+	// declared, since entity api's entity_save() asks method_exists() before it saves
+	public function save(): mixed
+	{
+		return self::unwrap($this)->save();
+	}
+
+	public function delete(): void
+	{
+		$this->entity->delete();
+	}
+
+	// a clone in drupal 7 was a copy of the values, not a second handle on the same entity
+	public function __clone()
+	{
+		$this->entity = clone $this->entity;
 	}
 
 	public function getEntity(): ContentEntityInterface

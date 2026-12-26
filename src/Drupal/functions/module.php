@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Drupal\Core\Extension\ModuleExtensionList;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Extension\BuildModules;
 use Drupflare\Anachron\Drupal\Extension\HookDepthGuard;
 use Drupflare\Anachron\Drupal\Extension\LegacyStrings;
@@ -124,12 +125,35 @@ function module_invoke(string $module, string $hook): mixed
 	if (!\Drupal::hasContainer() && BuildModules::names() !== null) {
 		return BuildModules::invoke($module, $hook, $args);
 	}
+	$args = anachron_entity_hook_args($hook, $args);
 	HookDepthGuard::enter("invoke $module $hook");
 	try {
 		return \Drupal::moduleHandler()->invoke($module, $hook, $args);
 	} finally {
 		HookDepthGuard::leave();
 	}
+}
+
+/**
+ * Gives core's typed entity hooks the entities behind the Drupal 7 views a caller passed.
+ *
+ * @param array<int, mixed> $args
+ *
+ * @return array<int, mixed>
+ */
+function anachron_entity_hook_args(string $hook, array $args): array
+{
+	$typed =
+		'/^(entity|node|user|comment|taxonomy_term|file)_(presave|insert|update|predelete|delete|view|prepare_view|access)$/';
+	if (preg_match($typed, $hook) !== 1) {
+		return $args;
+	}
+	return array_map(
+		static fn(mixed $arg): mixed => is_array($arg)
+			? array_map(LegacyEntity::unwrap(...), $arg)
+			: LegacyEntity::unwrap($arg),
+		$args,
+	);
 }
 
 /**
@@ -152,6 +176,7 @@ function module_invoke_all(string $hook): array
 		}
 		return $return;
 	}
+	$args = anachron_entity_hook_args($hook, $args);
 	HookDepthGuard::enter('invoke_all ' . $hook);
 	try {
 		$result = \Drupal::moduleHandler()->invokeAll($hook, $args);

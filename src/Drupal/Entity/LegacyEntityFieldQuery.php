@@ -26,30 +26,33 @@ final class LegacyEntityFieldQuery
 	private const REFERENCE_COLUMNS = ['tid', 'nid', 'uid', 'fid', 'vid'];
 
 	private bool $refusedFlag = false;
-	private ?string $entityType = null;
-	/** @var list<array{string, mixed, mixed}> */
-	private array $entityConditions = [];
-	/** @var list<array{string, ?string, mixed, mixed, ?string}> */
-	private array $fieldConditions = [];
-	/** @var list<array{string, ?string, string}> */
-	private array $orders = [];
-	/** @var list<string> */
-	private array $tags = [];
+
+	// public and shaped as drupal 7 had them, which entity_query alters read and write
+	/** @var array<string, array{value: mixed, operator: mixed}> */
+	public array $entityConditions = [];
+	/** @var list<array<string, mixed>> */
+	public array $fieldConditions = [];
+	/** @var list<array{column: string, value: mixed, operator: mixed}> */
+	public array $propertyConditions = [];
+	/** @var list<array{type: string, specifier: mixed, direction: string}> */
+	public array $order = [];
+	/** @var array<string, string> */
+	public array $tags = [];
 	/** @var array<string, mixed> */
-	private array $metaData = [];
-	private ?array $range = null;
-	private ?array $pager = null;
-	private bool $count = false;
+	public array $metaData = [];
+	/** @var array{start?: ?int, length?: ?int} */
+	public array $range = [];
+	/** @var array{limit?: int, element?: int} */
+	public array $pager = [];
+	public bool $count = false;
 
 	/**
 	 * Adds a condition on the entity itself: `entity_type`, `bundle`, `entity_id` or `revision_id`.
 	 */
 	public function entityCondition(string $name, mixed $value, mixed $operator = null): self
 	{
-		if ($name === 'entity_type') {
-			$this->entityType = (string) $value;
-		} elseif (isset(self::ENTITY_KEYS[$name])) {
-			$this->entityConditions[] = [$name, $value, $operator];
+		if ($name === 'entity_type' || isset(self::ENTITY_KEYS[$name])) {
+			$this->entityConditions[$name] = ['value' => $value, 'operator' => $operator];
 		} else {
 			$this->refuse("entityCondition('$name')");
 		}
@@ -61,7 +64,11 @@ final class LegacyEntityFieldQuery
 	 */
 	public function propertyCondition(string $column, mixed $value, mixed $operator = null): self
 	{
-		$this->fieldConditions[] = [$column, null, $value, $operator, null];
+		$this->propertyConditions[] = [
+			'column' => $column,
+			'value' => $value,
+			'operator' => $operator,
+		];
 		return $this;
 	}
 
@@ -80,31 +87,46 @@ final class LegacyEntityFieldQuery
 			$this->refuse("fieldCondition('$field') with a delta group");
 			return $this;
 		}
-		$this->fieldConditions[] = [$field, $column, $value, $operator, $language];
+		$this->fieldConditions[] = [
+			'field' => $this->field($field),
+			'column' => $column,
+			'value' => $value,
+			'operator' => $operator,
+			'delta_group' => null,
+			'language_group' => $language,
+		];
 		return $this;
 	}
 
 	public function propertyOrderBy(string $column, string $direction = 'ASC'): self
 	{
-		$this->orders[] = [$column, null, $direction];
+		$this->order[] = [
+			'type' => 'Property',
+			'specifier' => $column,
+			'direction' => $direction,
+		];
 		return $this;
 	}
 
 	public function fieldOrderBy(string $field, string $column, string $direction = 'ASC'): self
 	{
-		$this->orders[] = [$field, $column, $direction];
+		$this->order[] = [
+			'type' => 'Field',
+			'specifier' => ['field' => $this->field($field), 'column' => $column],
+			'direction' => $direction,
+		];
 		return $this;
 	}
 
 	public function range(?int $start = null, ?int $length = null): self
 	{
-		$this->range = [$start, $length];
+		$this->range = ['start' => $start, 'length' => $length];
 		return $this;
 	}
 
 	public function pager(int $limit = 10, int $element = 0): self
 	{
-		$this->pager = [$limit, $element];
+		$this->pager = ['limit' => $limit, 'element' => $element];
 		return $this;
 	}
 
@@ -116,7 +138,7 @@ final class LegacyEntityFieldQuery
 
 	public function addTag(string $tag): self
 	{
-		$this->tags[] = $tag;
+		$this->tags[$tag] = $tag;
 		return $this;
 	}
 
@@ -152,48 +174,65 @@ final class LegacyEntityFieldQuery
 		\Drupal::moduleHandler()->alter('entity_query', $alterable);
 
 		$empty = $this->count ? 0 : [];
-		if ($this->entityType === null) {
+		$type = $this->entityConditions['entity_type']['value'] ?? null;
+		if ($type === null) {
 			$this->refuse('execute() without entityCondition(entity_type)');
 		}
 		$manager = \Drupal::entityTypeManager();
-		if ($this->entityType !== null && !$manager->hasDefinition($this->entityType)) {
-			$this->refuse("{$this->entityType} is not a Drupal 11 entity type here");
+		if ($type !== null && !$manager->hasDefinition((string) $type)) {
+			$this->refuse("$type is not a Drupal 11 entity type here");
 		}
 		if ($this->refusedFlag) {
 			return $empty;
 		}
 
-		$type = $this->entityType;
+		$type = (string) $type;
 		$definition = $manager->getDefinition($type);
 		$checked = $type === 'node' && !in_array(self::OPT_OUT_TAG, $this->tags, true);
 		$query = \Drupal::entityQuery($type)->accessCheck($checked);
 
-		foreach ($this->entityConditions as [$name, $value, $operator]) {
+		foreach ($this->entityConditions as $name => $condition) {
+			if ($name === 'entity_type') {
+				continue;
+			}
 			$key = $definition->getKey(self::ENTITY_KEYS[$name]);
 			if ($key === '' || $key === null) {
 				$this->refuse("entityCondition('$name') for $type, which has no such key");
 				continue;
 			}
-			$query->condition($key, $value, $operator);
+			$query->condition($key, $condition['value'], $condition['operator']);
 		}
 
 		$storages = \Drupal::service('entity_field.manager')->getFieldStorageDefinitions($type);
-		foreach ($this->fieldConditions as [$name, $column, $value, $operator, $language]) {
-			$property = $this->property($storages, $type, $name, $column);
+		foreach ($this->propertyConditions as $condition) {
+			$property = $this->property($storages, $type, $condition['column'], null);
+			if ($property !== null) {
+				$query->condition($property, $condition['value'], $condition['operator']);
+			}
+		}
+		foreach ($this->fieldConditions as $condition) {
+			$name = $condition['field']['field_name'];
+			$property = $this->property($storages, $type, $name, $condition['column']);
 			if ($property === null) {
 				continue;
 			}
-			$query->condition($property, $value, $operator);
+			$query->condition($property, $condition['value'], $condition['operator']);
 			// drupal 7 'und' matched the one language of a single-language site; a named one is the entity's
+			$language = $condition['language_group'];
 			if ($language !== null && $language !== 'und') {
 				$query->condition('langcode', $language);
 			}
 		}
 
-		foreach ($this->orders as [$name, $column, $direction]) {
+		foreach ($this->order as $order) {
+			$specifier = $order['specifier'];
+			[$name, $column] =
+				$order['type'] === 'Field'
+					? [$specifier['field']['field_name'], $specifier['column']]
+					: [$specifier, null];
 			$property = $this->property($storages, $type, $name, $column);
 			if ($property !== null) {
-				$query->sort($property, $direction);
+				$query->sort($property, $order['direction']);
 			}
 		}
 		foreach ($this->tags as $tag) {
@@ -205,12 +244,13 @@ final class LegacyEntityFieldQuery
 		if ($this->refusedFlag) {
 			return $empty;
 		}
-		if ($this->range !== null) {
-			$query->range(...$this->range);
+		if ($this->range !== []) {
+			$query->range($this->range['start'] ?? null, $this->range['length'] ?? null);
 		}
-		if ($this->pager !== null) {
-			$query->pager(...$this->pager);
+		if ($this->pager !== []) {
+			$query->pager($this->pager['limit'], $this->pager['element']);
 		}
+		$query->addMetaData('entity_field_query', $this);
 		if ($this->count) {
 			$query->count();
 		}
@@ -224,6 +264,17 @@ final class LegacyEntityFieldQuery
 			$found[$id] = (object) [$definition->getKey('id') => $id];
 		}
 		return $found === [] ? [] : [$type => $found];
+	}
+
+	/**
+	 * Describes a field as Drupal 7 stored it on the query, with at least its name.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function field(string $name): array
+	{
+		$info = \Drupal::hasContainer() ? field_info_field($name) : null;
+		return ($info ?? []) + ['field_name' => $name];
 	}
 
 	/**

@@ -46,6 +46,11 @@ final class LegacyEntityInfo
 		if ($entity_type === null || $alters) {
 			$info = $this->all();
 			\Drupal::moduleHandler()->alter('entity_info', $info);
+			// an alter may add to a type whose module is not installed yet; drupal 7 only warned
+			foreach ($info as &$one) {
+				$one += ['controller class' => 'DrupalDefaultEntityController'];
+			}
+			unset($one);
 			return $entity_type === null ? $info : $info[$entity_type] ?? [];
 		}
 		return LegacyEntityTypes::isCore($entity_type)

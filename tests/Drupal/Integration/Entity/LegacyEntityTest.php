@@ -19,6 +19,7 @@ final class LegacyEntityTest extends IntegrationTestCase
 		parent::setUp();
 		$this->installEntitySchema('user');
 		$this->installEntitySchema('node');
+		$this->installSchema('node', ['node_access']);
 		$this->installConfig(['node', 'filter']);
 		NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
 		FieldStorageConfig::create([
@@ -125,6 +126,41 @@ final class LegacyEntityTest extends IntegrationTestCase
 
 		self::assertTrue($view->path['pathauto']);
 		self::assertNull($view->nothing_here);
+	}
+
+	public function testSavingAViewPersistsItsInPlaceEditsAndACloneIsACopy(): void
+	{
+		$view = $this->view();
+		$copy = clone $view;
+		$copy->title = 'Copy';
+		$view->body[LANGUAGE_NONE][0]['value'] = 'Saved';
+		node_save($view);
+
+		self::assertSame('HELLO', $view->title);
+		self::assertSame('Saved', Node::load($view->nid)->get('body')->value);
+	}
+
+	public function testEntityLoadGivesADrupalSevenCallerTheDrupalSevenView(): void
+	{
+		$nid = $this->view()->nid;
+		$directory = sys_get_temp_dir() . '/anachron_d7_loader_' . getmypid();
+		is_dir($directory) || mkdir($directory);
+		file_put_contents("$directory/loader.info", "name = Loader\n");
+		file_put_contents(
+			"$directory/loader.module",
+			"<?php\nfunction anachron_test_d7_load(\$id) {\n\treturn entity_load('node', [\$id]);\n}\n",
+		);
+		require_once "$directory/loader.module";
+
+		self::assertInstanceOf(LegacyEntity::class, anachron_test_d7_load($nid)[$nid]);
+		self::assertNotInstanceOf(LegacyEntity::class, entity_load('node', [$nid])[$nid]);
+	}
+
+	public function testEntityInfoFillsTheStaticThatEntityApiReads(): void
+	{
+		$info = entity_get_info();
+
+		self::assertSame($info['node'], drupal_static('entity_get_info')['node']);
 	}
 
 	public function testMethodCallsGoToTheEntityAndUnwrapReturnsIt(): void

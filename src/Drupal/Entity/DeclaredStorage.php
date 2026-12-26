@@ -34,6 +34,11 @@ final class DeclaredStorage extends SqlContentEntityStorage
 				: [];
 		}
 		$translations = [];
+		// core reads its own copies here, which predate a field this request created
+		$this->fieldStorageDefinitions = $this->entityFieldManager->getFieldStorageDefinitions(
+			$this->entityTypeId,
+		);
+		$this->tableMapping = $this->getTableMapping($this->fieldStorageDefinitions);
 		$this->loadFromDedicatedTables($values, false, $translations);
 		return $values;
 	}

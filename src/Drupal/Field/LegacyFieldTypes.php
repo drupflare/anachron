@@ -36,7 +36,20 @@ final class LegacyFieldTypes
 	public function fieldTypes(?string $type = null): array
 	{
 		$all = [];
-		foreach ($this->types->getDefinitions() as $id => $definition) {
+		$added = [];
+		$definitions = $this->types->getDefinitions();
+		$real = [];
+		foreach ($definitions as $id => $definition) {
+			if (isset($definition['class'])) {
+				$real[self::strip($id)] = true;
+			}
+		}
+		foreach ($definitions as $id => $definition) {
+			// a drupal 7 field_info alter keys by the drupal 7 name, which adds a classless entry
+			if (!isset($definition['class']) && isset($real[self::strip($id)])) {
+				$added[self::strip($id)] = $definition;
+				continue;
+			}
 			$info = $definition['field_info'] ?? [];
 			$all[self::strip($id)] =
 				[
@@ -52,6 +65,9 @@ final class LegacyFieldTypes
 					'module' => $definition['provider'] ?? '',
 					// keys a module put in its own hook_field_info(), such as property_type
 				] + $info;
+		}
+		foreach ($added as $name => $keys) {
+			$all[$name] = $keys + $all[$name];
 		}
 		// drupal 7 code extends the types through this alter
 		if (\Drupal::hasContainer()) {
