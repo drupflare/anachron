@@ -10,7 +10,7 @@ Each copying script takes a source directory and an output directory, refuses to
 php bin/convert-info.php <source directory> <output directory>
 ```
 
-Copies a Drupal 7 tree and writes a `NAME.info.yml` beside every `NAME.info` file that has none. The `.info` files stay, because the Drupal layer reads their `files[]` lists. The script picks `module`, `theme` or `profile` from the files beside the info file and the keys in it, converts the dependencies, and drops what Drupal 11 cannot use. A dependency on a core module Drupal 11 renamed is mapped, one on a removed core module is dropped, and a version constraint on a dependency is cut. A theme with a `template.php` and no `NAME.theme` gets a copy of `template.php` under that name.
+Copies a Drupal 7 tree and writes a `NAME.info.yml` beside every `NAME.info` file that has none. The `.info` files stay, because the Drupal layer reads their `files[]` lists. The script picks `module`, `theme` or `profile` from the files beside the info file and the keys in it, converts the dependencies, and drops what Drupal 11 cannot use. A dependency on a core module Drupal 11 renamed is mapped, one on a removed core module is dropped, and a version constraint on a dependency is cut. A theme with a `template.php` and no `NAME.theme` gets a `NAME.theme` that requires `template.php`, so a module that includes `template.php` itself does not declare its functions twice.
 
 It also wraps each top-level `NAME_hook_info` function in the module's PHP files. The original keeps its body under a new name, and a wrapper with the old name passes the answer through `LegacyHookInfo::normalise()`, because Drupal 11 fails on an entry that Drupal 7 accepted.
 

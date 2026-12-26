@@ -38,7 +38,7 @@ php bin/convert-info.php profiles/example converted/example
 
 It copies the source to the output directory and writes an `.info.yml` beside every `.info` file that has none. The `.info` files stay, because the layer reads their `files[]` lists. A JSON report on standard output lists each extension with its type, its dependencies and what the conversion dropped.
 
-The type is `profile` when a `.profile` file sits beside the info file, `module` when a `.module` does, and `theme` when the info file has `engine`, `regions`, `stylesheets` or `base theme`. A theme with `template.php` and no `.theme` file gets a copy named `NAME.theme`.
+The type is `profile` when a `.profile` file sits beside the info file, `module` when a `.module` does, and `theme` when the info file has `engine`, `regions`, `stylesheets` or `base theme`. A theme with `template.php` and no `.theme` file gets a `NAME.theme` that requires it.
 
 Dependencies lose their version constraints, because no extension here carries a Drupal 7 version. A dependency on `list` becomes `options` and one on `menu` becomes `menu_ui`. A dependency on a core module Drupal 11 removed (`number`, `field_sql_storage`, `overlay`, `color` and the others in `LegacyInfoConverter::REMOVED`) is dropped and reported. `stylesheets` and `scripts` are dropped and reported; declare a library for them by hand.
 
