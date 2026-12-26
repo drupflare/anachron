@@ -15,6 +15,12 @@
 					"description": "How to add the package to a Drupal 11 site, convert a legacy module and turn on the switches that let it enable."
 				},
 				{
+					"title": "Database Conversion",
+					"path": "docs/conversion.md",
+					"menu": "Use",
+					"description": "The script that converts a Drupal 7 to 12 database into a new site, the settings the result needs and the state it stores."
+				},
+				{
 					"title": "Delivery Tools",
 					"path": "docs/delivery.md",
 					"menu": "Use",

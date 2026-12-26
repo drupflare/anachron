@@ -71,3 +71,7 @@ $settings['anachron_legacy_field_access'] = true;
 ```
 
 Passing the version check says nothing about whether the code works. See [Caveats](caveats.md).
+
+## Converting a Site's Database
+
+`bin/convert-site.php` converts a Drupal 7 to 12 database into a freshly installed site. [Database Conversion](conversion.md) covers its options, report, settings and stored state.
