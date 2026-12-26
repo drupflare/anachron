@@ -171,6 +171,7 @@ final class NodeModuleTest extends TestCase
 		$this->wire(['node_type' => $types], ['module_handler' => $handler]);
 
 		$this->assertTrue(node_hook((object) ['type' => 'page'], 'view'));
+		$this->assertTrue(node_hook('page', 'view'));
 	}
 
 	public function testNodeTagNewRecordsTheRefusalWithoutTheHistoryModule(): void

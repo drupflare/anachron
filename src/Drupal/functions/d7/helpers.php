@@ -71,6 +71,7 @@ function anachron_d7_load_entities(
  */
 function anachron_d7_translation(mixed $entity, ?string $langcode): ?ContentEntityInterface
 {
+	$entity = LegacyEntity::unwrap($entity);
 	if (!($entity instanceof ContentEntityInterface)) {
 		return null;
 	}
@@ -152,9 +153,12 @@ function anachron_taxonomy_vocabulary_by_vid(int|string $vid): ?Vocabulary
 function anachron_d7_node_base(string $type): string
 {
 	$node_type = NodeType::load($type);
-	return $node_type === null
-		? 'node'
-		: (string) $node_type->getThirdPartySetting('node', 'base', 'node');
+	if ($node_type === null) {
+		return 'node';
+	}
+	// a converted site keeps the base drupal 7 recorded for the type
+	$recorded = \Drupal::state()->get('anachron.d7_node_base', [])[$type] ?? 'node';
+	return (string) $node_type->getThirdPartySetting('node', 'base', $recorded);
 }
 
 /**
@@ -1372,7 +1376,7 @@ function anachron_d7_entity_of(mixed $value): ?EntityInterface
 		return $value;
 	}
 	if ($value instanceof LegacyEntity) {
-		return $value->getEntity();
+		return LegacyEntity::unwrap($value);
 	}
 	if ($value instanceof WrappedContentEntity || $value instanceof WrappedConfigEntity) {
 		return (fn() => $this->entity)->call($value);

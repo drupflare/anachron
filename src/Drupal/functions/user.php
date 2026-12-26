@@ -42,8 +42,16 @@ function user_is_logged_in(): bool
 	return \Drupal::currentUser()->isAuthenticated();
 }
 
-function user_role_load(string $rid): ?RoleInterface
+function user_role_load(string|int $rid): ?RoleInterface
 {
+	// drupal 7 config names a role by number; the converter records which role each one became
+	$rid = (string) $rid;
+	if (ctype_digit($rid)) {
+		$map =
+			[1 => 'anonymous', 2 => 'authenticated'] +
+			\Drupal::state()->get('anachron.d7_role_ids', []);
+		$rid = $map[$rid] ?? $rid;
+	}
 	return Role::load($rid);
 }
 

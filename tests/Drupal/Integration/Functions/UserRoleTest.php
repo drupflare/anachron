@@ -20,6 +20,17 @@ final class UserRoleTest extends IntegrationTestCase
 		Role::create(['id' => 'delta', 'label' => 'Beta'])->save();
 	}
 
+	public function testADrupalSevenRoleNumberLoadsTheRoleItBecame(): void
+	{
+		self::assertSame('anonymous', user_role_load(1)?->id());
+		self::assertNull(user_role_load(3));
+
+		\Drupal::state()->set('anachron.d7_role_ids', [3 => 'delta']);
+
+		self::assertSame('delta', user_role_load(3)?->id());
+		self::assertSame('alpha', user_role_load('alpha')?->id());
+	}
+
 	public function testLoadByNameMatchesLabel(): void
 	{
 		$role = user_role_load_by_name('Beta');

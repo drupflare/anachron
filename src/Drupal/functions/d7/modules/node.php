@@ -14,6 +14,7 @@ use Drupal\Core\Url;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeInterface;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Entity\WrappedConfigEntity;
 
 if (!function_exists('node_type_get_types')) {
@@ -45,8 +46,10 @@ if (!function_exists('node_type_get_type')) {
 	 * @return \Drupflare\Anachron\Drupal\Entity\WrappedConfigEntity|false
 	 *   The type, or false when no type has that name.
 	 */
-	function node_type_get_type(EntityInterface|string $node): WrappedConfigEntity|false
-	{
+	function node_type_get_type(
+		EntityInterface|LegacyEntity|string $node,
+	): WrappedConfigEntity|false {
+		$node = LegacyEntity::unwrap($node);
 		$type = $node instanceof EntityInterface ? $node->bundle() : $node;
 		$node_type = NodeType::load($type);
 		return $node_type === null ? false : new WrappedConfigEntity($node_type);
@@ -101,6 +104,10 @@ if (!function_exists('node_save')) {
 	 */
 	function node_save(object $node): int
 	{
+		// a view's edits are on its entity already
+		if ($node instanceof LegacyEntity) {
+			return $node->save();
+		}
 		$is_new = $node->is_new ?? empty($node->nid);
 		$storage = \Drupal::entityTypeManager()->getStorage('node');
 		$entity = $is_new || empty($node->nid) ? null : $storage->load($node->nid);
@@ -180,14 +187,17 @@ if (!function_exists('node_hook')) {
 	 *
 	 * The base module is the type's anachron base setting, and 'node' when the type has none.
 	 *
-	 * @param object $node
-	 *   The node, with a type property.
+	 * @param object|string $node
+	 *   The node, with a type property, or the type's machine name.
 	 * @param string $hook
 	 *   The hook name, without the module prefix.
 	 */
 	function node_hook($node, $hook): bool
 	{
-		return module_hook(anachron_d7_node_base($node->type), $hook);
+		return module_hook(
+			anachron_d7_node_base(is_object($node) ? $node->type : (string) $node),
+			$hook,
+		);
 	}
 }
 
