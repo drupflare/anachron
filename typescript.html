@@ -666,7 +666,39 @@
 					<h1 id="typescript-package">TypeScript Package</h1>
 <p><code>@drupflare/anachron</code> is the TypeScript half of anachron. It ports two PHP rewrites to code that runs where PHP does not, such as a Worker that delivers module files to a site. One adds the return types a current Drupal core requires to the methods of legacy modules. The other renames functions a module defines under a name the host already defines. The PHP classes <code>ReturnTypeRewriter</code> and <code>CollisionRenamer</code> are the references, and the package is held to their output byte for byte. <a href="return-types.html">Return Types</a> describes what the first rewrite changes and refuses.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">npm</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> install</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> @drupflare/anachron</span></span></code></pre><p>The package is ESM only and has one entry point, <code>@drupflare/anachron</code>.</p>
-<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#exports">Exports</a></li><li><a href="#examples">Examples</a></li><li><a href="#database-dumps">Database Dumps</a></li><li><a href="#goldens">Goldens</a></li><li><a href="#building">Building</a></li></ol></nav><h2 id="exports">Exports</h2>
+<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#one-call">One Call</a></li><li><a href="#exports">Exports</a></li><li><a href="#examples">Examples</a></li><li><a href="#database-dumps">Database Dumps</a></li><li><a href="#goldens">Goldens</a></li><li><a href="#building">Building</a></li></ol></nav><h2 id="one-call">One Call</h2>
+<p><code>adaptTree(files, options?)</code> brings the modules, themes and profiles of a Drupal 7 to 12 site onto the shipped core. It converts Drupal 7 <code>.info</code> files, renames the modules whose names Drupal 11 core now uses, rewrites removed syntax and adds return types. A Drupal 7 caller outside an alias directory calls a core name that a renamed module also declares through <code>anachron_via_NAME</code>, which runs the renamed function when a module provides it and core&#39;s function otherwise.</p>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { adaptTree } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '@drupflare/anachron'</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">files</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">switches</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">report</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> adaptTree</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(source, { composerLock });</span></span></code></pre><p><code>source</code> maps each path to the file&#39;s content as one string. Pass every file of the extensions, binaries included, and no core or vendor files. The call returns a new map and leaves <code>source</code> alone.</p>
+<p>An extension whose <code>core_version_requirement</code> admits only Drupal 11 or later (<code>^11</code>, <code>&gt;=11</code>, <code>^11 || ^12</code>) comes back byte for byte. Its classes still count as parents when a rewritten module extends them.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>files</code></td>
+<td>every file, at its new path if a module was renamed</td>
+</tr>
+<tr>
+<td><code>core</code></td>
+<td>the <code>drupal/core</code> version of <code>composerLock</code>, or null without one</td>
+</tr>
+<tr>
+<td><code>switches</code></td>
+<td>the <code>$settings</code> keys the site must set to <code>true</code></td>
+</tr>
+<tr>
+<td><code>report</code></td>
+<td>what changed and what was refused, under <code>info</code>, <code>syntax</code> and <code>returnTypes</code></td>
+</tr>
+</tbody></table></div>
+<p>With <code>composerLock</code>, the call throws when its <code>drupal/core</code> is outside <code>^11.3 || ^12</code>. The same input always gives the same output for one <code>LOAD_VERSION</code>, so use it in a cache key.</p>
+<p>The site that runs the result also needs anachron&#39;s PHP package: <code>src/</code>, <code>bin/</code> and <code>composer.json</code> from this npm package.</p>
+<h2 id="exports">Exports</h2>
 <div class="table"><table>
 <thead>
 <tr>
