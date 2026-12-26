@@ -5,6 +5,11 @@ namespace {
 	{
 		return $GLOBALS['anachron_page_args_missing_result'];
 	}
+
+	function anachron_page_args_recording_load(mixed ...$arguments): mixed
+	{
+		return $GLOBALS['anachron_page_args_received'] = $arguments;
+	}
 }
 
 namespace Drupflare\Anachron\Tests\Drupal\Unit\Routing {
@@ -39,6 +44,23 @@ namespace Drupflare\Anachron\Tests\Drupal\Unit\Routing {
 			self::assertSame(
 				$view,
 				$this->convert($converter, 'anachron_page_args_missing', 'd7_block'),
+			);
+		}
+
+		public function testALoaderReceivesItsFilledInLoadArguments(): void
+		{
+			$converter = new PageArgumentsConverter();
+
+			$converter->convert(
+				'7',
+				['load arguments' => ['orders', '%index', '{other}', ['{other}']], 'index' => 1],
+				'anachron_page_args_recording',
+				['_raw_variables' => new InputBag(['other' => 'page'])],
+			);
+
+			self::assertSame(
+				['7', 'orders', 1, 'page', ['page']],
+				$GLOBALS['anachron_page_args_received'],
 			);
 		}
 

@@ -1,0 +1,5 @@
+name: Wildcard tabs example
+description: Adds a Drupal 7 tab under a path that core declares.
+package: Example modules
+type: module
+core_version_requirement: ^10

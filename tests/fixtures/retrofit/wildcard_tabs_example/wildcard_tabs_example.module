@@ -1,0 +1,29 @@
+<?php
+
+function wildcard_tabs_example_menu()
+{
+	return [
+		'user/%wildcard_tabs_account/things' => [
+			'title' => 'Things',
+			'page callback' => 'wildcard_tabs_example_page',
+			'access callback' => true,
+			'type' => MENU_LOCAL_TASK,
+		],
+		'user/%wildcard_tabs_account/things/%' => [
+			'title' => 'One thing',
+			'page callback' => 'wildcard_tabs_example_page',
+			'access callback' => true,
+			'type' => MENU_LOCAL_TASK,
+		],
+	];
+}
+
+function wildcard_tabs_account_load($uid)
+{
+	return $uid;
+}
+
+function wildcard_tabs_example_page()
+{
+	return 'things';
+}

@@ -7,6 +7,7 @@ namespace Drupflare\Anachron\Drupal\Plugin\Derivative;
 use Drupal\Component\Plugin\Derivative\DeriverBase;
 use Drupal\Core\Plugin\Discovery\ContainerDeriverInterface;
 use Drupal\Core\Routing\RouteProviderInterface;
+use Drupflare\Anachron\Drupal\Menu\LegacyLocalTask;
 use Drupflare\Anachron\Drupal\Routing\HookMenuRegistry;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -34,6 +35,7 @@ class LocalTaskDeriver extends DeriverBase implements ContainerDeriverInterface
 				}
 				$menuLinkDefinition = [
 					'id' => $definition['route_name'],
+					'class' => LegacyLocalTask::class,
 					'title' => $definition['title'] ?? '',
 					'description' => $definition['description'] ?? '',
 					'route_name' => $definition['route_name'],

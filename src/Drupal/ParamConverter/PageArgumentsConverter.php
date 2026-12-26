@@ -27,26 +27,19 @@ final class PageArgumentsConverter implements ParamConverterInterface
 			$loader = ModuleAliases::renamedFunction($loader);
 		}
 		if ($loader !== null) {
-			foreach ((array) $definition['load arguments'] as &$argument) {
-				if (is_array($argument)) {
-					foreach ($argument as &$arg) {
-						if (
-							is_string($arg) &&
-							($placeholder = preg_filter('/(^{)(.*)(}$)/', '$2', $arg))
-						) {
-							$arg = $defaults['_raw_variables']->get($placeholder);
-						}
-					}
-				} elseif ($argument === 'index') {
-					$argument = $definition['index'];
-				} elseif (
-					is_string($argument) &&
-					($placeholder = preg_filter('/(^{)(.*)(}$)/', '$2', $argument))
-				) {
-					$argument = $defaults['_raw_variables']->get($placeholder);
-				}
+			$fill = static fn(mixed $argument): mixed => is_string($argument) &&
+			($placeholder = preg_filter('/(^{)(.*)(}$)/', '$2', $argument))
+				? $defaults['_raw_variables']->get($placeholder)
+				: $argument;
+			$arguments = [];
+			foreach ((array) $definition['load arguments'] as $argument) {
+				$arguments[] = match (true) {
+					$argument === '%index' => $definition['index'],
+					is_array($argument) => array_map($fill, $argument),
+					default => $fill($argument),
+				};
 			}
-			$value = $loader($value, ...$definition['load arguments']);
+			$value = $loader($value, ...$arguments);
 			// a load function that finds nothing returns false; null makes core answer not found
 			if ($value === false) {
 				return null;
