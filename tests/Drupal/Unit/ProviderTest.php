@@ -68,6 +68,27 @@ final class ProviderTest extends TestCase
 		);
 	}
 
+	public function testTheUploaderServiceIsAddedOnlyWhereFileIsOnAndCoreHasNone(): void
+	{
+		$without = $this->container();
+		(new Provider())->register($without);
+		self::assertFalse($without->has('Drupal\file\Upload\FormFileUploader'));
+
+		$older = $this->container();
+		$older->register('file.upload_handler');
+		(new Provider())->register($older);
+		self::assertTrue($older->has('Drupal\file\Upload\FormFileUploader'));
+
+		$newer = $this->container();
+		$newer->register('file.upload_handler');
+		$newer->register('Drupal\file\Upload\FormFileUploader', \stdClass::class);
+		(new Provider())->register($newer);
+		self::assertSame(
+			\stdClass::class,
+			$newer->getDefinition('Drupal\file\Upload\FormFileUploader')->getClass(),
+		);
+	}
+
 	private function container(): ContainerBuilder
 	{
 		$container = new ContainerBuilder();

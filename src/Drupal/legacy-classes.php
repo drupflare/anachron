@@ -129,6 +129,7 @@ namespace {
 	use Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes;
 	use Drupflare\Anachron\Drupal\Extension\LegacyInfoParser;
 	use Drupflare\Anachron\Drupal\Extension\LegacyPsr0Autoloader;
+	use Drupflare\Anachron\Drupal\File\FormFileUploader;
 	use Drupflare\Anachron\Php\CompatibilityRecord;
 
 	// entity_get_info() names this class as every type's controller; see docs/claims.md
@@ -408,6 +409,13 @@ namespace {
 		];
 		if (isset($moved[$class]) && class_exists($moved[$class])) {
 			class_alias($moved[$class], $class);
+		}
+		// added in drupal 11.5; a newer core has its own, which this must never stand in for
+		if (
+			$class === 'Drupal\file\Upload\FormFileUploader' &&
+			version_compare(\Drupal::VERSION, '11.5', '<')
+		) {
+			class_alias(FormFileUploader::class, $class);
 		}
 	});
 

@@ -8,6 +8,7 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceProviderBase;
 use Drupal\Core\Routing\RouteProvider;
 use Drupal\Core\Template\Loader\FilesystemLoader;
+use Drupal\file\Upload\FormFileUploader;
 use Drupflare\Anachron\Drupal\Asset\RetrofitJsCollectionRenderer;
 use Drupflare\Anachron\Drupal\Asset\RetrofitLibraryDiscovery;
 use Drupflare\Anachron\Drupal\Breadcrumb\LegacyBreadcrumbBuilder;
@@ -137,6 +138,14 @@ class Provider extends ServiceProviderBase
 				->setClass(LegacyUpdateHookRegistry::class)
 				->setDecoratedService('update.update_hook_registry'),
 		);
+
+		// drupal 11.5 added this service and code written for it asks by class name
+		if (
+			$container->hasDefinition('file.upload_handler') &&
+			!$container->has(FormFileUploader::class)
+		) {
+			$container->register(FormFileUploader::class, FormFileUploader::class);
+		}
 
 		$container
 			->register(LegacyQueryFactory::class, LegacyQueryFactory::class)
