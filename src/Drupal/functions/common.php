@@ -110,14 +110,15 @@ function drupal_attributes(array|Attribute $attributes = []): string
  * @param array<int, int|string>|false $ids
  * @param array<string, mixed> $conditions
  *
- * @return array<int|string, EntityInterface>
+ * @return array<int|string, EntityInterface|LegacyEntity>|EntityInterface|LegacyEntity|null
+ *   A Drupal 7 caller gets Drupal 7 views of content entities.
  */
 function entity_load(
 	string $entity_type,
 	array|int|string|false $ids = false,
 	array|bool $conditions = [],
 	bool $reset = false,
-): array|EntityInterface|null {
+): array|EntityInterface|LegacyEntity|null {
 	$loaded = _entity_load($entity_type, $ids, $conditions, $reset);
 	$collector = LegacyCacheCollector::current();
 	if ($collector !== null) {
@@ -132,7 +133,13 @@ function entity_load(
 			$collector->read(["{$entity_type}_list"]);
 		}
 	}
-	return $loaded;
+	if (!anachron_d7_caller()) {
+		return $loaded;
+	}
+	// drupal 7 code reads ids and bundles off what it loads, so it gets the drupal 7 view
+	return is_array($loaded)
+		? array_map([LegacyEntity::class, 'wrap'], $loaded)
+		: LegacyEntity::wrap($loaded);
 }
 
 /**
@@ -209,7 +216,13 @@ function entity_get_info(?string $entity_type = null): array
 		\Drupal::service('entity_type.bundle.info'),
 		\Drupal::service('entity_display.repository'),
 	);
-	return $info->get($entity_type);
+	$found = $info->get($entity_type);
+	if ($entity_type === null) {
+		// entity api reads drupal 7's static of this list directly, without calling back here
+		$static = &drupal_static(__FUNCTION__);
+		$static = $found;
+	}
+	return $found;
 }
 
 /**
@@ -468,8 +481,43 @@ function render(&$element)
 	return $element;
 }
 
+/**
+ * The libraries a Drupal 7 module declares in hook_library(), which Drupal 11 does not call.
+ *
+ * @return array<string, array<string, mixed>>
+ */
+function anachron_d7_libraries(string $module): array
+{
+	// attachments are collected before a module handler exists too
+	$handler = \Drupal::hasService('module_handler') ? \Drupal::moduleHandler() : null;
+	if ($handler === null || !$handler->moduleExists($module)) {
+		return [];
+	}
+	$libraries = $handler->invoke($module, 'library');
+	if (!is_array($libraries)) {
+		return [];
+	}
+	$handler->alter('library', $libraries, $module);
+	foreach ($libraries as &$library) {
+		$library += ['dependencies' => [], 'js' => [], 'css' => []];
+	}
+	return $libraries;
+}
+
 function drupal_add_library(string $module, string $name, ?bool $every_page = null): void
 {
+	$declared = anachron_d7_libraries($module)[$name] ?? null;
+	if ($declared !== null) {
+		drupal_process_attached([
+			'#attached' => [
+				'library' => $declared['dependencies'],
+				'js' => $declared['js'],
+				'css' => $declared['css'],
+			],
+		]);
+		return;
+	}
+
 	$attachment_subscriber = \Drupal::getContainer()->get(AttachmentResponseSubscriber::class);
 	assert($attachment_subscriber instanceof AttachmentResponseSubscriber);
 
@@ -695,6 +743,10 @@ function drupal_array_nested_key_exists(array $array, array $parents): bool
  */
 function drupal_get_library(string $module, ?string $name = null): array|false
 {
+	$declared = anachron_d7_libraries($module);
+	if ($declared !== []) {
+		return $name === null ? $declared : $declared[$name] ?? false;
+	}
 	$libraryDiscovery = \Drupal::service('library.discovery');
 	assert($libraryDiscovery instanceof LibraryDiscoveryInterface);
 	if ($name !== null) {
@@ -916,4 +968,20 @@ function drupal_parse_info_format($data): array
 	}
 
 	return $info;
+}
+
+/**
+ * Translates as Drupal 7's t() did, answering a string wherever that prints the same.
+ *
+ * Drupal 7 code uses the result as an array key, which a markup object cannot be. A string with
+ * nothing to escape prints as the markup would, so only a result holding markup stays an object.
+ */
+function legacy_t(mixed ...$arguments): mixed
+{
+	$markup = t(...$arguments);
+	if (!\Drupal::hasContainer()) {
+		return $markup;
+	}
+	$plain = (string) $markup;
+	return strpbrk($plain, '<>&"\'') === false ? $plain : $markup;
 }

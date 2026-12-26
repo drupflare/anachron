@@ -9,6 +9,7 @@ use Drupal\Core\Extension\ModuleInstaller;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupflare\Anachron\Drupal\Cache\LegacyCacheSchema;
 use Drupflare\Anachron\Drupal\Database\LegacyPrimaryKey;
+use Drupflare\Anachron\Drupal\Menu\LegacyMenu;
 use ReflectionFunction;
 use Throwable;
 
@@ -25,6 +26,7 @@ class LegacyModuleInstaller extends ModuleInstaller
 	public function install(array $module_list, $enable_dependencies = true)
 	{
 		$this->createLaterProfileSchemas($module_list);
+		$this->createMenuTables($module_list);
 		try {
 			return parent::install($module_list, $enable_dependencies);
 		} catch (Throwable $e) {
@@ -36,6 +38,26 @@ class LegacyModuleInstaller extends ModuleInstaller
 				throw $e;
 			}
 			return parent::install($module_list, $enable_dependencies);
+		}
+	}
+
+	/**
+	 * Creates the Drupal 7 menu tables, which a Drupal 7 hook_menu() may query.
+	 *
+	 * @param string[] $module_list
+	 *   The modules of this install call.
+	 */
+	private function createMenuTables(array $module_list): void
+	{
+		$paths = \Drupal::service('extension.list.module');
+		foreach ($module_list as $module) {
+			if (
+				$paths->exists($module) &&
+				is_file("$this->root/{$paths->getPath($module)}/$module.info")
+			) {
+				LegacyMenu::ensureTables();
+				return;
+			}
 		}
 	}
 

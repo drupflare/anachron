@@ -700,6 +700,8 @@ final class SyntaxRewriter
 		'shuffle',
 		'sizeof',
 		'sort',
+		// not an array function: Drupal 7 code uses what t() returned as an array key
+		't',
 		'uasort',
 		'uksort',
 		'usort',

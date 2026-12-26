@@ -13,6 +13,7 @@ use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;
 use Drupal\taxonomy\TermInterface;
 use Drupal\taxonomy\TermStorageInterface;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Entity\WrappedContentEntity;
 
 if (!function_exists('taxonomy_term_load_multiple')) {
@@ -258,6 +259,9 @@ if (!function_exists('taxonomy_term_save')) {
 	 */
 	function taxonomy_term_save(object $term): int|false
 	{
+		if ($term instanceof LegacyEntity) {
+			return $term->save();
+		}
 		$term->name = trim((string) $term->name);
 		$machine = $term->vocabulary_machine_name ?? null;
 		if ($machine === null && isset($term->vid)) {

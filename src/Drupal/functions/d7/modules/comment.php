@@ -13,6 +13,7 @@ use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\comment\CommentInterface;
 use Drupal\user\EntityOwnerInterface;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 
 if (!function_exists('comment_save')) {
 	/**
@@ -30,6 +31,9 @@ if (!function_exists('comment_save')) {
 	 */
 	function comment_save(object $comment): int
 	{
+		if ($comment instanceof LegacyEntity) {
+			return $comment->save();
+		}
 		$defaults = [
 			'mail' => '',
 			'homepage' => '',
@@ -165,6 +169,7 @@ if (!function_exists('comment_access')) {
 	 */
 	function comment_access(string $op, $comment, ?AccountInterface $account = null): bool
 	{
+		$comment = LegacyEntity::unwrap($comment);
 		if (
 			$op !== 'edit' ||
 			!($comment instanceof EntityOwnerInterface) ||

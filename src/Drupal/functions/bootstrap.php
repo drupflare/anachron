@@ -9,6 +9,7 @@ use Drupal\Core\Controller\TitleResolverInterface;
 use Drupal\Core\Extension\ExtensionPathResolver;
 use Drupflare\Anachron\Drupal\Controller\RetrofitTitleResolver;
 use Drupflare\Anachron\Drupal\Database\PersistedSchema;
+use Drupflare\Anachron\Drupal\Database\VariableTable;
 use Drupflare\Anachron\Drupal\Extension\LegacyProfile;
 use Drupflare\Anachron\Drupal\Translation\LegacyPlaceholders;
 use Drupflare\Anachron\Php\PhaseTrace;
@@ -105,6 +106,11 @@ function drupal_get_schema(?string $table = null, ?bool $rebuild = false): array
 					PersistedSchema::save($signature, $schema);
 				}
 			}
+			// system's drupal 7 table, which no hook_schema() declares; strongarm alters it
+			$schema['variable'] ??= VariableTable::schema() + [
+				'module' => 'system',
+				'name' => 'variable',
+			];
 			drupal_alter('schema', $schema);
 			\Drupal::cache()->set(__FUNCTION__, $schema);
 		}

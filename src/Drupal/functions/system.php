@@ -37,6 +37,10 @@ function system_rebuild_module_data(): array
 	$modules = [];
 	foreach ($list->getList() as $name => $extension) {
 		$info = $infos[$name] ?? [];
+		// a drupal 11 `features: true` marker is not the component map drupal 7 code walks
+		if (!is_array($info['features'] ?? [])) {
+			unset($info['features']);
+		}
 		$info['dependencies'] = array_map(
 			static fn(string $dependency): string => (string) preg_replace(
 				'/^[^:\s(]+:/',

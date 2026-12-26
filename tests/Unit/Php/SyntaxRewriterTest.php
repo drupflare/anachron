@@ -104,6 +104,16 @@ final class SyntaxRewriterTest extends TestCase
 		$this->assertSame($source, (new SyntaxRewriter())->rewrite($source));
 	}
 
+	public function testADrupalSevenTreeTranslatesThroughAHelperButKeepsMethodCalls(): void
+	{
+		$rewriter = new SyntaxRewriter(legacyCalls: SyntaxRewriter::D7_ARRAY_CALLS);
+
+		$this->assertSame(
+			"<?php\n\$a[legacy_t('System')] = \$this->t('x') . T::t('y');\n",
+			$rewriter->rewrite("<?php\n\$a[t('System')] = \$this->t('x') . T::t('y');\n"),
+		);
+	}
+
 	public function testNewlineCountIsPreserved(): void
 	{
 		$source = "<?php\n\$a{0};\n\n\$b{\$c{1}}{2};\n\$d = \"x\";\n";

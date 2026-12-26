@@ -523,6 +523,7 @@ if (!function_exists('node_access')) {
 	 */
 	function node_access($op, $node, $account = null)
 	{
+		$node = LegacyEntity::unwrap($node);
 		if (!$node || !in_array($op, ['view', 'update', 'delete', 'create'], true)) {
 			return false;
 		}
@@ -604,6 +605,7 @@ if (!function_exists('entity_label')) {
 			$key = $declared['entity keys']['label'] ?? '';
 			return $key !== '' && isset($entity->$key) ? $entity->$key : false;
 		}
+		$entity = LegacyEntity::unwrap($entity);
 		if (!($entity instanceof EntityInterface)) {
 			return false;
 		}

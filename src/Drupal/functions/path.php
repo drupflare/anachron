@@ -8,7 +8,11 @@ use Drupflare\Anachron\Drupal\Routing\HookAdminPaths;
 function current_path(): string
 {
 	$service = \Drupal::service('path.current');
-	return $service instanceof CurrentPathStack ? $service->getPath() : '';
+	// drupal 7 answered no leading slash, and '' where a command line run has no request
+	return $service instanceof CurrentPathStack &&
+		\Drupal::requestStack()->getCurrentRequest() !== null
+		? ltrim($service->getPath(), '/')
+		: '';
 }
 
 function path_is_admin(): bool

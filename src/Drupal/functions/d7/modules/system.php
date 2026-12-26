@@ -444,6 +444,18 @@ if (!function_exists('system_admin_menu_block')) {
 	}
 }
 
+if (!function_exists('system_admin_menu_block_page')) {
+	/**
+	 * The index page of an admin section, listing its child links, as Drupal 7 did.
+	 *
+	 * Core builds it from the menu link of the current route.
+	 */
+	function system_admin_menu_block_page()
+	{
+		return \Drupal::service('system.manager')->getBlockContents();
+	}
+}
+
 if (!function_exists('system_sort_modules_by_info_name')) {
 	/**
 	 * Orders two module or theme objects by the name in their info, as Drupal 7 did.

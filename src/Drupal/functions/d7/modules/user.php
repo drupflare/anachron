@@ -133,6 +133,7 @@ if (!function_exists('user_view_access')) {
 	 */
 	function user_view_access($account)
 	{
+		$account = LegacyEntity::unwrap($account);
 		$uid = $account instanceof AccountInterface ? (int) $account->id() : (int) $account;
 		if ($uid === 0) {
 			return false;
@@ -158,8 +159,9 @@ if (!function_exists('user_edit_access')) {
 	 * @return bool
 	 *   Whether the account may be edited. The anonymous account is never editable.
 	 */
-	function user_edit_access(AccountInterface $account)
+	function user_edit_access(AccountInterface|LegacyEntity $account)
 	{
+		$account = LegacyEntity::unwrap($account);
 		$uid = (int) $account->id();
 		$isSelf = (int) \Drupal::currentUser()->id() === $uid;
 		return ($isSelf || user_access('administer users')) && $uid > 0;
@@ -186,6 +188,9 @@ if (!function_exists('user_save')) {
 	 */
 	function user_save($account, array $edit = [], $category = 'account')
 	{
+		if ($account instanceof LegacyEntity) {
+			$account->commit();
+		}
 		$uid =
 			$account instanceof AccountInterface
 				? (int) $account->id()
@@ -249,8 +254,9 @@ if (!function_exists('user_build_content')) {
 	 * @return array
 	 *   The render array for the default view mode.
 	 */
-	function user_build_content(UserInterface $account)
+	function user_build_content(UserInterface|LegacyEntity $account)
 	{
+		$account = LegacyEntity::unwrap($account);
 		return \Drupal::entityTypeManager()->getViewBuilder('user')->view($account, 'default');
 	}
 }

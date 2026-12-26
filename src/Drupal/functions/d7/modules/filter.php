@@ -7,6 +7,7 @@
 
 declare(strict_types=1);
 
+use Drupal\filter\Element\TextFormat;
 use Drupal\filter\Entity\FilterFormat;
 use Drupflare\Anachron\Drupal\Entity\WrappedConfigEntity;
 
@@ -331,5 +332,15 @@ if (!function_exists('filter_format_exists')) {
 	function filter_format_exists($format_id)
 	{
 		return FilterFormat::load((string) $format_id) !== null;
+	}
+}
+
+if (!function_exists('filter_process_format')) {
+	/**
+	 * Expands a text format element, as Drupal 7's filter_process_format() did.
+	 */
+	function filter_process_format($element, &$form_state = null, &$complete_form = [])
+	{
+		return TextFormat::processFormat($element, $form_state, $complete_form);
 	}
 }
