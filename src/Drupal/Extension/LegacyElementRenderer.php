@@ -20,7 +20,22 @@ final class LegacyElementRenderer implements TrustedCallbackInterface
 {
 	public static function trustedCallbacks(): array
 	{
-		return ['preRenderStyles', 'preRenderScripts', 'preRenderMarkup'];
+		return ['preRenderStyles', 'preRenderScripts', 'preRenderMarkup', 'preRenderCheckMarkup'];
+	}
+
+	/**
+	 * Drupal 7 check_markup() took `$cache` where Drupal 11 reads the filter types to skip.
+	 *
+	 * @param array<string, mixed> $element
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function preRenderCheckMarkup(array $element): array
+	{
+		if (!is_array($element['#filter_types_to_skip'] ?? [])) {
+			$element['#filter_types_to_skip'] = [];
+		}
+		return $element;
 	}
 
 	/**

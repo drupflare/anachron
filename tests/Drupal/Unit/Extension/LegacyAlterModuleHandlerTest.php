@@ -11,7 +11,9 @@ use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Query\PagerSelectExtender;
 use Drupal\Core\Database\Query\Select;
 use Drupal\Core\DependencyInjection\ClassResolver;
+use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityInterface;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupal\Core\Entity\FieldableEntityInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Extension\InfoParserInterface;
@@ -387,6 +389,26 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		self::assertSame(1, $GLOBALS['anachron_typed_calls']);
 	}
 
+	public function testALaterViewHookIsSkippedWhenDrupalSevenViewsItsOwnEntityType(): void
+	{
+		$seen = [];
+		$listener = static function (array &$build, EntityInterface $entity) use (&$seen): void {
+			$seen[] = $entity;
+		};
+		$handler = $this->handler('entity_view', []);
+		$wrap = (new \ReflectionMethod($handler, 'withEntityViewArguments'))->invoke(
+			null,
+			$listener,
+			true,
+		);
+
+		$entity = (object) ['order_id' => 1];
+		$type = 'commerce_order';
+		$wrap($entity, $type);
+
+		self::assertSame([], $seen);
+	}
+
 	public function testADrupalSevenBlockViewAlterGetsAnObjectWithModuleAndDelta(): void
 	{
 		$file = $this->root . '/modules/anachron_views/anachron_views.module';
@@ -607,7 +629,7 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		$file = $this->root . '/modules/anachron_views/anachron_views.module';
 		file_put_contents(
 			$file,
-			"<?php\nfunction anachron_views_user_presave(&\$edit, \$account, \$category) {\n" .
+			"<?php\nfunction anachron_views_user_presave(array &\$edit, \$account, \$category) {\n" .
 				"\t\$edit['status'] = 0;\n}\n",
 		);
 		require_once $file;
@@ -618,6 +640,29 @@ final class LegacyAlterModuleHandlerTest extends TestCase
 		$this->handler('user_presave', [
 			'anachron_views_user_presave' => 'anachron_views',
 		])->invokeAll('user_presave', [$entity]);
+	}
+
+	public function testADrupalSevenAlterReadsItsContextEntityAsDrupalSevenShapedIt(): void
+	{
+		$file = $this->root . '/modules/anachron_views/anachron_views.module';
+		file_put_contents(
+			$this->root . '/modules/anachron_views/anachron_views.info',
+			"name = V\n",
+		);
+		file_put_contents(
+			$file,
+			"<?php\nfunction anachron_views_node_access_records_alter(&\$grants, \$node) {\n" .
+				"\t\$grants[] = get_class(\$node);\n}\n",
+		);
+		require_once $file;
+		$grants = [];
+		$node = $this->createMock(ContentEntityInterface::class);
+
+		$this->handler('node_access_records_alter', [
+			'anachron_views_node_access_records_alter' => 'anachron_views',
+		])->alter('node_access_records', $grants, $node);
+
+		self::assertSame([LegacyEntity::class], $grants);
 	}
 
 	public function testADrupalSevenNodeLoadHookGetsTheNodesAndTheirTypes(): void

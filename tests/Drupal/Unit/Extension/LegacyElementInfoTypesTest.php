@@ -67,6 +67,15 @@ final class LegacyElementInfoTypesTest extends TestCase
 		self::assertSame([], CompatibilityRecord::all());
 	}
 
+	public function testTheDrupalSevenCacheFlagIsNotReadAsFilterTypesToSkip(): void
+	{
+		$element = LegacyElementRenderer::preRenderCheckMarkup(['#filter_types_to_skip' => false]);
+		self::assertSame([], $element['#filter_types_to_skip']);
+
+		$element = LegacyElementRenderer::preRenderCheckMarkup(['#filter_types_to_skip' => [1]]);
+		self::assertSame([1], $element['#filter_types_to_skip']);
+	}
+
 	public function testStylesAttachFileAndInlineItemsToTheHeadInWeightOrder(): void
 	{
 		$element = [

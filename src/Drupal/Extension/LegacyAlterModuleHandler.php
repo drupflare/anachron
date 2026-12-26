@@ -151,6 +151,13 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	private array $aliasLists = [];
 
 	/**
+	 * The Drupal 7 modules that share their directory, or null until listed.
+	 *
+	 * @var list<string>|null
+	 */
+	private ?array $sharing = null;
+
+	/**
 	 * True while module files are being included, so a file that invokes a hook cannot re-enter.
 	 */
 	private bool $includingModuleFiles = false;
@@ -303,6 +310,7 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	public function resetImplementations()
 	{
 		$this->aliasLists = [];
+		$this->sharing = null;
 		$this->implementsAlters = null;
 		parent::resetImplementations();
 	}
@@ -472,7 +480,41 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				$modules[] = $module;
 			}
 		}
+		// drupal 11 gives a directory's files to one module, so a sibling's hooks go unlisted
+		foreach ($this->modulesSharingADirectory() as $module) {
+			$function = "{$module}_$hook";
+			if (!in_array($module, $modules, true) && function_exists($function)) {
+				$listeners[] = $function;
+				$modules[] = $module;
+			}
+		}
 		return $this->aliasLists[$hook] = new ImplementationList($listeners, $modules);
+	}
+
+	/**
+	 * The enabled Drupal 7 modules that share their directory with another extension.
+	 *
+	 * @return list<string>
+	 *   The module names.
+	 */
+	private function modulesSharingADirectory(): array
+	{
+		if ($this->sharing === null) {
+			$directories = [];
+			foreach ($this->moduleList as $name => $extension) {
+				$directories[$extension->getPath()][] = (string) $name;
+			}
+			$this->sharing = [];
+			foreach ($directories as $names) {
+				if (count($names) > 1) {
+					array_push(
+						$this->sharing,
+						...array_values(array_filter($names, $this->isDrupalSevenModule(...))),
+					);
+				}
+			}
+		}
+		return $this->sharing;
 	}
 
 	/**
@@ -529,6 +571,12 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				parent::alter($type, $data, $context1, $context2);
 			} finally {
 				LegacyElementInfoTypes::drop($data, $stubbed);
+			}
+			if (isset($data['processed_text'])) {
+				$data['processed_text']['#pre_render'] = [
+					[LegacyElementRenderer::class, 'preRenderCheckMarkup'],
+					...$data['processed_text']['#pre_render'] ?? [],
+				];
 			}
 			return;
 		}
@@ -656,6 +704,20 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	protected function getCombinedListeners(array $hooks): array
 	{
 		$listeners = parent::getCombinedListeners($hooks);
+		if (in_array('query_views_alter', $hooks, true)) {
+			// drupal 7 views' query alter empties the conditions of a core view's query
+			return array_map(
+				static fn(callable $listener): callable => is_string($listener) &&
+				str_ends_with($listener, 'anachron_views_query_views_alter')
+					? static function (&$query) use ($listener): void {
+						if (!($query->getMetaData('view') instanceof ViewExecutable)) {
+							$listener($query);
+						}
+					}
+					: $listener,
+				$listeners,
+			);
+		}
 		if (in_array('entity_view_alter', $hooks, true)) {
 			$entityListeners = $this->getHookImplementationList('entity_view_alter')->listeners;
 			$listeners = array_map(
@@ -688,7 +750,17 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}, $listeners);
 		}
 		if (!str_starts_with($hooks[0] ?? '', 'block_view')) {
-			return $listeners;
+			// only where core passes an entity; alterDeprecated() cannot read a wrapped listener
+			if (!in_array('node_access_records_alter', $hooks, true)) {
+				return $listeners;
+			}
+			return array_map(
+				fn(callable $listener): callable => is_string($listener) &&
+				$this->isDrupalSevenFunction($listener, $hooks)
+					? self::withEntityContext($listener)
+					: $listener,
+				$listeners,
+			);
 		}
 		return array_map(function (callable $listener) use ($hooks): callable {
 			if (!is_string($listener) || !$this->isDrupalSevenFunction($listener, $hooks)) {
@@ -704,6 +776,41 @@ class LegacyAlterModuleHandler extends ModuleHandler
 				);
 			};
 		}, $listeners);
+	}
+
+	/**
+	 * Hands a procedural Drupal 7 alter its context entity as Drupal 7 shaped it.
+	 *
+	 * `hook_node_access_records_alter(&$grants, $node)` reads `$node->nid`, which on a Drupal 11
+	 * entity is a field item list.
+	 */
+	private static function withEntityContext(string $listener): callable
+	{
+		return static function (
+			mixed &$data,
+			mixed &$context1 = null,
+			mixed &$context2 = null,
+		) use ($listener): void {
+			$parameters = (new \ReflectionFunction($listener))->getParameters();
+			$call = [&$data];
+			$views = [];
+			foreach ([1 => &$context1, 2 => &$context2] as $index => &$context) {
+				if (
+					$context instanceof ContentEntityInterface &&
+					isset($parameters[$index]) &&
+					$parameters[$index]->getType() === null
+				) {
+					$views[$index] = new LegacyEntity($context);
+					$call[$index] = &$views[$index];
+				} else {
+					$call[$index] = &$context;
+				}
+			}
+			$listener(...$call);
+			foreach ($views as $view) {
+				$view->commit();
+			}
+		};
 	}
 
 	/**
@@ -905,6 +1012,15 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			}
 			return;
 		}
+		if ($hook === 'tokens') {
+			foreach (
+				$this->getHookImplementationList($hook)->iterateByModule()
+				as $module => $listener
+			) {
+				$callback(self::withTokenData($listener), $module);
+			}
+			return;
+		}
 		if ($hook === 'node_load') {
 			foreach (
 				$this->getHookImplementationList($hook)->iterateByModule()
@@ -1000,6 +1116,12 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	 */
 	private function enableDrupalSeven(array $modules): void
 	{
+		// drupal 7 had every enabled module loaded, and an enable hook calls its dependencies
+		foreach (array_keys($this->moduleList) as $module) {
+			if ($this->isDrupalSevenModule($module)) {
+				$this->load($module);
+			}
+		}
 		foreach ($modules as $module) {
 			if (!isset($this->moduleList[$module]) || !$this->isDrupalSevenModule($module)) {
 				continue;
@@ -1102,6 +1224,26 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	}
 
 	/**
+	 * Gives a Drupal 7 `hook_tokens()` its data as Drupal 7 shaped it.
+	 *
+	 * Token code reads ids and bundles off the data, which on a Drupal 11 entity are field item
+	 * lists. A Drupal 11 implementation takes a fifth argument and keeps the entity.
+	 */
+	private static function withTokenData(callable $listener): callable
+	{
+		return static function (mixed ...$args) use ($listener) {
+			if (
+				is_string($listener) &&
+				is_array($args[2] ?? null) &&
+				(new \ReflectionFunction($listener))->getNumberOfParameters() < 5
+			) {
+				$args[2] = array_map(LegacyEntity::wrap(...), $args[2]);
+			}
+			return $listener(...$args);
+		};
+	}
+
+	/**
 	 * Gives a procedural `hook_user_login(&$edit, $account)` the form values Drupal 7 passed first.
 	 *
 	 * Drupal 11 passes the account alone, so a two-parameter implementation is an ArgumentCountError.
@@ -1174,6 +1316,10 @@ class LegacyAlterModuleHandler extends ModuleHandler
 	{
 		return static function (mixed &...$args) use ($listener, $generic) {
 			if (!self::takesDrupalSevenViewArguments($listener, $args)) {
+				// drupal 11 passes a render array first; a drupal 7 entity there is not for it
+				if (!is_string($listener) && !is_array($args[0] ?? null)) {
+					return null;
+				}
 				return $listener(...$args);
 			}
 			$entity = $args[1];
@@ -1269,8 +1415,12 @@ class LegacyAlterModuleHandler extends ModuleHandler
 			return false;
 		}
 		$function = new \ReflectionFunction($listener);
-		return $function->getNumberOfRequiredParameters() >= $required &&
-			$function->getParameters()[0]->getType() === null;
+		if ($function->getNumberOfRequiredParameters() < $required) {
+			return false;
+		}
+		// drupal 7 typed the edit array as array; drupal 11 types the first argument by a class
+		$type = $function->getParameters()[0]->getType();
+		return $type === null || ($type instanceof \ReflectionNamedType && $type->isBuiltin());
 	}
 
 	/**
