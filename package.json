@@ -13,11 +13,18 @@
 			"types": "./dist/index.d.ts",
 			"import": "./dist/index.js"
 		},
+		"./db": {
+			"types": "./dist/db/index.d.ts",
+			"import": "./dist/db/index.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"sideEffects": false,
 	"files": [
+		"bin",
+		"composer.json",
 		"dist",
+		"src",
 		"LICENSE",
 		"NOTICE",
 		"README.md"

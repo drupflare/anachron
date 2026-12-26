@@ -5,6 +5,7 @@
 		"declaration": true,
 		"declarationMap": true,
 		"sourceMap": true,
+		"lib": ["ES2022", "DOM"],
 		"outDir": "dist",
 		"rootDir": "ts",
 		"allowImportingTsExtensions": false,

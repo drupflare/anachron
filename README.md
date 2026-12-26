@@ -109,6 +109,9 @@ it left alone. `renameCollisions` renames the functions a legacy module defines 
 Drupal 11 core already defines, together with their calls and the strings that name them as
 callbacks. The [TypeScript page](docs/typescript.md) lists the exports.
 
+`@drupflare/anachron/db` converts MySQL and PostgreSQL dumps to SQLite, for bringing an existing
+site's data across.
+
 ---
 
 ## ⚙️ Legacy Sites

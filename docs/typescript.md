@@ -101,6 +101,20 @@ console.log(
 
 The declaration and the call both become `anachron_views_get_view`, `renamed` lists the two rows, and `refused` is empty.
 
+## Database Dumps
+
+`@drupflare/anachron/db` turns a MySQL or PostgreSQL dump into SQLite SQL. `convertDumpBytes` reads the charset the dump declares, and `convertPgParts` takes a PostgreSQL dump split into parts.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { convertDumpBytes } from '@drupflare/anachron/db';
+
+const result = convertDumpBytes(readFileSync('dump.sql'), { from: 'mysql', to: 'sqlite' });
+// result.sql is the SQLite script; result.skipped and result.lossy say what did not carry over
+```
+
+A statement wider than 100,000 characters is refused by default, which is what a Durable Object accepts. Raise `maxStatementChars` when the output is a file that `convert-site.php` will read.
+
 ## Goldens
 
 The PHP classes decide what the right output is, so the package never states an expected result by hand. `tests/fixtures/return-types/cases.json`, `tests/fixtures/collisions/cases.json` and `tests/fixtures/deprecations/cases.json` hold the inputs. The `expected.json` beside each holds what the PHP class answered for every case, and the matching test in `tests/ts/` requires the TypeScript output to match every answer, refusals included. The table in `ts/generated/core-return-types.ts` is read from the PHP class `CoreReturnTypes` the same way.
