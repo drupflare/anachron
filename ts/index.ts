@@ -1,3 +1,4 @@
+export { adaptTree, type Adapted, type AdaptOptions } from './adapt.js';
 export {
 	addReturnTypes,
 	addWritten,

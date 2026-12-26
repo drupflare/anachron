@@ -8,6 +8,31 @@ npm install @drupflare/anachron
 
 The package is ESM only and has one entry point, `@drupflare/anachron`.
 
+## One Call
+
+`adaptTree(files, options?)` brings the modules, themes and profiles of a Drupal 7 to 12 site onto the shipped core. It converts Drupal 7 `.info` files, renames the modules whose names Drupal 11 core now uses, rewrites removed syntax and adds return types. A Drupal 7 caller outside an alias directory calls a core name that a renamed module also declares through `anachron_via_NAME`, which runs the renamed function when a module provides it and core's function otherwise.
+
+```ts
+import { adaptTree } from '@drupflare/anachron';
+
+const { files, switches, report } = adaptTree(source, { composerLock });
+```
+
+`source` maps each path to the file's content as one string. Pass every file of the extensions, binaries included, and no core or vendor files. The call returns a new map and leaves `source` alone.
+
+An extension whose `core_version_requirement` admits only Drupal 11 or later (`^11`, `>=11`, `^11 || ^12`) comes back byte for byte. Its classes still count as parents when a rewritten module extends them.
+
+| Result     | What it is                                                                  |
+| ---------- | --------------------------------------------------------------------------- |
+| `files`    | every file, at its new path if a module was renamed                         |
+| `core`     | the `drupal/core` version of `composerLock`, or null without one            |
+| `switches` | the `$settings` keys the site must set to `true`                            |
+| `report`   | what changed and what was refused, under `info`, `syntax` and `returnTypes` |
+
+With `composerLock`, the call throws when its `drupal/core` is outside `^11.3 || ^12`. The same input always gives the same output for one `LOAD_VERSION`, so use it in a cache key.
+
+The site that runs the result also needs anachron's PHP package: `src/`, `bin/` and `composer.json` from this npm package.
+
 ## Exports
 
 | Export                                                                                    | What it is                                                                       |
