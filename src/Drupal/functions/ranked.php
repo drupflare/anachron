@@ -11,6 +11,7 @@ use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\File\Exception\InvalidStreamWrapperException;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\node\NodeInterface;
+use Drupflare\Anachron\Drupal\Entity\LegacyEntity;
 use Drupflare\Anachron\Drupal\Entity\LegacyEntityTypes;
 
 if (!function_exists('drupal_strlen')) {
@@ -450,13 +451,14 @@ if (!function_exists('user_load')) {
 	 * @param bool $reset
 	 *   Whether to reset the entity cache first.
 	 *
-	 * @return \Drupal\user\UserInterface|false
-	 *   The user entity, or false when none exists.
+	 * @return \Drupal\user\UserInterface|LegacyEntity|false
+	 *   The user entity, a Drupal 7 view of it for a Drupal 7 caller, or false when none exists.
 	 */
 	function user_load($uid, $reset = false)
 	{
 		$users = entity_load('user', [$uid], [], (bool) $reset);
-		return reset($users);
+		$user = reset($users);
+		return $user && anachron_d7_caller() ? LegacyEntity::wrap($user) : $user;
 	}
 }
 
@@ -637,11 +639,14 @@ if (!function_exists('file_load')) {
 	 * @param int|string $fid
 	 *   The file ID.
 	 *
-	 * @return \Drupal\file\FileInterface|false
-	 *   The file entity, or false when none exists.
+	 * @return \Drupal\file\FileInterface|object|false
+	 *   The file entity, the Drupal 7 file object for a Drupal 7 caller, or false when none exists.
 	 */
 	function file_load($fid)
 	{
+		if (!anachron_d7_caller()) {
+			return \Drupal::entityTypeManager()->getStorage('file')->load($fid) ?? false;
+		}
 		$files = file_load_multiple([$fid]);
 		return reset($files);
 	}

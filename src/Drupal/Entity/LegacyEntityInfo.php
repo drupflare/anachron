@@ -48,7 +48,7 @@ final class LegacyEntityInfo
 			\Drupal::moduleHandler()->alter('entity_info', $info);
 			return $entity_type === null ? $info : $info[$entity_type] ?? [];
 		}
-		return $this->manager->hasDefinition($entity_type)
+		return LegacyEntityTypes::isCore($entity_type)
 			? $this->describe($this->manager->getDefinition($entity_type))
 			: LegacyEntityTypes::find($entity_type);
 	}
@@ -62,7 +62,9 @@ final class LegacyEntityInfo
 	{
 		$info = [];
 		foreach ($this->manager->getDefinitions() as $id => $definition) {
-			$info[$id] = $this->describe($definition);
+			if ($definition->get(LegacyEntityTypes::MARK) !== true) {
+				$info[$id] = $this->describe($definition);
+			}
 		}
 		return $info + LegacyEntityTypes::declared();
 	}

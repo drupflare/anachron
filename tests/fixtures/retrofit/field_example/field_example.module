@@ -60,6 +60,8 @@ function field_example_field_info() {
       'description' => t('Demonstrates a field composed of an RGB color.'),
       'default_widget' => 'field_example_3text',
       'default_formatter' => 'field_example_simple_text',
+      'settings' => array('palette' => 'web'),
+      'instance_settings' => array('size' => 3),
     ),
   );
 }

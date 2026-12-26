@@ -9,6 +9,7 @@ use Drupal\field\FieldStorageConfigInterface;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldIds;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldInstance;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldTypes;
+use Drupal\Core\Field\FieldException;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 
 /**
@@ -19,29 +20,62 @@ use Drupflare\Anachron\Php\CompatibilityRecord;
  */
 function field_create_field(array $field): FieldStorageConfigInterface
 {
-	$field_type_manager = \Drupal::service('plugin.manager.field.field_type');
-	$info = $field_type_manager->getDefinitions();
+	if ($field['type'] === 'text_with_summary') {
+		anachron_require_text_with_summary();
+	}
 	if ($field['type'] === 'taxonomy_term_reference') {
 		$field['settings']['target_type'] = 'taxonomy_term';
 	}
-	// a type the module declares itself wins over the core type of another name
-	$field['type'] = isset($info["retrofit_field:$field[type]"])
-		? "retrofit_field:$field[type]"
-		: match ($field['type']) {
-			'date', 'datestamp' => 'datetime',
-			'link_field' => 'link',
-			'list_boolean' => 'boolean',
-			'list_text' => 'list_string',
-			'number_decimal' => 'decimal',
-			'number_float' => 'float',
-			'number_integer' => 'integer',
-			'taxonomy_term_reference' => 'entity_reference',
-			default => $field['type'],
-		};
+	$field['type'] = anachron_d7_field_type($field['type']);
+	// drupal 7 kept a missing list as null; drupal 11 wants a list
+	if (array_key_exists('allowed_values', $field['settings'] ?? [])) {
+		$field['settings']['allowed_values'] = (array) $field['settings']['allowed_values'];
+	}
+	// drupal 7 index columns, such as fid and tid, are named otherwise on a core type
+	if (!str_starts_with($field['type'], 'retrofit_field:')) {
+		$field = array_diff_key($field, ['indexes' => true]);
+	}
 	$field_storage = FieldStorageConfig::create($field + ['entity_type' => 'node']);
+	// core drops a setting its schema does not know; drupal 7 modules mark fields with their own
+	$own = array_diff_key(
+		$field['settings'] ?? [],
+		(array) \Drupal::service('plugin.manager.field.field_type')->getDefaultStorageSettings(
+			$field['type'],
+		),
+	);
+	if ($own !== []) {
+		// kept in state, because core config accepts no keys its schema does not declare
+		\Drupal::state()->set("anachron.field_settings.{$field['field_name']}", $own);
+	}
 	$field_storage->save();
 	module_invoke_all('field_create_field', anachron_legacy_field($field_storage));
 	return $field_storage;
+}
+
+/**
+ * Maps a Drupal 7 field type name to the Drupal 11 one.
+ *
+ * A type the module declares itself wins over the core type of another name.
+ */
+function anachron_d7_field_type(string $type): string
+{
+	$definitions = \Drupal::hasService('plugin.manager.field.field_type')
+		? \Drupal::service('plugin.manager.field.field_type')->getDefinitions()
+		: [];
+	if (isset($definitions["retrofit_field:$type"])) {
+		return "retrofit_field:$type";
+	}
+	return match ($type) {
+		'date', 'datestamp' => 'datetime',
+		'link_field' => 'link',
+		'list_boolean' => 'boolean',
+		'list_text' => 'list_string',
+		'number_decimal' => 'decimal',
+		'number_float' => 'float',
+		'number_integer' => 'integer',
+		'taxonomy_term_reference' => 'entity_reference',
+		default => $type,
+	};
 }
 
 /**
@@ -64,11 +98,18 @@ function field_create_instance(array $instance): FieldConfigInterface
 		default => null,
 	};
 	if ($missing !== null) {
-		CompatibilityRecord::note(
-			'field_create_instance',
-			CompatibilityRecord::REFUSED,
-			"{$instance['field_name']} not added: $missing does not exist",
-		);
+		if ($type === null) {
+			throw new FieldException(
+				"{$instance['field_name']} not added: $missing does not exist",
+			);
+		}
+		// kept until the bundle appears, as drupal 7 kept the row
+		anachron_field_storage_for($instance['entity_type'], $instance['field_name']);
+		$pending = \Drupal::state()->get('anachron.pending_field_instances', []);
+		$pending[
+			"{$instance['entity_type']}:{$instance['bundle']}:{$instance['field_name']}"
+		] = $instance;
+		\Drupal::state()->set('anachron.pending_field_instances', $pending);
 		return FieldConfig::create($instance);
 	}
 	anachron_field_storage_for($instance['entity_type'], $instance['field_name']);
@@ -206,14 +247,18 @@ function anachron_legacy_field(FieldStorageConfigInterface $storage): array
 		'id' => $storage->id(),
 		'field_name' => $storage->getName(),
 		'deleted' => false,
-		'type' => $storage->getType(),
+		// drupal 7 code looks types up by their own name
+		'type' => preg_replace('/^retrofit_field:/', '', (string) $storage->getType()),
 		'module' => $storage->getTypeProvider(),
-		'settings' => $storage->getSettings(),
+		'settings' =>
+			(array) $storage->getSettings() + anachron_field_settings($storage->getName()),
 		'cardinality' => $storage->getCardinality(),
 		'translatable' => $storage->isTranslatable(),
 		'locked' => $storage->isLocked(),
 		'indexes' => $storage->getIndexes(),
 		'columns' => $storage->getColumns(),
+		// not drupal 7's sql storage: its field tables are named differently, so none are listed
+		'storage' => ['type' => 'entity_storage', 'module' => 'core', 'details' => ['sql' => []]],
 		'bundles' => [],
 	];
 }
@@ -335,4 +380,131 @@ function field_info_instances(?string $entity_type = null, ?string $bundle_name 
 		return $bundle_name !== null ? $all[$bundle_name] ?? [] : $all;
 	}
 	return $all;
+}
+
+/**
+ * Enables the module that holds `text_with_summary`, which core 11.5 moved out of `text`.
+ */
+function anachron_require_text_with_summary(): void
+{
+	if (
+		\Drupal::hasService('extension.list.module') &&
+		\Drupal::service('extension.list.module')->exists('text_with_summary') &&
+		!\Drupal::moduleHandler()->moduleExists('text_with_summary')
+	) {
+		\Drupal::service('module_installer')->install(['text_with_summary']);
+	}
+}
+
+/**
+ * Creates the instances that were made before their bundle existed.
+ */
+function anachron_create_pending_field_instances(string $entity_type, string $bundle): void
+{
+	$pending = \Drupal::state()->get('anachron.pending_field_instances', []);
+	$due = array_filter(
+		$pending,
+		static fn(array $instance): bool => $instance['entity_type'] === $entity_type &&
+			$instance['bundle'] === $bundle,
+	);
+	if ($due === []) {
+		return;
+	}
+	\Drupal::state()->set('anachron.pending_field_instances', array_diff_key($pending, $due));
+	foreach ($due as $instance) {
+		if (FieldConfig::loadByName($entity_type, $bundle, $instance['field_name']) === null) {
+			field_create_instance($instance);
+		}
+	}
+}
+
+/**
+ * `field_info_instances()` for Drupal 7 code, which adds and compares the arrays it gets.
+ *
+ * @return array<string, mixed>
+ */
+function legacy_field_info_instances(
+	?string $entity_type = null,
+	?string $bundle_name = null,
+): array {
+	$all = field_info_instances($entity_type, $bundle_name);
+	array_walk_recursive($all, static function (mixed &$value): void {
+		if ($value instanceof LegacyFieldInstance) {
+			$value = $value->toArray();
+		}
+	});
+	return $all;
+}
+
+/**
+ * Builds a display component under the Drupal 11 plugin for a Drupal 7 widget or formatter.
+ *
+ * A type with no plugin and no counterpart is left out, so Drupal 11 uses the field's default.
+ *
+ * @param string $kind
+ *   Either `widget` or `formatter`.
+ * @param array<string, mixed> $options
+ *   The rest of the component.
+ *
+ * @return array<string, mixed>
+ */
+function anachron_field_component(string $kind, string $type, array $options): array
+{
+	$renamed = [
+		'widget' => [
+			'date_popup' => 'datetime_default',
+			'date_select' => 'datetime_default',
+			'date_text' => 'datetime_default',
+			'entityreference_autocomplete' => 'entity_reference_autocomplete',
+			'link_field' => 'link_default',
+			'taxonomy_autocomplete' => 'entity_reference_autocomplete_tags',
+		],
+		'formatter' => [
+			'date_default' => 'datetime_default',
+			'entityreference_entity_view' => 'entity_reference_entity_view',
+			'entityreference_label' => 'entity_reference_label',
+			'link_default' => 'link',
+			'link_plain' => 'link',
+			'taxonomy_term_reference_link' => 'entity_reference_label',
+			'taxonomy_term_reference_plain' => 'entity_reference_label',
+			'taxonomy_term_reference_rss_category' => 'entity_reference_rss_category',
+			'text_plain' => 'text_default',
+		],
+	];
+	$service = "plugin.manager.field.$kind";
+	$plugin = $renamed[$kind][$type] ?? $type;
+	if (\Drupal::hasService($service) && !\Drupal::service($service)->hasDefinition($plugin)) {
+		CompatibilityRecord::note(
+			"field $kind",
+			CompatibilityRecord::CHANGED,
+			"no Drupal 11 $kind for $type, so the field's default is used",
+		);
+		return $options;
+	}
+	return ['type' => $plugin] + $options;
+}
+
+/**
+ * `field_info_instance()` for Drupal 7 code, which adds arrays to what it gets.
+ *
+ * @return array<int|string, mixed>|null
+ */
+function legacy_field_info_instance(
+	string $entity_type,
+	string $field_name,
+	string $bundle_name,
+): ?array {
+	return field_info_instance($entity_type, $field_name, $bundle_name)?->toArray();
+}
+
+/**
+ * The settings a Drupal 7 module gave a field that the core field type does not declare.
+ *
+ * @return array<string, mixed>
+ */
+function anachron_field_settings(?string $field_name): array
+{
+	return \Drupal::hasService('state')
+		? (array) \Drupal::state()->get("anachron.field_settings.$field_name", [])
+		: [];
 }

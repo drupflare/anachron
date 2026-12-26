@@ -222,9 +222,30 @@ final class RankedFunctionsKernelTest extends KernelTestBase
 		$file->save();
 
 		$loaded = file_load($file->id());
-		self::assertIsObject($loaded);
-		self::assertSame('a.txt', $loaded->filename);
+		self::assertInstanceOf(File::class, $loaded);
+		self::assertSame('a.txt', $loaded->getFilename());
 		self::assertFalse(file_load(9999));
+	}
+
+	public function testUserLoadGivesDrupalSevenPropertiesToADrupalSevenModule(): void
+	{
+		require_once __DIR__ . '/../../../fixtures/retrofit/d7_load_example/d7_load_example.module';
+		$user = $this->makeUser('alice');
+
+		// a Drupal 11 entity reference answers its target id as a string, so the values compare loosely
+		self::assertEquals(
+			[(int) $user->id(), 'alice'],
+			d7_load_example_uid_and_name((int) $user->id()),
+		);
+	}
+
+	public function testFileLoadGivesDrupalSevenPropertiesToADrupalSevenModule(): void
+	{
+		require_once __DIR__ . '/../../../fixtures/retrofit/d7_load_example/d7_load_example.module';
+		$file = File::create(['uri' => 'public://b.txt', 'filename' => 'b.txt']);
+		$file->save();
+
+		self::assertSame('public://b.txt', d7_load_example_file_uri((int) $file->id()));
 	}
 
 	public function testFileCreateUrl(): void

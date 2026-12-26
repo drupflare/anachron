@@ -1,0 +1,5 @@
+name: EFQ alter example
+description: Alters an EntityFieldQuery as a Drupal 7 module does.
+package: Example modules
+type: module
+core_version_requirement: ^10

@@ -16,6 +16,7 @@ class EntityTypeManager extends \Drupal\Core\Entity\EntityTypeManager
 		if (isset($definitions['user_role'])) {
 			$definitions['user_role']->setClass(Role::class);
 		}
+		$definitions += LegacyEntityTypes::definitions($definitions);
 		parent::alterDefinitions($definitions);
 	}
 }

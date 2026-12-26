@@ -1,0 +1,12 @@
+<?php
+
+function d7_load_example_uid_and_name(int $uid)
+{
+	$account = user_load($uid);
+	return [$account->uid, $account->name];
+}
+
+function d7_load_example_file_uri(int $fid)
+{
+	return file_load($fid)->uri;
+}

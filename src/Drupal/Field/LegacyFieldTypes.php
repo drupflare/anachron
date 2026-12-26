@@ -38,18 +38,24 @@ final class LegacyFieldTypes
 		$all = [];
 		foreach ($this->types->getDefinitions() as $id => $definition) {
 			$info = $definition['field_info'] ?? [];
-			$all[self::strip($id)] = [
-				'label' => self::text($definition['label'] ?? $id),
-				'description' => self::text($definition['description'] ?? ''),
-				'settings' => $info['settings'] ?? $this->types->getDefaultStorageSettings($id),
-				'instance_settings' =>
-					$info['instance_settings'] ?? $this->types->getDefaultFieldSettings($id),
-				'default_widget' => self::strip((string) ($definition['default_widget'] ?? '')),
-				'default_formatter' => self::strip(
-					(string) ($definition['default_formatter'] ?? ''),
-				),
-				'module' => $definition['provider'] ?? '',
-			];
+			$all[self::strip($id)] =
+				[
+					'label' => self::text($definition['label'] ?? $id),
+					'description' => self::text($definition['description'] ?? ''),
+					'settings' => $info['settings'] ?? $this->types->getDefaultStorageSettings($id),
+					'instance_settings' =>
+						$info['instance_settings'] ?? $this->types->getDefaultFieldSettings($id),
+					'default_widget' => self::strip((string) ($definition['default_widget'] ?? '')),
+					'default_formatter' => self::strip(
+						(string) ($definition['default_formatter'] ?? ''),
+					),
+					'module' => $definition['provider'] ?? '',
+					// keys a module put in its own hook_field_info(), such as property_type
+				] + $info;
+		}
+		// drupal 7 code extends the types through this alter
+		if (\Drupal::hasContainer()) {
+			\Drupal::moduleHandler()->alter('field_info', $all);
 		}
 		return self::pick($all, $type);
 	}

@@ -13,5 +13,12 @@ function entity_declared_example_schema()
 			],
 			'primary key' => ['id'],
 		],
+		'entity_pane_rows' => [
+			'fields' => [
+				'pid' => ['type' => 'serial', 'not null' => true],
+				'kind' => ['type' => 'varchar', 'length' => 32, 'not null' => true, 'default' => ''],
+			],
+			'primary key' => ['pid'],
+		],
 	];
 }

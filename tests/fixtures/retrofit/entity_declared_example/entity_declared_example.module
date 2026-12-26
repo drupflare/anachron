@@ -7,11 +7,18 @@ function entity_declared_example_entity_info()
 {
 	return [
 		'entity_declared' => [
-			'label' => 'Declared',
+			'label' => t('Declared'),
 			'base table' => 'entity_declared_rows',
 			'entity keys' => ['id' => 'id', 'label' => 'name'],
 			'uri callback' => 'entity_declared_example_uri',
 			'label callback' => 'entity_declared_example_label',
+		],
+		'entity_pane' => [
+			'label' => 'Pane',
+			'base table' => 'entity_pane_rows',
+			'fieldable' => true,
+			'entity keys' => ['id' => 'pid', 'bundle' => 'kind'],
+			'bundles' => ['text' => ['label' => 'Text'], 'image' => ['label' => 'Image']],
 		],
 		'node' => ['label' => 'Bogus node'],
 	];
@@ -37,4 +44,9 @@ function entity_declared_example_uri($entity)
 function entity_declared_example_label($entity)
 {
 	return 'Labelled ' . $entity->name;
+}
+
+function entity_declared_example_field_attach_load($entity_type, $entities, $age, $options)
+{
+	$GLOBALS['entity_declared_example_loaded'] = [$entity_type, $age, $options];
 }

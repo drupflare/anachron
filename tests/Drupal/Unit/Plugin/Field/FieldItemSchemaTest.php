@@ -39,5 +39,6 @@ final class FieldItemSchemaTest extends TestCase
 		unlink($file);
 
 		self::assertSame(['spotlight'], array_keys(FieldItem::schema($definition)['columns']));
+		self::assertFalse(FieldItem::propertyDefinitions($definition)['spotlight']->isRequired());
 	}
 }

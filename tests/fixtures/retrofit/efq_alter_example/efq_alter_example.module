@@ -1,0 +1,31 @@
+<?php
+
+function efq_alter_example_entity_query_alter(EntityFieldQuery $query)
+{
+	if (\Drupal::state()->get('efq_alter_example', false)) {
+		$query->propertyCondition('status', 1);
+	}
+}
+
+// node access only filters when a module grants, so published nodes get one grant here
+function efq_alter_example_node_grants($account, $op)
+{
+	return ['efq_alter_example' => [0]];
+}
+
+function efq_alter_example_node_access_records($node)
+{
+	if (!$node->isPublished()) {
+		return [];
+	}
+	return [
+		[
+			'realm' => 'efq_alter_example',
+			'gid' => 0,
+			'grant_view' => 1,
+			'grant_update' => 0,
+			'grant_delete' => 0,
+			'priority' => 0,
+		],
+	];
+}

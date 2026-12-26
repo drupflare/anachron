@@ -15,6 +15,28 @@ use Drupflare\Anachron\Drupal\Switches;
 
 final class FieldTypePluginManager extends CoreFieldTypePluginManager
 {
+	// drupal 11 drops a setting the type does not default, so the hook_field_info() keys count
+	public function getDefaultStorageSettings($type)
+	{
+		return parent::getDefaultStorageSettings($type) +
+			$this->declaredSettings($type, 'settings');
+	}
+
+	public function getDefaultFieldSettings($type)
+	{
+		return parent::getDefaultFieldSettings($type) +
+			$this->declaredSettings($type, 'instance_settings');
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	private function declaredSettings(string $type, string $key): array
+	{
+		$definition = $this->getDefinition($type, false);
+		return (array) ($definition['field_info'][$key] ?? []);
+	}
+
 	/**
 	 * @param FieldItemListInterface<FieldItemInterface> $items
 	 * @param int $index

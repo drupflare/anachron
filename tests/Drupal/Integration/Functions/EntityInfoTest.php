@@ -10,15 +10,26 @@ use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\filter\Entity\FilterFormat;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use Drupal\taxonomy\Entity\Vocabulary;
 use Drupal\user\Entity\User;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldIds;
 use Drupflare\Anachron\Drupal\Field\LegacyFieldInstance;
+use Drupflare\Anachron\Drupal\Form\ArrayAccessFormState;
 use Drupflare\Anachron\Php\CompatibilityRecord;
 use Drupflare\Anachron\Tests\Drupal\Integration\IntegrationTestCase;
 
 final class EntityInfoTest extends IntegrationTestCase
 {
-	protected static $modules = ['system', 'user', 'field', 'text', 'filter', 'node', 'datetime'];
+	protected static $modules = [
+		'system',
+		'user',
+		'field',
+		'text',
+		'filter',
+		'node',
+		'datetime',
+		'taxonomy',
+	];
 
 	protected static function getTestModules(): array
 	{
@@ -30,7 +41,8 @@ final class EntityInfoTest extends IntegrationTestCase
 		parent::setUp();
 		$this->installEntitySchema('user');
 		$this->installEntitySchema('node');
-		$this->installConfig(['node']);
+		$this->installEntitySchema('taxonomy_term');
+		$this->installConfig(['node', 'taxonomy']);
 		NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
 	}
 
@@ -356,6 +368,37 @@ final class EntityInfoTest extends IntegrationTestCase
 		self::assertSame([], field_info_instances('user'));
 	}
 
+	public function testADrupalSevenFormatterNameBecomesTheCorePlugin(): void
+	{
+		$known = anachron_field_component('formatter', 'taxonomy_term_reference_link', [
+			'weight' => 1,
+		]);
+		$unknown = anachron_field_component('formatter', 'no_such_formatter', ['weight' => 1]);
+
+		self::assertSame(['type' => 'entity_reference_label', 'weight' => 1], $known);
+		self::assertSame(['weight' => 1], $unknown);
+	}
+
+	public function testDrupalSevenCodeGetsItsInstancesAsPlainArrays(): void
+	{
+		field_create_field(['field_name' => 'field_plain', 'type' => 'string', 'cardinality' => 1]);
+		field_create_instance([
+			'field_name' => 'field_plain',
+			'entity_type' => 'node',
+			'bundle' => 'page',
+			'label' => 'Plain',
+		]);
+
+		$instance = legacy_field_info_instances('node', 'page')['field_plain'];
+		self::assertSame(
+			'Plain',
+			legacy_field_info_instance('node', 'field_plain', 'page')['label'],
+		);
+
+		self::assertIsArray($instance);
+		self::assertSame('Plain', ['extra' => 1] + $instance === [] ? '' : $instance['label']);
+	}
+
 	public function testAFieldMadeWithoutAnEntityTypeTakesAnInstanceOnAnyEntityType(): void
 	{
 		field_create_field([
@@ -383,13 +426,74 @@ final class EntityInfoTest extends IntegrationTestCase
 		self::assertArrayHasKey('field_shared', field_info_instances('user', 'user'));
 	}
 
+	public function testADrupalSevenFieldArrayNamesItsOwnType(): void
+	{
+		$storage = $this->createStub(\Drupal\field\FieldStorageConfigInterface::class);
+		$storage->method('getType')->willReturn('retrofit_field:line_item_reference');
+		$storage->method('getColumns')->willReturn([]);
+
+		self::assertSame('line_item_reference', anachron_legacy_field($storage)['type']);
+	}
+
+	public function testASettingTheCoreTypeDoesNotKnowIsKeptForDrupalSevenCode(): void
+	{
+		field_create_field([
+			'field_name' => 'field_marked',
+			'type' => 'string',
+			'settings' => ['anachron_marker' => true],
+		]);
+
+		self::assertTrue(field_info_field('field_marked')['settings']['anachron_marker']);
+	}
+
+	public function testDrupalSevenIndexColumnsAreNotAddedToACoreType(): void
+	{
+		$storage = field_create_field([
+			'field_name' => 'field_counted',
+			'type' => 'number_integer',
+			'indexes' => ['fid' => ['fid']],
+		]);
+
+		self::assertSame([], $storage->getIndexes());
+	}
+
 	public function testDrupalSevenFieldTypeNamesBecomeTheCoreTypes(): void
 	{
 		$number = field_create_field(['field_name' => 'field_count', 'type' => 'number_integer']);
 		$date = field_create_field(['field_name' => 'field_when', 'type' => 'date']);
 
 		self::assertSame('integer', $number->getType());
+		field_update_field(['field_name' => 'field_count', 'type' => 'number_integer']);
 		self::assertSame('datetime', $date->getType());
+	}
+
+	public function testAnInstanceOnATermTakesTheStorageAFieldMadeForNodes(): void
+	{
+		field_create_field([
+			'field_name' => 'field_pano_image',
+			'type' => 'string',
+			'cardinality' => 1,
+		]);
+		field_create_instance([
+			'field_name' => 'field_pano_image',
+			'entity_type' => 'node',
+			'bundle' => 'page',
+			'label' => 'Image',
+		]);
+		Vocabulary::create(['vid' => 'panopoly_categories', 'name' => 'Categories'])->save();
+
+		$instance = field_create_instance([
+			'field_name' => 'field_pano_image',
+			'entity_type' => 'taxonomy_term',
+			'bundle' => 'panopoly_categories',
+			'label' => 'Image',
+		]);
+
+		self::assertSame('taxonomy_term', $instance->getTargetEntityTypeId());
+		self::assertArrayHasKey(
+			'field_pano_image',
+			field_info_instances('taxonomy_term', 'panopoly_categories'),
+		);
 	}
 
 	public function testAnInstanceForABundleThatDoesNotExistIsNotSavedAndDoesNotThrow(): void
@@ -404,6 +508,10 @@ final class EntityInfoTest extends IntegrationTestCase
 		]);
 
 		self::assertArrayNotHasKey('field_early', field_info_instances('node', 'not_made_yet'));
+
+		NodeType::create(['type' => 'not_made_yet', 'name' => 'Later'])->save();
+
+		self::assertArrayHasKey('field_early', field_info_instances('node', 'not_made_yet'));
 	}
 
 	public function testATypeDeclaredWithHookEntityInfoIsDescribedAndListed(): void
@@ -448,6 +556,125 @@ final class EntityInfoTest extends IntegrationTestCase
 			'entity_declared',
 			array_column(CompatibilityRecord::all(), 'detail', 'shim')['field_attach_insert()'],
 		);
+	}
+
+	public function testAFieldableDeclaredTypeIsADrupalElevenTypeOverItsBaseTable(): void
+	{
+		$definition = \Drupal::entityTypeManager()->getDefinition('entity_pane');
+
+		self::assertSame('entity_pane_rows', $definition->getBaseTable());
+		self::assertSame(['text', 'image'], array_keys(field_info_bundles('entity_pane')));
+		self::assertSame('Pane', entity_get_info('entity_pane')['label']);
+		self::assertSame(
+			'DrupalDefaultEntityController',
+			entity_get_info('entity_pane')['controller class'],
+		);
+		self::assertFalse(\Drupal::entityTypeManager()->hasDefinition('entity_declared'));
+
+		// installing and uninstalling leave the base table to the module's own schema
+		$schema = \Drupal::database()->schema();
+		$updates = \Drupal::entityDefinitionUpdateManager();
+		$updates->installFieldableEntityType(
+			$definition,
+			\Drupal::service('entity_field.manager')->getFieldStorageDefinitions('entity_pane'),
+		);
+		self::assertFalse($schema->tableExists('entity_pane_rows'));
+		$schema->createTable('entity_pane_rows', drupal_get_schema('entity_pane_rows'));
+		$updates->uninstallEntityType($definition);
+		self::assertTrue($schema->tableExists('entity_pane_rows'));
+	}
+
+	public function testFieldsAttachToADeclaredTypeAndFollowItsRows(): void
+	{
+		$database = \Drupal::database();
+		$database->schema()->createTable('entity_pane_rows', drupal_get_schema('entity_pane_rows'));
+		foreach ([['field_line', 'string', 1], ['field_about', 'entity_reference', -1]] as $spec) {
+			field_create_field([
+				'field_name' => $spec[0],
+				'type' => $spec[1],
+				'cardinality' => $spec[2],
+				'settings' => $spec[1] === 'entity_reference' ? ['target_type' => 'user'] : [],
+			]);
+			field_create_instance([
+				'field_name' => $spec[0],
+				'entity_type' => 'entity_pane',
+				'bundle' => 'text',
+				'label' => $spec[0],
+			]);
+		}
+		self::assertEqualsCanonicalizing(
+			['field_line', 'field_about'],
+			array_keys(field_info_instances('entity_pane', 'text')),
+		);
+
+		$pid = (int) $database
+			->insert('entity_pane_rows')
+			->fields(['kind' => 'text'])
+			->execute();
+		$pane = (object) [
+			'pid' => $pid,
+			'kind' => 'text',
+			'field_line' => [LANGUAGE_NONE => [['value' => 'first']]],
+			'field_about' => [LANGUAGE_NONE => [['target_id' => 1], ['target_id' => 2]]],
+		];
+		field_attach_insert('entity_pane', $pane);
+
+		$loaded = entity_load('entity_pane', [$pid])[$pid];
+		self::assertSame(
+			['entity_pane', FIELD_LOAD_CURRENT, []],
+			$GLOBALS['entity_declared_example_loaded'],
+		);
+		self::assertSame('first', $loaded->field_line[LANGUAGE_NONE][0]['value']);
+		self::assertEquals([1, 2], array_column($loaded->field_about[LANGUAGE_NONE], 'target_id'));
+
+		// a field the object does not carry keeps what is stored
+		field_attach_update(
+			'entity_pane',
+			(object) [
+				'pid' => $pid,
+				'kind' => 'text',
+				'field_line' => [LANGUAGE_NONE => [['value' => 'second']]],
+			],
+		);
+		$loaded = entity_load('entity_pane', [$pid], [], true)[$pid];
+		self::assertSame('second', $loaded->field_line[LANGUAGE_NONE][0]['value']);
+		self::assertCount(2, $loaded->field_about[LANGUAGE_NONE]);
+		self::assertSame(
+			[['value' => 'second']],
+			field_get_items('entity_pane', $loaded, 'field_line'),
+		);
+
+		field_attach_update(
+			'entity_pane',
+			(object) ['pid' => $pid, 'kind' => 'text', 'field_about' => []],
+		);
+		self::assertSame([], entity_load('entity_pane', [$pid], [], true)[$pid]->field_about);
+
+		$repository = \Drupal::service('entity_display.repository');
+		$repository
+			->getFormDisplay('entity_pane', 'text')
+			->setComponent('field_line', ['type' => 'string_textfield'])
+			->save();
+		$repository
+			->getViewDisplay('entity_pane', 'text')
+			->setComponent('field_line', ['type' => 'string'])
+			->save();
+
+		$built = field_attach_view('entity_pane', $loaded, 'full');
+		self::assertSame('second', $built['field_line'][0]['#context']['value']);
+
+		$form = [];
+		$form_state = new ArrayAccessFormState();
+		field_attach_form('entity_pane', $loaded, $form, $form_state);
+		self::assertSame('second', $form['field_line']['widget'][0]['value']['#default_value']);
+		$form_state->setValue('field_line', [['value' => 'typed']]);
+		field_attach_submit('entity_pane', $loaded, $form, $form_state);
+		self::assertSame('typed', $loaded->field_line[LANGUAGE_NONE][0]['value']);
+
+		field_attach_delete('entity_pane', $loaded);
+		$fresh = (object) ['pid' => $pid, 'kind' => 'text'];
+		field_attach_load('entity_pane', [$pid => $fresh]);
+		self::assertSame([], $fresh->field_line);
 	}
 
 	public function testADeclarationNamedLikeADrupalElevenTypeIsIgnored(): void

@@ -24,7 +24,7 @@ final class FieldFormatterDeriver extends DeriverBase implements ContainerDerive
 			callable $hook,
 			string $module,
 		) use ($base_plugin_definition) {
-			$definitions = $hook();
+			$definitions = (array) $hook();
 			foreach ($definitions as $id => $definition) {
 				$derivative = $base_plugin_definition;
 				$derivative['provider'] = $module;

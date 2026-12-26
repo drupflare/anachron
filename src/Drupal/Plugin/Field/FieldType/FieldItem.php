@@ -29,6 +29,8 @@ final class FieldItem extends FieldItemBase
 			$type = match ($settings['type']) {
 				'blob' => 'string_long',
 				'char' => 'string',
+				'datetime' => 'string',
+				'timestamp' => 'string',
 				'float' => 'float',
 				'int' => 'integer',
 				'numeric' => 'string',
@@ -41,7 +43,8 @@ final class FieldItem extends FieldItemBase
 			};
 			$properties[$column] = DataDefinition::create($type)
 				->setLabel(new TranslatableMarkup($column))
-				->setRequired(true);
+				// core creates a required column NOT NULL, so this follows the drupal 7 schema
+				->setRequired(!empty($settings['not null']));
 		}
 		return $properties;
 	}
@@ -99,6 +102,13 @@ final class FieldItem extends FieldItemBase
 		if (!is_callable($callable)) {
 			return parent::isEmpty();
 		}
-		return $callable(new DecoratedFieldItem($this), $this->getFieldDefinition());
+		$definition = $this->getFieldDefinition();
+		// hook_field_is_empty() reads the drupal 7 field array
+		return $callable(new DecoratedFieldItem($this), [
+			'field_name' => $definition->getName(),
+			'type' => preg_replace('/^retrofit_field:/', '', (string) $definition->getType()),
+			'settings' => $definition->getSettings(),
+			'cardinality' => $definition->getFieldStorageDefinition()->getCardinality(),
+		]);
 	}
 }

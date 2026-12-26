@@ -66,6 +66,18 @@ final class FieldTypeTest extends IntegrationTestCase
 		);
 	}
 
+	public function testSettingsListedByHookFieldInfoAreKept(): void
+	{
+		[$storage, $field] = $this->createField('field_rgb', 'retrofit_field:field_example_rgb', 1);
+		$storage->setSetting('palette', 'print')->save();
+
+		self::assertSame(
+			'print',
+			FieldStorageConfig::load('entity_test.field_rgb')->getSetting('palette'),
+		);
+		self::assertSame(3, $field->getSetting('size'));
+	}
+
 	public function testProperties(): void
 	{
 		[$storage] = $this->createField('field_rgb', 'retrofit_field:field_example_rgb', 1);

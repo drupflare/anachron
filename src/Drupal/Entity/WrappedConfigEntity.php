@@ -22,6 +22,6 @@ final class WrappedConfigEntity
 
 	public function __isset(string $name): bool
 	{
-		return isset($this->entity[$name]);
+		return $this->entity->get($name) !== null;
 	}
 }

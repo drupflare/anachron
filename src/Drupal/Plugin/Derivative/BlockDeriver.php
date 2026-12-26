@@ -24,7 +24,7 @@ final class BlockDeriver extends DeriverBase implements ContainerDeriverInterfac
 			callable $hook,
 			string $module,
 		) use ($base_plugin_definition) {
-			$definitions = $hook();
+			$definitions = (array) $hook();
 			foreach ($definitions as $block_id => $definition) {
 				$derivative = $base_plugin_definition;
 				$derivative['admin_label'] = $definition['info'];
