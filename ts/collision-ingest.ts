@@ -37,7 +37,7 @@ export type CollisionApply = {
 	refused: CollisionRefused[];
 };
 
-const RUNTIME = /\.(php|inc|module|install|theme|engine|profile)$/;
+export const RUNTIME = /\.(php|inc|module|install|theme|engine|profile)$/;
 const SKIPPED = /(^|\/)(tests?|fixtures?)(\/|$)/;
 const BLANK = new Set(['T_WHITESPACE', 'T_COMMENT', 'T_DOC_COMMENT']);
 const CLASS_KINDS = new Set(['T_CLASS', 'T_INTERFACE', 'T_TRAIT', 'T_ENUM']);

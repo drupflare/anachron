@@ -87,6 +87,21 @@ export {
 	type TreeReport,
 	type TreeResult
 } from './rewrite-tree.js';
+export { LOAD_VERSION } from './load-version.js';
+export {
+	buildContext,
+	createLoader,
+	needsRewrite,
+	rewriteFile,
+	type AliasDir,
+	type FileContext,
+	type FileOutput,
+	type FileRewrite,
+	type IndexEntry,
+	type InfoFacts,
+	type LoadContext,
+	type Loader
+} from './load.js';
 export {
 	coreCollisions,
 	locate,
