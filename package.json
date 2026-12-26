@@ -1,6 +1,6 @@
 {
 	"name": "@drupflare/anachron",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"type": "module",
 	"description": "The TypeScript half of anachron: delivery-time rewrites that make legacy Drupal PHP load on a current core",
 	"license": "MIT",
