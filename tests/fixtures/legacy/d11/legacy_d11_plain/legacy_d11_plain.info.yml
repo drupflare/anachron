@@ -1,0 +1,5 @@
+name: Legacy D11 plain
+type: module
+description: A Drupal 11 module with a route and no legacy code, enabled beside older modules.
+package: Legacy
+core_version_requirement: ^11

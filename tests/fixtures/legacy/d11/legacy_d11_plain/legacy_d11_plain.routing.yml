@@ -1,0 +1,7 @@
+legacy_d11_plain.answer:
+  path: '/legacy-d11/answer'
+  defaults:
+    _controller: '\Drupal\legacy_d11_plain\Controller\PlainController::answer'
+    _title: 'Answer'
+  requirements:
+    _access: 'TRUE'
