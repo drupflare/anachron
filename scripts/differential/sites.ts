@@ -4,10 +4,19 @@
 // CMS is wordpress (CMS_VERSION 4.7 and later) or joomla (3.10, 4.4, 5.4). Joomla 4 and 5 do not run
 // on PHP 7.4, so their shipped arm is PHP 8.2 and the rewritten arm also loads anachron from the
 // site's boot file. ANACHRON_SITES_KEEP stops the containers at the end instead of removing them.
-// Needs docker, php, tar and unzip.
+// ANACHRON_SITES_NATIVE names a file for the shipped site's pages: written when absent, and read in
+// place of installing that site when present. Needs docker, php, tar and unzip.
 // Usage: CMS_VERSION=4.9.36 bun scripts/differential/sites.ts [--cms joomla] [--out <dir>]
 
-import { cpSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import {
+	cpSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	renameSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -107,6 +116,14 @@ const ARMS = [
 	{ name: 'anachron', port: process.env.ANACHRON_PORT ?? '8942', rewritten: true }
 ] as const;
 type Arm = (typeof ARMS)[number];
+
+// those pages depend on the release and this harness, never on anachron's source
+const nativeFile = process.env.ANACHRON_SITES_NATIVE;
+const cached: Record<string, Page> | undefined =
+	nativeFile && existsSync(nativeFile) ? JSON.parse(readFileSync(nativeFile, 'utf8')) : undefined;
+const arms = cached ? [ARMS[1]] : [...ARMS];
+const sites = () => arms.map((arm) => arm.name);
+const databases = () => arms.map((arm) => `db-${arm.name}`);
 
 async function run(cmd: string[], input?: string): Promise<string> {
 	const p = Bun.spawn(cmd, {
@@ -211,10 +228,10 @@ function mainFile(dir: string): string {
 async function installWordPress(): Promise<void> {
 	const core = await stageCore();
 	const plugins = await stagePlugins();
-	await dc(['create', 'native', 'anachron']);
-	for (const arm of ARMS) await dc(['cp', `${core[arm.name]}/.`, `${arm.name}:/var/www/html`]);
-	await dc(['up', '-d', 'db-native', 'db-anachron', 'native', 'anachron']);
-	for (const arm of ARMS) {
+	await dc(['create', ...sites()]);
+	for (const arm of arms) await dc(['cp', `${core[arm.name]}/.`, `${arm.name}:/var/www/html`]);
+	await dc(['up', '-d', ...databases(), ...sites()]);
+	for (const arm of arms) {
 		const wp = (args: string[]) =>
 			dc(['run', '--rm', '-T', `${arm.name}-cli`, 'wp', ...args, '--skip-themes']);
 		await until(`${arm.name} config`, () =>
@@ -317,8 +334,8 @@ async function installJoomla(): Promise<void> {
 		writeFileSync(boot, readFileSync(boot, 'utf8') + LOADER);
 	}
 	const schemas: Partial<Record<Arm['name'], string>> = {};
-	await dc(['create', 'native', 'anachron']);
-	for (const arm of ARMS) {
+	await dc(['create', ...sites()]);
+	for (const arm of arms) {
 		const tree = core[arm.name];
 		if (!cliInstaller) {
 			// joomla 3 sends every request to the installer while it is there
@@ -335,8 +352,8 @@ async function installJoomla(): Promise<void> {
 		}
 		await dc(['cp', `${tree}/.`, `${arm.name}:/var/www/html`]);
 	}
-	await dc(['up', '-d', 'db-native', 'db-anachron', 'native', 'anachron']);
-	for (const arm of ARMS) {
+	await dc(['up', '-d', ...databases(), ...sites()]);
+	for (const arm of arms) {
 		const sql = database(arm);
 		const exec = (args: string[]) => dc(['exec', '-T', arm.name, ...args]);
 		await until(`${arm.name} database`, () => sql('SELECT 1;'));
@@ -395,7 +412,7 @@ async function installExtensions(): Promise<void> {
 		await rewrite(from, rewritten);
 		trees.set(id, { native: from, anachron: rewritten });
 	}
-	for (const arm of ARMS) {
+	for (const arm of arms) {
 		const admin = visitor(arm);
 		await until(`${arm.name} to answer`, () => admin(''));
 		if (!(await signIn(admin))) throw new Error(`${arm.name}: could not sign in`);
@@ -552,8 +569,13 @@ try {
 	if (cms === 'joomla') await installJoomla();
 	else await installWordPress();
 	if (cms === 'joomla' && major === 3) await installExtensions();
-	const native = await crawl(ARMS[0]);
+	const native = cached ? new Map(Object.entries(cached)) : await crawl(ARMS[0]);
+	if (cached) console.log(`shipped site\tread from ${nativeFile}`);
 	const anachron = await crawl(ARMS[1]);
+	if (nativeFile && !cached) {
+		mkdirSync(dirname(nativeFile), { recursive: true });
+		writeFileSync(nativeFile, JSON.stringify(Object.fromEntries(native)));
+	}
 	const report: Record<string, unknown> = {};
 	for (const [name, a] of native) {
 		const b = anachron.get(name)!;
