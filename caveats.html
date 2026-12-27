@@ -664,7 +664,7 @@
 				
 				<div class="readme">
 					<h1 id="caveats">Caveats</h1>
-<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#passing-the-version-check">Passing the Version Check</a></li><li><a href="#escaped-output">Escaped Output</a></li><li><a href="#placeholders-in-t">Placeholders in <code>t()</code></a></li><li><a href="#namespaced-functions">Namespaced Functions</a></li><li><a href="#persistent-interpreters">Persistent Interpreters</a></li></ol></nav><h2 id="passing-the-version-check">Passing the Version Check</h2>
+<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#passing-the-version-check">Passing the Version Check</a></li><li><a href="#escaped-output">Escaped Output</a></li><li><a href="#placeholders-in-t">Placeholders in <code>t()</code></a></li><li><a href="#namespaced-functions">Namespaced Functions</a></li><li><a href="#persistent-interpreters">Persistent Interpreters</a></li><li><a href="#errors-on-the-page">Errors on the Page</a></li><li><a href="#comparisons-on-php-8">Comparisons on PHP 8</a></li><li><a href="#joomla">Joomla</a></li><li><a href="#wordpress">WordPress</a></li></ol></nav><h2 id="passing-the-version-check">Passing the Version Check</h2>
 <p>A module that enables is not a module that works. <code>anachron_ignore_core_requirement</code> removes the version refusal and nothing else. Code that calls an API with no replacement fails when it runs, unless <a href="refusals.html">Refusals</a> lists the API with a different result. The <code>legacy</code> test suite lists each such API as a skipped test with its reason.</p>
 <h2 id="escaped-output">Escaped Output</h2>
 <p>Drupal 7 had mechanisms for filtering user input by hand. Twig removed them because it escapes automatically. A PHPTemplate file that prints a value containing user input may not filter it. See <a href="https://github.com/retrofit-drupal/retrofit/issues/15">retrofit-drupal/retrofit#15</a>.</p>
@@ -674,8 +674,20 @@
 <p>See <a href="namespaced-functions.html">Namespaced Functions</a>.</p>
 <h2 id="persistent-interpreters">Persistent Interpreters</h2>
 <p>A host that keeps PHP alive between requests must reset what the layer adds. <code>$user</code>, <code>$language</code>, <code>$language_content</code> and <code>$language_url</code> outlive a request unless their setters carry the <code>drupflare.reset</code> tag, which they do. A host that resets tagged services between requests clears them.</p>
+<h2 id="errors-on-the-page">Errors on the Page</h2>
+<p>Old code raises warnings and deprecations on PHP 8 while it runs, and no source rewrite removes them all. WordPress 4.x and Joomla 3 raise them on an ordinary request. A site that displays errors prints them ahead of the headers, so logins fail. Turn error display off and read them from the log.</p>
+<h2 id="comparisons-on-php-8">Comparisons on PHP 8</h2>
+<p>PHP 8 compares a number with a non-numeric string as two strings, so <code>&#39;&#39; &lt; 0</code> became true and <code>&#39;&#39; == 0</code> false. For WordPress, Joomla and Drupal 7 code the rewrite restores the PHP 7 answer where one side is a variable or a call and the other is a number literal, or, for <code>==</code> and <code>!=</code>, a string literal that is not numeric. A comparison between two variables, a <code>switch</code> and a loose <code>in_array()</code> follow PHP 8, as does all code written for Drupal 8 or later.</p>
+<h2 id="joomla">Joomla</h2>
+<p><code>src/Joomla/bootstrap.php</code> has to load before the application is built. Loaded later, it cannot change a database driver or a menu item class that Joomla has already declared.</p>
+<p>It sets an empty <code>sql_mode</code>, as Joomla 3 did, on every Joomla 4 to 6 site it loads on, whether or not a Joomla 3 extension is installed. MySQL then trims or converts a bad value instead of refusing the query. A host that replaces Joomla&#39;s MySQL driver keeps its own behavior.</p>
+<p>A package written for Joomla 3 is told it runs on 3.10.12, and a later package&#39;s installer is told the running minor at patch 99. <code>Joomla\CMS\Version</code> answers truthfully. A package whose manifest looks like Joomla 3 but names a <code>Joomla\Database</code> class is treated as a later one.</p>
+<p>On a Joomla 3 core the bootstrap adds only the PHP polyfills.</p>
+<p>Joomla 4.4 merges the home menu item&#39;s view into a URL that has no <code>Itemid</code>, so a component URL that names no view can answer &quot;View not found&quot;. Joomla 5.4 does not.</p>
+<h2 id="wordpress">WordPress</h2>
+<p>anachron rewrites PHP for WordPress and supplies no WordPress functions. A plugin that needs a newer WordPress than the site runs is not helped. An older core has to be rewritten as well as its plugins: WordPress 4.x does not compile on PHP 8 as shipped.</p>
 				</div>
-				<nav class="docs-pager" aria-label="Previous and next pages"><a rel="prev" class="docs-pager-prev" href="claims.html"><span class="docs-pager-label">Previous</span><strong>Claims</strong><span>What anachron claims for a legacy module, what it inherits and what it does not fix, with the evidence for each claim.</span></a><a rel="next" class="docs-pager-next" href="refusals.html"><span class="docs-pager-label">Next</span><strong>Refusals</strong><span>Every function, hook and behavior where anachron differs from Drupal 7 or declines to act, with the reason.</span></a></nav>
+				<nav class="docs-pager" aria-label="Previous and next pages"><a rel="prev" class="docs-pager-prev" href="claims.html"><span class="docs-pager-label">Previous</span><strong>Claims</strong><span>What anachron claims for a legacy module, what it inherits and what it does not fix, with the evidence for each claim.</span></a><a rel="next" class="docs-pager-next" href="refusals.html"><span class="docs-pager-label">Next</span><strong>Refusals</strong><span>Every function, hook and behavior where anachron differs from the release the code was written for, with the reason.</span></a></nav>
 			</main>
 		</div>
 		<footer>

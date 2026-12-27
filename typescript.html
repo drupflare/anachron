@@ -666,7 +666,7 @@
 					<h1 id="typescript-package">TypeScript Package</h1>
 <p><code>@drupflare/anachron</code> is the TypeScript half of anachron. It ports two PHP rewrites to code that runs where PHP does not, such as a Worker that delivers module files to a site. One adds the return types a current Drupal core requires to the methods of legacy modules. The other renames functions a module defines under a name the host already defines. The PHP classes <code>ReturnTypeRewriter</code> and <code>CollisionRenamer</code> are the references, and the package is held to their output byte for byte. <a href="return-types.html">Return Types</a> describes what the first rewrite changes and refuses.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">npm</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> install</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> @drupflare/anachron</span></span></code></pre><p>The package is ESM only and has one entry point, <code>@drupflare/anachron</code>.</p>
-<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#one-call">One Call</a></li><li><a href="#exports">Exports</a></li><li><a href="#examples">Examples</a></li><li><a href="#database-dumps">Database Dumps</a></li><li><a href="#goldens">Goldens</a></li><li><a href="#building">Building</a></li></ol></nav><h2 id="one-call">One Call</h2>
+<nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#one-call">One Call</a></li><li><a href="#exports">Exports</a></li><li><a href="#examples">Examples</a></li><li><a href="#wordpress-and-joomla">WordPress and Joomla</a></li><li><a href="#database-dumps">Database Dumps</a></li><li><a href="#goldens">Goldens</a></li><li><a href="#building">Building</a></li></ol></nav><h2 id="one-call">One Call</h2>
 <p><code>adaptTree(files, options?)</code> brings the modules, themes and profiles of a Drupal 7 to 12 site onto the shipped core. It converts Drupal 7 <code>.info</code> files, renames the modules whose names Drupal 11 core now uses, rewrites removed syntax and adds return types. A Drupal 7 caller outside an alias directory calls a core name that a renamed module also declares through <code>anachron_via_NAME</code>, which runs the renamed function when a module provides it and core&#39;s function otherwise.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { adaptTree } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '@drupflare/anachron'</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">;</span></span>
 <span class="line"></span>
@@ -743,6 +743,26 @@
 <td>the functions whose string arguments name a hook, which the rename never changes</td>
 </tr>
 <tr>
+<td><code>rewriteSyntax(source, options?)</code></td>
+<td>rewrites removed PHP syntax and returns <code>{ code, refused }</code></td>
+</tr>
+<tr>
+<td><code>D7_ARRAY_CALLS</code></td>
+<td>the calls <code>rewriteSyntax</code> sends to <code>legacy_</code> helpers when passed as <code>legacyCalls</code></td>
+</tr>
+<tr>
+<td><code>rewriteCalls(source)</code></td>
+<td>sends the calls Joomla 6 removed to <code>Joomla\Calls</code></td>
+</tr>
+<tr>
+<td><code>rewriteJoomlaVersion(source, joomla3, installer?)</code></td>
+<td>rewrites the version a Joomla package reads</td>
+</tr>
+<tr>
+<td><code>isJoomlaManifest</code>, <code>isJoomla3</code>, <code>namesJoomla4</code>, <code>joomla3Governs</code></td>
+<td>decide whether a file belongs to a package written for Joomla 3</td>
+</tr>
+<tr>
 <td><code>rewriteDeprecations(code, options?)</code></td>
 <td>rewrites the forms PHP 8.0 to 8.5 deprecate, as <code>rewrite-syntax.php</code> does</td>
 </tr>
@@ -815,6 +835,15 @@
 <span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">  renamed.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0">map</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">((</span><span style="--shiki-light:#E36209;--shiki-dark:#FFAB70">row</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">) </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=></span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> `${</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">row</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">kind</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">} ${</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">row</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">from</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">} -> ${</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">row</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">.</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">to</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF">}`</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">),</span></span>
 <span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">  refused</span></span>
 <span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">);</span></span></code></pre><p>The declaration and the call both become <code>anachron_views_get_view</code>, <code>renamed</code> lists the two rows, and <code>refused</code> is empty.</p>
+<h2 id="wordpress-and-joomla">WordPress and Joomla</h2>
+<p>The CLI&#39;s <code>--php-only</code> rewrite is one call per file:</p>
+<pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { D7_ARRAY_CALLS, rewriteSyntax } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> '@drupflare/anachron'</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">const</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">code</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">, </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">refused</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">=</span><span style="--shiki-light:#6F42C1;--shiki-dark:#B392F0"> rewriteSyntax</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">(source, {</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">  deprecations: {},</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">  legacyCalls: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">D7_ARRAY_CALLS</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">,</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">  numericComparisons: </span><span style="--shiki-light:#005CC5;--shiki-dark:#79B8FF">true</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">});</span></span></code></pre><p>For a Joomla package, pass <code>code</code> on to <code>rewriteCalls</code>, then to <code>rewriteJoomlaVersion</code>. <code>joomla3</code> is what the nearest manifest says, and false for a package where any file outside <code>vendor/</code> matches <code>namesJoomla4</code>. <code>installer</code> is true for the file a manifest names in <code>&lt;scriptfile&gt;</code>.</p>
 <h2 id="database-dumps">Database Dumps</h2>
 <p><code>@drupflare/anachron/db</code> turns a MySQL or PostgreSQL dump into SQLite SQL. <code>convertDumpBytes</code> reads the charset the dump declares, and <code>convertPgParts</code> takes a PostgreSQL dump split into parts.</p>
 <pre class="shiki shiki-themes github-light github-dark" style="--shiki-light:#24292e;--shiki-dark:#e1e4e8;--shiki-light-bg:#fff;--shiki-dark-bg:#24292e" tabindex="0"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">import</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8"> { readFileSync } </span><span style="--shiki-light:#D73A49;--shiki-dark:#F97583">from</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECBFF"> 'node:fs'</span><span style="--shiki-light:#24292E;--shiki-dark:#E1E4E8">;</span></span>

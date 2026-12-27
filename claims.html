@@ -930,7 +930,7 @@
 <tr>
 <td><code>create_function()</code></td>
 <td>Refused</td>
-<td>A call whose two arguments are string literals is rewritten to a static closure, and so is a double quoted body that interpolates simple variables inside single-quoted literals. Any other call is left as written, refused by line, and fails as an undefined function. No <code>eval</code> stand-in is offered (<code>SyntaxRewriterTest</code>).</td>
+<td>A call whose two arguments are string literals is rewritten to a static closure, and so is a double quoted body that interpolates simple variables inside single-quoted literals. Any other call goes to <code>legacy_create_function()</code>, which runs a gettext plural rule or a literal prefix and throws for the rest. No <code>eval</code> stand-in is offered (<code>SyntaxRewriterTest</code>, <code>RuntimeFunctionTest</code>).</td>
 </tr>
 </tbody></table></div>
 <h2 id="field-instances">Field Instances</h2>
