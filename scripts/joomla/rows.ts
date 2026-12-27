@@ -3,6 +3,7 @@
 // Brings the anachron-joomla compose project up when it is not running.
 // Usage: bun scripts/joomla/rows.ts [--out <dir>] [--third-party]
 // Default runs the local com_legacydemo fixture only. --third-party adds the pinned GitHub rows.
+// --on-only skips the arm without anachron, which nothing gates on.
 // Exit 1 when a row in EXPECTED_PASS fails; every other row only reports.
 // CMS_VERSION picks the image; a 3.x version runs j3.ts instead, since its installer and CLI differ.
 
@@ -536,7 +537,10 @@ async function main() {
 
 	const rows: Row[] = [];
 	// on first: a failed off install leaves its unrewritten tables, which CREATE IF NOT EXISTS keeps
-	for (const arm of ['anachron-on', 'anachron-off'] as const) {
+	const arms: Arm[] = process.argv.includes('--on-only')
+		? ['anachron-on']
+		: ['anachron-on', 'anachron-off'];
+	for (const arm of arms) {
 		await setAnachron(arm === 'anachron-on', outDir);
 		for (const ext of EXTENSIONS) {
 			rows.push(await row(ext, arm, zipDirs[ext.source] ?? ''));
