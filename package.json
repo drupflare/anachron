@@ -2,7 +2,7 @@
 	"name": "@drupflare/anachron",
 	"version": "0.3.0",
 	"type": "module",
-	"description": "The TypeScript half of anachron: delivery-time rewrites that make legacy Drupal PHP load on a current core",
+	"description": "The TypeScript half of anachron: delivery-time rewrites that make legacy PHP from Drupal, Joomla and WordPress load on current platforms",
 	"license": "MIT",
 	"author": "Gregory Mitchell <me@gmitch215.xyz>",
 	"homepage": "https://github.com/drupflare/anachron",

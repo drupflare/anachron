@@ -1,5 +1,9 @@
 # Getting Started
 
+anachron needs PHP 8.3 or newer. Follow the section for the CMS the site runs: [Drupal](#drupal), [Joomla](#joomla) or [WordPress](#wordpress). Read [Refusals](refusals.md) for what behaves differently on each.
+
+## Drupal
+
 anachron runs a Drupal 7 module or theme on Drupal 11 without a rewrite. The module still needs an `.info.yml` file, and the site needs to opt in to loading code that declares an older core.
 
 1. Create a Drupal 11 site.
@@ -15,7 +19,7 @@ cd drupal
 composer require drupflare/anachron
 ```
 
-## Info Files
+### Info Files
 
 Rename `NAME.info` to `NAME.info.yml` and add `type`. With `anachron_ignore_core_requirement` on, an extension needs no `core_version_requirement`, and one that declares an older core still enables. The declared value stays in `anachron_core_requirement` on the extension's info array.
 
@@ -28,7 +32,7 @@ type: module
 
 A theme gets `type: theme`. Rename `template.php` to `THEME_NAME.theme`. Declare an asset library for the `stylesheets` the old `.info` file listed and attach it with a `libraries` entry.
 
-### Converting a Tree
+#### Converting a Tree
 
 `bin/convert-info.php` does the info step for a whole tree, such as a Drupal 7 distribution's profile directory.
 
@@ -46,7 +50,7 @@ The script also wraps each top level `NAME_hook_info()` in `.module`, `.inc`, `.
 
 A Drupal 7 contrib module that shares its machine name with a Drupal 11 core module, such as `views`, `media` or `link`, would shadow the core module if it were copied into a site. By default the script does not know the target's module list and converts it anyway, so the delivery step has to leave those out. With `--rename-core-collisions --collisions=<module>=<collisions.tsv>`, a module in `ModuleAliases::TABLE` is copied under its `anachron_` name and its colliding functions are renamed. A module that shares its directory with another aliased module, such as the `views` package, is not moved and is reported under `coreCollisionSkipped`. While the alias module is installed, the site resolves the Drupal 7 name to the alias. While it is not, the name keeps its core meaning (`ModuleAliases`).
 
-## Switches
+### Switches
 
 The switches are off by default, and a site that loads the package behaves like stock Drupal 11.
 
@@ -72,6 +76,49 @@ $settings['anachron_legacy_field_access'] = true;
 
 Passing the version check says nothing about whether the code works. See [Caveats](caveats.md).
 
-## Converting a Site's Database
+### Converting a Site's Database
 
 `bin/convert-site.php` converts a Drupal 7 to 12 database into a freshly installed site. [Database Conversion](conversion.md) covers its options, report, settings and stored state.
+
+## Joomla
+
+anachron runs extensions written for Joomla 3 on Joomla 4 to 6, and runs Joomla 3.10, 4.4 and 5.4 cores on PHP 8.5.
+
+1. Add the package with Composer. It also installs `drupal/core`, which a Joomla site does not use.
+2. Require `src/Joomla/bootstrap.php` at the end of the site's `libraries/bootstrap.php`, after Composer's autoloader.
+3. Rewrite each older extension, then install the rewritten copy.
+
+```php
+require_once '/path/to/vendor/autoload.php';
+require_once '/path/to/vendor/drupflare/anachron/src/Joomla/bootstrap.php';
+```
+
+```sh
+php bin/rewrite-syntax.php com_example com_example-rewritten --joomla
+```
+
+A core that runs on PHP 8.5 ahead of its own release is rewritten too, with `--php-only`, and needs `src/Php/polyfills.php` loaded before every request, installer included.
+
+```ini
+auto_prepend_file=/path/to/anachron/src/Php/polyfills.php
+```
+
+The [Joomla caveats](caveats.md#joomla) cover `sql_mode`, the reported version and Joomla 4.4 URLs.
+
+## WordPress
+
+anachron rewrites WordPress's PHP so that older cores and plugins run on PHP 8. It adds no WordPress functions.
+
+1. Rewrite the core and each plugin into new directories.
+2. Load the polyfills before every request.
+3. Turn error display off; see [Errors on the Page](caveats.md#errors-on-the-page).
+
+```sh
+php bin/rewrite-syntax.php wordpress wordpress-rewritten --php-only
+php bin/rewrite-syntax.php my-plugin my-plugin-rewritten --php-only
+```
+
+```ini
+auto_prepend_file=/path/to/anachron/src/Php/polyfills.php
+display_errors=0
+```

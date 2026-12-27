@@ -12,7 +12,7 @@
 					"title": "Getting Started",
 					"path": "docs/getting-started.md",
 					"menu": "Use",
-					"description": "How to add the package to a Drupal 11 site, convert a legacy module and turn on the switches that let it enable."
+					"description": "How to set the package up on a Drupal, Joomla or WordPress site."
 				},
 				{
 					"title": "Database Conversion",
@@ -41,13 +41,13 @@
 					"title": "Claims",
 					"path": "docs/claims.md",
 					"menu": "Understand",
-					"description": "What anachron claims for a legacy module, what it inherits and what it does not fix, with the evidence for each claim."
+					"description": "What anachron claims for legacy code, what it inherits and what it does not fix, with the evidence for each claim."
 				},
 				{
 					"title": "Caveats",
 					"path": "docs/caveats.md",
 					"menu": "Understand",
-					"description": "Where a module that enables can still fail or behave differently, such as escaped output, placeholders and persistent interpreters."
+					"description": "Where code that loads can still fail or behave differently on PHP 8, Drupal, Joomla and WordPress."
 				},
 				{
 					"title": "Refusals",

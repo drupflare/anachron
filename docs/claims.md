@@ -1,10 +1,17 @@
 # Claims
 
-What anachron claims for a legacy module, and what it does not. Each claim names its evidence. A name that is still defined is not behavior that is preserved, so no row below rests on a function resolving. What differs from Drupal 7, row by row, is in [Refusals](refusals.md).
+What anachron claims for legacy code, and what it does not. The [Joomla and WordPress claims](#joomla-and-wordpress) rest on real sites. The rest of this page is about Drupal 7 modules. Each claim names its evidence. A name that is still defined is not behavior that is preserved, so no row below rests on a function resolving. What differs from Drupal 7, row by row, is in [Refusals](refusals.md).
 
 | Runs                                                                    | Inherits                                                                                                                                                                                                     | Does not inherit or fix                                                                                                                          |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Behaviors a test or a measured run has shown, listed per fixture below. | The PHP 8.5 engine, core security fixes on code paths that go through core, platform isolation, the host's deny-by-default guards, and the rule that an access callback that cannot be translated is a deny. | The module's own logic and its vulnerabilities, contrib advisories after Drupal 7 support ended, bundled third-party libraries, and performance. |
+
+## Joomla and WordPress
+
+- Pages match. WordPress 4.7, 4.9, 5.9, 6.9 and 7.2, and Joomla 3.10, 4.4 and 5.4, installed once as shipped on an older PHP and once rewritten on PHP 8.5, show the same visible text on the pages read, signed out and as an administrator. Evidence: `scripts/differential/sites.ts`, in CI. Form submissions are not compared.
+- Joomla extensions install and render. K2, JEA, Testimonials, Weblinks and a fixture component on Joomla 5.4 and 6.2; K2, JEA and the fixture on Joomla 4.4. Evidence: `scripts/joomla/rows.ts --third-party`, in CI.
+- PHP behavior. Recorded cases give the same output through anachron on PHP 8.5 as on PHP 5.6 to 8.4 natively, apart from the ones listed in `differential/known.json`. Evidence: `differential/compare.php`, in CI.
+- Not claimed: any WordPress plugin outside the ones named in the harnesses, and any Joomla template.
 
 ## Runs
 

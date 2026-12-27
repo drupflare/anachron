@@ -1,6 +1,6 @@
 {
 	"name": "drupflare/anachron",
-	"description": "Runs legacy Drupal code on a current Drupal core: removed-function polyfills, hook and route bridges, and a staged path to native code.",
+	"description": "Runs legacy Drupal, Joomla, WordPress and PHP code on current platforms: removed-function polyfills, source rewrites and CMS bridges.",
 	"type": "library",
 	"license": "MIT",
 	"keywords": [
