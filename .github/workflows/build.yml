@@ -101,10 +101,10 @@ jobs:
         version: ['']
         include:
           - cms: joomla
-            php: '8.3'
+            php: '8.5'
             version: '4.4.14'
           - cms: joomla
-            php: '8.3'
+            php: '8.5'
             version: '5.4.12'
 
     steps:
@@ -262,12 +262,12 @@ jobs:
             strip: 0
           - cms: joomla
             version: '4.4.14'
-            php: '8.3'
+            php: '8.5'
             archive: https://github.com/joomla/joomla-cms/releases/download/4.4.14/Joomla_4.4.14-Stable-Full_Package.tar.gz
             strip: 0
           - cms: joomla
             version: '5.4.12'
-            php: '8.3'
+            php: '8.5'
             archive: https://github.com/joomla/joomla-cms/releases/download/5.4.12/Joomla_5.4.12-Stable-Full_Package.tar.gz
             strip: 0
           - cms: joomla
@@ -357,17 +357,20 @@ jobs:
           - cms: joomla
             version: '4.4.14'
             sites: true
-            php: '8.2'
+            php: '8.5'
             extra: ''
+            args: '--third-party'
           - cms: joomla
             version: '5.4.12'
             sites: true
-            php: '8.3'
+            php: '8.5'
             extra: ''
+            args: '--third-party'
           - cms: joomla
             version: '6.2.0'
-            php: '8.4'
+            php: '8.5'
             extra: ''
+            args: '--third-party'
           - cms: wordpress
             version: '4.7.40'
             sites: true
@@ -386,6 +389,7 @@ jobs:
             extra: ''
           - cms: wordpress
             version: '6.9.12'
+            sites: true
             php: '8.5'
             extra: ''
           - cms: wordpress
@@ -435,7 +439,7 @@ jobs:
           ANACHRON_WP_LOCALE: ${{ matrix.locale }}
         run: |
           bun install --frozen-lockfile
-          bun run scripts/${{ matrix.cms }}/rows.ts
+          bun run scripts/${{ matrix.cms }}/rows.ts ${{ matrix.args }}
       - name: Compare the Shipped and Rewritten Site
         if: matrix.sites
         env:
