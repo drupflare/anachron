@@ -1,0 +1,17 @@
+ARG CMS_VERSION
+ARG RELEASE_PHP
+FROM joomla:${CMS_VERSION}-php${RELEASE_PHP}-apache AS release
+
+FROM php:8.5-cli AS rewrite
+COPY bin /anachron/bin
+COPY src /anachron/src
+COPY --from=release /usr/src/joomla /release
+RUN php /anachron/bin/rewrite-syntax.php /release /rewritten --php-only
+
+FROM joomla:php8.5-apache
+ARG CMS_VERSION
+ENV JOOMLA_VERSION=${CMS_VERSION}
+RUN mv /usr/src/joomla /usr/src/joomla-latest
+COPY --from=rewrite /rewritten /usr/src/joomla
+# the rewritten core calls the polyfills, the installer included
+COPY scripts/wordpress/anachron.ini /usr/local/etc/php/conf.d/anachron.ini

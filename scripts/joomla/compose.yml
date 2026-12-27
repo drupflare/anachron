@@ -14,7 +14,7 @@ services:
       - db:/var/lib/mysql
 
   joomla:
-    image: joomla:${CMS_VERSION:-6.2}-php${JOOMLA_PHP:-8.4}-apache
+    image: ${ANACHRON_JOOMLA_IMAGE:-joomla:${CMS_VERSION:-6.2}-php${JOOMLA_PHP:-8.4}-apache}
     mem_limit: 2g
     cpus: 2
     depends_on:

@@ -2,7 +2,7 @@
 // loaded from the site's libraries/bootstrap.php (off = file without the line, on = with it).
 // Brings the anachron-joomla compose project up when it is not running.
 // Usage: bun scripts/joomla/rows.ts [--out <dir>] [--third-party]
-// Default runs the local com_legacydemo fixture only. --third-party adds the pinned GitHub rows (reports only).
+// Default runs the local com_legacydemo fixture only. --third-party adds the pinned GitHub rows.
 // Exit 1 when a row in EXPECTED_PASS fails; every other row only reports.
 // CMS_VERSION picks the image; a 3.x version runs j3.ts instead, since its installer and CLI differ.
 
@@ -18,6 +18,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fetchPinned, SOURCES } from './sources';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '../..');
@@ -39,33 +40,9 @@ const outDir = resolve(
 );
 mkdirSync(join(outDir, 'zips'), { recursive: true });
 
-// Pinned sources. Each is fetched by commit sha into a temp directory; nothing comes from a local path.
-const SOURCES = {
-	jea: {
-		repo: 'JoomlaEstateAgency/com_jea',
-		sha: 'a0b96480d7dee6a526eeec9e5eff7cc023cc9e03',
-		subdir: ''
-	},
-	testimonials: {
-		repo: 'joomplace/joomla-testimonials',
-		sha: '969486274ae500a99bcd771d40bb82e41f468a1c',
-		subdir: 'com_testimonials'
-	},
-	k2: { repo: 'getk2/k2', sha: '90726aa48d9aca0a2a705fc7796be92f826500a5', subdir: '' },
-	weblinks: {
-		repo: 'joomla-extensions/weblinks',
-		sha: '0ec12bf0d73060d06b2cbafb5d88d6d069b05b68',
-		subdir: 'src'
-	}
-} as const;
-
 type Arm = 'anachron-off' | 'anachron-on';
 type StepName = 'install' | 'anon' | 'auth' | 'admin' | 'form';
 
-// Rows that must pass on the anachron-on arm. The exit code depends on these alone.
-const EXPECTED_PASS: Array<{ extension: string; arm: Arm; step: StepName }> = (
-	['install', 'anon', 'auth', 'admin', 'form'] as const
-).map((step) => ({ extension: 'com_legacydemo', arm: 'anachron-on', step }));
 type Hit = { level: string; message: string; file: string; line: number };
 type Ext = { id: string; source: keyof typeof SOURCES | 'local'; front: string; admin: string };
 type FormStep = { status: number; saved: boolean; firstBad?: Hit; warnings: number; pass: boolean };
@@ -118,6 +95,28 @@ const THIRD_PARTY: Ext[] = [
 	}
 ];
 
+// joomla 4.4 gives these two the home item's view, and the weblinks toolbar needs joomla 5
+const NEEDS_JOOMLA_5 = ['com_testimonials', 'com_weblinks'];
+const major = Number((process.env.CMS_VERSION ?? '6').split('.')[0]);
+
+// Rows that must pass on the anachron-on arm. The exit code depends on these alone.
+const EXPECTED_PASS: Array<{ extension: string; arm: Arm; step: StepName }> = [
+	...(['install', 'anon', 'auth', 'admin', 'form'] as const).map((step) => ({
+		extension: 'com_legacydemo',
+		arm: 'anachron-on' as const,
+		step
+	})),
+	...(withThirdParty ? THIRD_PARTY : [])
+		.filter((ext) => major >= 5 || !NEEDS_JOOMLA_5.includes(ext.id))
+		.flatMap((ext) =>
+			(['install', 'anon', 'auth', 'admin'] as const).map((step) => ({
+				extension: ext.id,
+				arm: 'anachron-on' as const,
+				step
+			}))
+		)
+];
+
 const EXTENSIONS: Ext[] = [
 	{
 		id: 'com_legacydemo',
@@ -130,7 +129,7 @@ const EXTENSIONS: Ext[] = [
 ];
 
 async function run(cmd: string[], cwd?: string): Promise<{ code: number; out: string }> {
-	const p = Bun.spawn(cmd, { stdout: 'pipe', stderr: 'pipe', cwd });
+	const p = Bun.spawn(cmd, { stdout: 'pipe', stderr: 'pipe', cwd, env: process.env });
 	const [out, err] = await Promise.all([
 		new Response(p.stdout).text(),
 		new Response(p.stderr).text()
@@ -141,20 +140,6 @@ async function run(cmd: string[], cwd?: string): Promise<{ code: number; out: st
 async function mustRun(cmd: string[], cwd?: string): Promise<void> {
 	const r = await run(cmd, cwd);
 	if (r.code !== 0) throw new Error(`${cmd.join(' ')} failed: ${r.out.trim()}`);
-}
-
-// fetches one commit by sha; the directory is a throwaway checkout
-async function fetchPinned(key: keyof typeof SOURCES, root: string): Promise<string> {
-	const src = SOURCES[key];
-	const dir = join(root, key);
-	mkdirSync(dir, { recursive: true });
-	await mustRun(['git', 'init', '-q'], dir);
-	await mustRun(
-		['git', 'fetch', '-q', '--depth', '1', `https://github.com/${src.repo}.git`, src.sha],
-		dir
-	);
-	await mustRun(['git', 'checkout', '-q', 'FETCH_HEAD'], dir);
-	return join(dir, src.subdir);
 }
 
 // the weblinks source is a package tree; lay out the component the way its manifest expects
@@ -484,7 +469,30 @@ async function setAnachron(on: boolean, scratch: string) {
 const settle = () => Bun.sleep(3000);
 
 // brings the project up when it is not running, then waits for the front page to answer
+// joomla publishes no php 8.5 image for 4 and 5, so one is built with the release rewritten
+async function buildImage() {
+	const version = process.env.CMS_VERSION ?? '';
+	const image = `anachron-joomla:${version}-php8.5`;
+	await mustRun([
+		'docker',
+		'build',
+		'-q',
+		'--build-arg',
+		`CMS_VERSION=${version}`,
+		'--build-arg',
+		// the newest php each release has an official image for
+		`RELEASE_PHP=${major === 4 ? '8.2' : '8.3'}`,
+		'-t',
+		image,
+		'-f',
+		join(here, 'Dockerfile.php85'),
+		repoRoot
+	]);
+	process.env.ANACHRON_JOOMLA_IMAGE = image;
+}
+
 async function ensureUp() {
+	if (major < 6 && process.env.JOOMLA_PHP === '8.5') await buildImage();
 	const state = await run(['docker', 'inspect', '-f', '{{.State.Running}}', JOOMLA]);
 	if (state.code !== 0 || state.out.trim() !== 'true') {
 		await mustRun(['docker', 'compose', '-p', PROJECT, '-f', compose, 'up', '-d']);
