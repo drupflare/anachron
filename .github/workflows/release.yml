@@ -136,7 +136,7 @@ jobs:
 
             ${{ steps.changelog.outputs.changelog || github.event.inputs.changelog }}
           draft: false
-          prerelease: ${{ github.ref_name != 'master' || contains(env.VERSION, '-') || startsWith(env.VERSION, '0.') }}
+          prerelease: ${{ github.ref_name != 'master' || contains(env.VERSION, '-') || contains(github.event.inputs.suffix, '-') }}
 
   nightly-gate:
     if: github.event_name == 'schedule'
