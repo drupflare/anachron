@@ -3,7 +3,7 @@ import { join, posix } from 'node:path';
 
 const MARK = 'docs-guides';
 
-const style = `<style>.${MARK}{position:fixed;left:1rem;bottom:1rem;z-index:1000;padding:0.4rem 0.9rem;border-radius:999px;background:#c2540a;color:#fff;font:600 14px/1.4 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 12px rgb(0 0 0/.25)}.${MARK}:hover{background:#a64608}@media (prefers-color-scheme:dark){.${MARK}{background:#ff9a3c;color:#1a1510}.${MARK}:hover{background:#ff8a1f}}</style>`;
+const style = `<style>.${MARK}{position:fixed;left:1rem;bottom:1rem;z-index:1000;padding:0.4rem 0.9rem;border-radius:999px;background:#3569b0;color:#fff;font:600 14px/1.4 system-ui,sans-serif;text-decoration:none;box-shadow:0 2px 12px rgb(0 0 0/.25)}.${MARK}:hover{background:#2a548e}@media (prefers-color-scheme:dark){.${MARK}{background:#8db6ee;color:#10141c}.${MARK}:hover{background:#5b8fd6}}</style>`;
 
 /** the path from where a page's relative links resolve, its base element or else its folder, to the site root */
 function rootFrom(html: string, path: string): string {
