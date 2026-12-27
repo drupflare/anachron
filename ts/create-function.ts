@@ -6,14 +6,15 @@
  * whose two arguments are literals becomes a static closure with the same code. A double quoted
  * body may interpolate `$name` or `{$name}`; each interpolation becomes a concatenation inside the
  * single quoted literal it sits in, and the variables are passed with `use`. A call that cannot be
- * shown safe stays as written and goes to the refusal list. The PHP class is the reference;
+ * shown safe goes to the refusal list and calls `legacy_create_function()`, which runs a gettext
+ * plural rule or a literal prefix and throws for anything else. The PHP class is the reference;
  * `tests/ts/create-function.test.ts` holds this port to its output byte for byte.
  *
  * @module
  */
 import { type PhpToken, tokenize } from './php-tokens.js';
 
-/** one call that was left as written, with the line it is on and why */
+/** one call that could not become a closure, with the line it is on and why */
 export type CreateFunctionRefused = { line: number; reason: string };
 
 /** the rewritten source and the calls that stayed */
@@ -162,7 +163,9 @@ export function createFunctionSites(
 		}
 		const built = closureOf(args);
 		if (!('closure' in built)) {
+			// the helper runs the body shapes it can read and throws for the rest
 			refused.push({ line: token.line, reason: built.reason });
+			replace.set(index, 'legacy_create_function');
 			return;
 		}
 		const original = tokens

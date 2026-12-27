@@ -373,7 +373,9 @@ function syntaxPre(
 		legacyCalls: drupal7
 			? [...D7_ARRAY_CALLS, 'field_info_instance', 'field_info_instances']
 			: ['entity_delete_multiple'],
-		deprecations: {}
+		deprecations: {},
+		// drupal 7 code ran on php 5 and 7, so its comparisons keep their answer
+		numericComparisons: drupal7
 	});
 	let code = rewriteIncludes(syntax.code);
 	code = rewriteDispatch(code);

@@ -55,6 +55,7 @@ export { rewriteAddIndex } from './legacy-add-index.js';
 export { rewriteDbSelect } from './legacy-db-select.js';
 export { HOOK_INFO_SUFFIX, rewriteHookInfo } from './legacy-hook-info.js';
 export {
+	D7_ARRAY_CALLS,
 	rewriteSyntax,
 	type SyntaxOptions,
 	type SyntaxRefused,
@@ -88,6 +89,14 @@ export {
 	type TreeReport,
 	type TreeResult
 } from './rewrite-tree.js';
+export { rewriteCalls } from './joomla-calls.js';
+export { rewriteJoomlaVersion } from './joomla-version.js';
+export {
+	governs as joomla3Governs,
+	isJoomla3,
+	namesJoomla4,
+	isManifest as isJoomlaManifest
+} from './joomla3-manifest.js';
 export { LOAD_VERSION } from './load-version.js';
 export {
 	buildContext,

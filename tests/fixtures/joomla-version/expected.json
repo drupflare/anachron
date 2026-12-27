@@ -1,0 +1,158 @@
+[
+	{
+		"name": "a database import marks joomla 4",
+		"value": true
+	},
+	{
+		"name": "a qualified database name marks joomla 4",
+		"value": true
+	},
+	{
+		"name": "another vendor's namespace does not",
+		"value": false
+	},
+	{
+		"name": "a joomla 3 database call does not",
+		"value": false
+	},
+	{
+		"name": "new JVersion in a Joomla 3 package",
+		"value": "<?php $v = new \\Drupflare\\Anachron\\Joomla\\Legacy\\JVersion(); $w = new \\Drupflare\\Anachron\\Joomla\\Legacy\\JVersion;\n"
+	},
+	{
+		"name": "new JVersion elsewhere stays",
+		"value": "<?php $v = new JVersion();\n"
+	},
+	{
+		"name": "installer maximum, protected",
+		"value": "<?php class S { protected $maximumJoomlaVersion = '99'; }\n"
+	},
+	{
+		"name": "installer maximum, double quotes, public",
+		"value": "<?php class S { public $maximumJoomlaVersion = '99'; }\n"
+	},
+	{
+		"name": "installer maximum, var",
+		"value": "<?php class S { var $maximumJoomlaVersion = '99'; }\n"
+	},
+	{
+		"name": "installer maximum, static",
+		"value": "<?php class S { static $maximumJoomlaVersion = '99'; }\n"
+	},
+	{
+		"name": "a read of the maximum stays",
+		"value": "<?php $this->maximumJoomlaVersion = \"3\";\n"
+	},
+	{
+		"name": "JVERSION read in a Joomla 3 package",
+		"value": "<?php version_compare('3.10.12', '3.0', '>=');\n"
+	},
+	{
+		"name": "JVERSION read outside a Joomla 3 package stays",
+		"value": "<?php version_compare(JVERSION, '3.0', '>=');\n"
+	},
+	{
+		"name": "JVERSION as a class constant stays",
+		"value": "<?php $x = Version::JVERSION;\n"
+	},
+	{
+		"name": "JVERSION as a member stays",
+		"value": "<?php $x = $v->JVERSION;\n"
+	},
+	{
+		"name": "JVERSION declared as a constant stays",
+		"value": "<?php const JVERSION = '3';\n"
+	},
+	{
+		"name": "JVERSION called as a function stays",
+		"value": "<?php JVERSION();\n"
+	},
+	{
+		"name": "JVERSION in a string and a comment stays",
+		"value": "<?php define('JVERSION', '3'); // JVERSION\n"
+	},
+	{
+		"name": "JVERSION in a ternary is read",
+		"value": "<?php $v = $ok ? '3.10.12' : 'x';\n"
+	},
+	{
+		"name": "installer class with a version read",
+		"value": "<?php\nclass ComFooInstallerScript\n{\n\tprotected $maximumJoomlaVersion = '99';\n\n\tpublic function preflight()\n\t{\n\t\tif (version_compare('3.10.12', '3.9', '<')) {\n\t\t\treturn false;\n\t\t}\n\t}\n}\n"
+	},
+	{
+		"name": "manifest version 3 with namespace",
+		"value": true
+	},
+	{
+		"name": "manifest version 3.*",
+		"value": true
+	},
+	{
+		"name": "manifest version 4 with namespace",
+		"value": false
+	},
+	{
+		"name": "manifest version 4 with no namespace",
+		"value": false
+	},
+	{
+		"name": "manifest with no namespace",
+		"value": true
+	},
+	{
+		"name": "manifest with a commented namespace",
+		"value": true
+	},
+	{
+		"name": "manifest root",
+		"value": true
+	},
+	{
+		"name": "not a manifest",
+		"value": false
+	},
+	{
+		"name": "nearest manifest above a file",
+		"value": true
+	},
+	{
+		"name": "file at the root under a root manifest",
+		"value": false
+	},
+	{
+		"name": "file in a directory with no manifest above",
+		"value": false
+	},
+	{
+		"name": "no manifests at all",
+		"value": false
+	},
+	{
+		"name": "manifest in the file's own directory",
+		"value": false
+	},
+	{
+		"name": "installer of a later package reads a high patch",
+		"value": "<?php $ok = $this->checkVersion('Joomla!', \\Drupflare\\Anachron\\Joomla\\Calls::installerVersion()); $x = version_compare(\\Drupflare\\Anachron\\Joomla\\Calls::installerVersion(), '6.2.2', '<');"
+	},
+	{
+		"name": "installer extension check goes to the helper",
+		"value": "<?php if (!\\Drupflare\\Anachron\\Joomla\\Calls::extensionLoaded($name) || !\\Drupflare\\Anachron\\Joomla\\Calls::extensionLoaded('fileinfo') || $a->extension_loaded('x')) {}"
+	},
+	{
+		"name": "installer property default keeps the constant",
+		"value": "<?php class S { protected $min = JVERSION; }"
+	},
+	{
+		"name": "a plain file of a later package keeps both",
+		"value": "<?php $v = JVERSION; extension_loaded('gd');"
+	},
+	{
+		"name": "manifest after a doctype",
+		"value": true
+	},
+	{
+		"name": "package with no version and no namespace",
+		"value": false
+	}
+]

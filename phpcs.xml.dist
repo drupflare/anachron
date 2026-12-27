@@ -172,6 +172,35 @@
 		<exclude-pattern>src/Php/polyfills.php</exclude-pattern>
 	</rule>
 
+	<!-- JRequest::setVar() wrote the superglobals in Joomla 3, and code reads them back -->
+	<rule ref="DrupalPractice.Variables.GetRequestData">
+		<exclude-pattern>src/Joomla/Legacy/JRequest.php</exclude-pattern>
+	</rule>
+
+	<rule ref="PSR2.Classes.PropertyDeclaration.Underscore">
+		<exclude-pattern>src/Joomla/Legacy/DatabaseAwareTrait.php</exclude-pattern>
+	</rule>
+
+	<!-- joomla 3 spells this JApplication::stringURLSafe() -->
+	<rule ref="Drupal.NamingConventions.ValidFunctionName.ScopeNotCamelCaps">
+		<exclude-pattern>src/Joomla/Legacy/JApplication.php</exclude-pattern>
+	</rule>
+
+	<!-- joomla 3's JVersion exposes these names as properties, which scripts read -->
+	<rule ref="Drupal.NamingConventions.ValidVariableName">
+		<exclude-pattern>src/Joomla/Legacy/JVersion.php</exclude-pattern>
+		<!-- joomla 4 names the property $_db -->
+		<exclude-pattern>src/Joomla/Legacy/DatabaseAwareTrait.php</exclude-pattern>
+	</rule>
+	<rule ref="Drupal.Commenting.VariableComment">
+		<exclude-pattern>src/Joomla/Legacy/JVersion.php</exclude-pattern>
+	</rule>
+
+	<!-- a registration script declares no symbol, so a file header would only restate its name -->
+	<rule ref="Drupal.Commenting.FileComment">
+		<exclude-pattern>src/Joomla/Html/register.php</exclude-pattern>
+	</rule>
+
 	<rule ref="Drupal.Commenting.FunctionComment.Missing">
 		<exclude-pattern>tests/*</exclude-pattern>
 	</rule>
