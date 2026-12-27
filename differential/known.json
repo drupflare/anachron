@@ -1,0 +1,9 @@
+{
+	"breaking/null-property": "PHP 8 will not create an object from a write on null, and no rewrite adds one",
+	"breaking/substr-past-end": "PHP 8 answers an empty string past the end where PHP 7 answered false",
+	"breaking/str-split-empty": "PHP 8.2 answers no elements for an empty string",
+	"wp/string-number-compare": "two literals are left to PHP 8; only a variable or a call beside a number literal is rewritten",
+	"wp/concat-precedence": "PHP 8 binds + before . and no rewrite adds the parentheses",
+	"wp/foreach-pointer": "PHP 5.6 moved the array pointer in foreach and 7.0 stopped; anachron follows 7",
+	"wp/sort-stability": "PHP 8 sorts are stable and older orders of equal items were not"
+}

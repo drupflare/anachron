@@ -10,8 +10,9 @@
  * PHP version, with or without a baseline- prefix. For each case under differential/cases the
  * script needs every baseline from PHP 5.6 to 7.4 to agree, rewrites the case with the syntax and
  * deprecation rewriters, runs it here with the polyfills loaded, and fails when the output differs
- * from the baseline. A baseline from PHP 8.0 or later is reported only, as the code run without
- * anachron. A summary table goes to standard output and to the GitHub step summary when set.
+ * from the baseline. A case named in known.json is expected to fail for the reason given there, and
+ * fails the run once it stops. A baseline from PHP 8.0 or later is reported only, as the code run
+ * without anachron. A summary table goes to standard output and to the GitHub step summary when set.
  */
 
 declare(strict_types=1);
@@ -63,13 +64,21 @@ if ($missing !== []) {
 }
 
 $polyfills = dirname(__DIR__) . '/src/Php/polyfills.php';
-$rewriter = new SyntaxRewriter(null, [], new DeprecationRewriter());
+// what `rewrite-syntax.php --php-only` runs
+$rewriter = new SyntaxRewriter(
+	deprecations: new DeprecationRewriter(),
+	legacyCalls: SyntaxRewriter::D7_ARRAY_CALLS,
+	numericComparisons: true,
+);
 $work = sys_get_temp_dir() . '/anachron-differential-compare-' . getmypid();
 mkdir($work, 0777, true);
 $rows = [];
 $failures = [];
-foreach (glob(__DIR__ . '/cases/*.php') ?: [] as $case) {
-	$name = basename($case, '.php');
+$known = json_decode((string) file_get_contents(__DIR__ . '/known.json'), true);
+$cases = array_merge(glob(__DIR__ . '/cases/*.php') ?: [], glob(__DIR__ . '/cases/*/*.php') ?: []);
+foreach ($cases as $case) {
+	$name = substr($case, strlen(__DIR__ . '/cases/'), -4);
+	$found = [];
 	$expected = null;
 	$first = '';
 	foreach ($era as $version) {
@@ -78,15 +87,15 @@ foreach (glob(__DIR__ . '/cases/*.php') ?: [] as $case) {
 			$expected = $output;
 			$first = $version;
 		} elseif ($output !== $expected) {
-			$failures[] = "$name: PHP $version differs from PHP $first, so there is no single baseline";
+			$found[] = "$name: PHP $version differs from PHP $first, so there is no single baseline";
 		}
 	}
-	$file = "$work/$name.php";
+	$file = $work . '/' . str_replace('/', '-', $name) . '.php';
 	file_put_contents($file, $rewriter->rewrite((string) file_get_contents($case)));
 	$here = differential_run($file, $polyfills);
 	$matches = $here === $expected;
 	if (!$matches) {
-		$failures[] =
+		$found[] =
 			"$name: PHP " .
 			PHP_VERSION .
 			' with anachron prints ' .
@@ -101,7 +110,14 @@ foreach (glob(__DIR__ . '/cases/*.php') ?: [] as $case) {
 		$output = (string) file_get_contents($versions[$version] . "/cases/$name.out");
 		$native[] = $version . ($output === $expected ? ' same' : ' differs');
 	}
-	$rows[] = [$name, $matches ? 'same' : 'DIFFERS', implode(', ', $native)];
+	$expectedToDiffer = isset($known[$name]);
+	if (!$expectedToDiffer) {
+		array_push($failures, ...$found);
+	} elseif ($found === []) {
+		$failures[] = "$name: listed in known.json and now matches, so remove it";
+	}
+	$result = $found === [] ? 'same' : ($expectedToDiffer ? "known: {$known[$name]}" : 'DIFFERS');
+	$rows[] = [$name, $result, implode(', ', $native)];
 }
 
 $lines = [

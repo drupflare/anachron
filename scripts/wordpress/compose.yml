@@ -1,0 +1,47 @@
+name: anachron-wp
+
+services:
+  db:
+    image: mariadb:11.8.3
+    environment:
+      MARIADB_ROOT_PASSWORD: anachron-root-local
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: anachron-wp-local
+    volumes:
+      - db:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:php8.5-apache
+    depends_on:
+      - db
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: anachron-wp-local
+      WORDPRESS_DEBUG: '${ANACHRON_WP_DEBUG-1}'
+    ports:
+      - '${ANACHRON_WP_PORT:-8961}:80'
+    volumes:
+      - wp:/var/www/html
+      - ../../src/Php:/anachron/src/Php:ro
+      - ./anachron.ini:/usr/local/etc/php/conf.d/anachron.ini:ro
+
+  cli:
+    image: wordpress:cli-php8.5
+    depends_on:
+      - db
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: anachron-wp-local
+    volumes:
+      - wp:/var/www/html
+      - ../../src/Php:/anachron/src/Php:ro
+      - ./anachron.ini:/usr/local/etc/php/conf.d/anachron.ini:ro
+
+volumes:
+  db:
+  wp:

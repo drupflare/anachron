@@ -1,0 +1,88 @@
+name: anachron-sites
+
+services:
+  db-native:
+    image: mariadb:11.8.3
+    mem_limit: 1g
+    environment:
+      MARIADB_ROOT_PASSWORD: anachron-root-local
+      MARIADB_DATABASE: site
+      MARIADB_USER: site
+      MARIADB_PASSWORD: site-local
+
+  db-anachron:
+    image: mariadb:11.8.3
+    mem_limit: 1g
+    environment:
+      MARIADB_ROOT_PASSWORD: anachron-root-local
+      MARIADB_DATABASE: site
+      MARIADB_USER: site
+      MARIADB_PASSWORD: site-local
+
+  native:
+    image: wordpress:php${NATIVE_PHP:-7.4}-apache
+    mem_limit: 1g
+    entrypoint: ${SITE_ENTRYPOINT:-docker-entrypoint.sh}
+    command: apache2-foreground
+    depends_on:
+      - db-native
+    environment:
+      WORDPRESS_DB_HOST: db-native
+      WORDPRESS_DB_NAME: site
+      WORDPRESS_DB_USER: site
+      WORDPRESS_DB_PASSWORD: site-local
+    ports:
+      - '${NATIVE_PORT:-8941}:80'
+    volumes:
+      - native:/var/www/html
+      - ./site.ini:/usr/local/etc/php/conf.d/site.ini:ro
+
+  anachron:
+    image: wordpress:php8.5-apache
+    mem_limit: 1g
+    entrypoint: ${SITE_ENTRYPOINT:-docker-entrypoint.sh}
+    command: apache2-foreground
+    depends_on:
+      - db-anachron
+    environment:
+      WORDPRESS_DB_HOST: db-anachron
+      WORDPRESS_DB_NAME: site
+      WORDPRESS_DB_USER: site
+      WORDPRESS_DB_PASSWORD: site-local
+    ports:
+      - '${ANACHRON_PORT:-8942}:80'
+    volumes:
+      - anachron:/var/www/html
+      - ./site.ini:/usr/local/etc/php/conf.d/site.ini:ro
+      - ../../src:/anachron/src:ro
+      - ../wordpress/anachron.ini:/usr/local/etc/php/conf.d/anachron.ini:ro
+
+  native-cli:
+    image: wordpress:cli-php7.4
+    depends_on:
+      - db-native
+    environment:
+      WORDPRESS_DB_HOST: db-native
+      WORDPRESS_DB_NAME: site
+      WORDPRESS_DB_USER: site
+      WORDPRESS_DB_PASSWORD: site-local
+    volumes:
+      - native:/var/www/html
+
+  anachron-cli:
+    image: wordpress:cli-php8.5
+    depends_on:
+      - db-anachron
+    environment:
+      WORDPRESS_DB_HOST: db-anachron
+      WORDPRESS_DB_NAME: site
+      WORDPRESS_DB_USER: site
+      WORDPRESS_DB_PASSWORD: site-local
+    volumes:
+      - anachron:/var/www/html
+      - ../../src/Php:/anachron/src/Php:ro
+      - ../wordpress/anachron.ini:/usr/local/etc/php/conf.d/anachron.ini:ro
+
+volumes:
+  native:
+  anachron:

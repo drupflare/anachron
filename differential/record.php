@@ -26,8 +26,12 @@ foreach ([$out, $out . '/cases'] as $dir) {
 	}
 }
 
-foreach (glob($root . '/cases/*.php') as $case) {
-	$name = basename($case, '.php');
+// a subfolder of cases groups them, and its name is part of the case name
+foreach (array_merge(glob($root . '/cases/*.php'), glob($root . '/cases/*/*.php')) as $case) {
+	$name = substr($case, strlen($root . '/cases/'), -4);
+	if (!is_dir(dirname($out . '/cases/' . $name))) {
+		mkdir(dirname($out . '/cases/' . $name), 0777, true);
+	}
 	$lines = [];
 	exec(
 		$php . ' -d display_errors=0 -d error_reporting=0 ' . escapeshellarg($case) . ' 2>&1',
@@ -81,7 +85,7 @@ file_put_contents(
 echo 'PHP ' .
 	PHP_VERSION .
 	': ' .
-	count(glob($out . '/cases/*.out')) .
+	count(array_merge(glob($out . '/cases/*.out'), glob($out . '/cases/*/*.out'))) .
 	' cases recorded, ' .
 	count($failures) .
 	" fixture parse failures inside an era range\n";
