@@ -11,6 +11,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fetchPinned } from '../joomla/sources';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -86,6 +87,20 @@ const PAGES: Record<string, { visitor: string[]; admin: string[] }> = {
 		]
 	}
 };
+
+// joomla 3 extensions, installed on a joomla 3 core; their pages are compared with the rest
+const EXTENSIONS = [
+	{ id: 'com_legacydemo', front: 'index.php?option=com_legacydemo&view=legacydemo' },
+	{ id: 'com_testimonials', front: 'index.php?option=com_testimonials' },
+	// last: a failed k2 install leaves its plugins enabled for every later page
+	{ id: 'com_k2', front: 'index.php?option=com_k2&view=itemlist' }
+];
+if (cms === 'joomla' && major === 3) {
+	for (const ext of EXTENSIONS) {
+		PAGES.joomla!.visitor.push(ext.front);
+		PAGES.joomla!.admin.push(`administrator/index.php?option=${ext.id}`);
+	}
+}
 
 const ARMS = [
 	{ name: 'native', port: process.env.NATIVE_PORT ?? '8941', rewritten: false },
@@ -364,6 +379,48 @@ ${article()}`);
 	}
 }
 
+/** joomla 3 has no installer on the command line, so each goes in through the administrator */
+async function installExtensions(): Promise<void> {
+	const root = join(outDir, 'extensions');
+	const sources: [string, string][] = [
+		['com_legacydemo', join(here, '../../tests/fixtures/joomla/com_legacydemo')]
+	];
+	// the pinned jea release needs joomla 4, so it is not here
+	for (const key of ['testimonials', 'k2'] as const) {
+		sources.push([`com_${key}`, await fetchPinned(key, root)]);
+	}
+	const trees = new Map<string, Record<Arm['name'], string>>();
+	for (const [id, from] of sources) {
+		const rewritten = join(outDir, 'extensions-rewritten', id);
+		await rewrite(from, rewritten);
+		trees.set(id, { native: from, anachron: rewritten });
+	}
+	for (const arm of ARMS) {
+		const admin = visitor(arm);
+		await until(`${arm.name} to answer`, () => admin(''));
+		if (!(await signIn(admin))) throw new Error(`${arm.name}: could not sign in`);
+		for (const ext of EXTENSIONS) {
+			const at = `/var/www/html/tmp/install-${ext.id}`;
+			await dc(['cp', `${trees.get(ext.id)![arm.name]}/.`, `${arm.name}:${at}`]);
+			await dc(['exec', '-T', arm.name, 'chown', '-R', 'www-data:www-data', at]);
+			const page = 'administrator/index.php?option=com_installer&view=install';
+			const token = (await admin(page)).html.match(/name="([0-9a-f]{32})" value="1"/)?.[1];
+			const after = await admin(
+				page,
+				new URLSearchParams({
+					install_directory: at,
+					installtype: 'folder',
+					task: 'install.install',
+					[token ?? 'token']: '1'
+				})
+			);
+			const ok = /was successful/.test(after.html);
+			console.log(`install\t${arm.name}\t${ext.id}\t${ok ? 'pass' : 'fail'}`);
+			if (!ok) throw new Error(visible(after.html, arm).slice(0, 40).join(' | '));
+		}
+	}
+}
+
 type Page = { status: number; lines: string[] };
 
 /** a browser that keeps its own cookies and follows redirects */
@@ -494,6 +551,7 @@ let differing = 0;
 try {
 	if (cms === 'joomla') await installJoomla();
 	else await installWordPress();
+	if (cms === 'joomla' && major === 3) await installExtensions();
 	const native = await crawl(ARMS[0]);
 	const anachron = await crawl(ARMS[1]);
 	const report: Record<string, unknown> = {};
