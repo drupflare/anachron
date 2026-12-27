@@ -85,7 +85,7 @@ jobs:
         run: ./vendor/bin/phpunit --testsuite unit,integration
 
   legacy:
-    name: Legacy Code on Drupal 11 (PHP ${{ matrix.php }})
+    name: Legacy Code (${{ matrix.cms }} ${{ matrix.version }}, PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: lint
@@ -96,7 +96,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        cms: ['drupal', 'joomla', 'wordpress']
         php: ['8.3', '8.4', '8.5']
+        version: ['']
+        include:
+          - cms: joomla
+            php: '8.3'
+            version: '4.4.14'
+          - cms: joomla
+            php: '8.3'
+            version: '5.4.12'
 
     steps:
       - uses: actions/checkout@v7
@@ -104,7 +113,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: json, mbstring, dom, xml, pdo_sqlite, gd, curl, tokenizer
+          extensions: json, mbstring, dom, xml, simplexml, pdo_sqlite, gd, curl, tokenizer
           coverage: none
       - name: Cache Composer Downloads
         uses: actions/cache@v6
@@ -114,8 +123,17 @@ jobs:
           restore-keys: composer-${{ matrix.php }}-
       - name: Install Composer Dependencies
         run: composer install --no-interaction --no-progress
-      - name: Run Drupal 7, 8, 9 and 10 Fixtures
-        run: ./vendor/bin/phpunit --testsuite legacy --display-skipped
+      - name: Fetch Joomla
+        if: matrix.cms == 'joomla'
+        env:
+          VERSION: ${{ matrix.version || '6.2.0' }}
+        run: |
+          curl -fsSL --retry 3 "https://github.com/joomla/joomla-cms/releases/download/$VERSION/Joomla_$VERSION-Stable-Full_Package.tar.gz" -o /tmp/joomla.tar.gz
+          mkdir -p "$RUNNER_TEMP/joomla"
+          tar -xzf /tmp/joomla.tar.gz -C "$RUNNER_TEMP/joomla"
+          echo "JOOMLA_ROOT=$RUNNER_TEMP/joomla" >> "$GITHUB_ENV"
+      - name: Run Legacy Fixtures
+        run: ./vendor/bin/phpunit --testsuite legacy-${{ matrix.cms }} --display-skipped
 
   scripts:
     name: Tooling Tests
@@ -209,8 +227,8 @@ jobs:
       - name: Compare anachron with the Native Baselines
         run: php differential/compare.php baselines
 
-  classes:
-    name: Class Loading Gate (Drupal ${{ matrix.drupal }})
+  load:
+    name: Load Gate (${{ matrix.cms }} ${{ matrix.version }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: lint
@@ -222,12 +240,66 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - drupal: '11.4.11'
+          - cms: drupal
+            version: '11.4.11'
             php: '8.3'
-          - drupal: '11.5.1'
+            archive: https://ftp.drupal.org/files/projects/drupal-11.4.11.tar.gz
+            strip: 1
+          - cms: drupal
+            version: '11.5.1'
             php: '8.4'
-          - drupal: '12.0.1'
+            archive: https://ftp.drupal.org/files/projects/drupal-11.5.1.tar.gz
+            strip: 1
+          - cms: drupal
+            version: '12.0.1'
             php: '8.5'
+            archive: https://ftp.drupal.org/files/projects/drupal-12.0.1.tar.gz
+            strip: 1
+          - cms: joomla
+            version: '3.10.12'
+            php: '8.5'
+            archive: https://github.com/joomla/joomla-cms/releases/download/3.10.12/Joomla_3.10.12-Stable-Full_Package.tar.gz
+            strip: 0
+          - cms: joomla
+            version: '4.4.14'
+            php: '8.3'
+            archive: https://github.com/joomla/joomla-cms/releases/download/4.4.14/Joomla_4.4.14-Stable-Full_Package.tar.gz
+            strip: 0
+          - cms: joomla
+            version: '5.4.12'
+            php: '8.3'
+            archive: https://github.com/joomla/joomla-cms/releases/download/5.4.12/Joomla_5.4.12-Stable-Full_Package.tar.gz
+            strip: 0
+          - cms: joomla
+            version: '6.2.0'
+            php: '8.5'
+            archive: https://github.com/joomla/joomla-cms/releases/download/6.2.0/Joomla_6.2.0-Stable-Full_Package.tar.gz
+            strip: 0
+          - cms: wordpress
+            version: '4.7.40'
+            php: '8.5'
+            archive: https://wordpress.org/wordpress-4.7.40.tar.gz
+            strip: 1
+          - cms: wordpress
+            version: '4.9.36'
+            php: '8.4'
+            archive: https://wordpress.org/wordpress-4.9.36.tar.gz
+            strip: 1
+          - cms: wordpress
+            version: '5.9.21'
+            php: '8.3'
+            archive: https://wordpress.org/wordpress-5.9.21.tar.gz
+            strip: 1
+          - cms: wordpress
+            version: '6.9.12'
+            php: '8.4'
+            archive: https://wordpress.org/wordpress-6.9.12.tar.gz
+            strip: 1
+          - cms: wordpress
+            version: '7.2'
+            php: '8.5'
+            archive: https://wordpress.org/wordpress-7.2.tar.gz
+            strip: 1
 
     steps:
       - uses: actions/checkout@v7
@@ -235,27 +307,27 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: json, mbstring, dom, xml, tokenizer
+          extensions: json, mbstring, dom, xml, simplexml, tokenizer
           coverage: none
-      - name: Cache Drupal Tree
-        id: drupal
+      - name: Cache CMS Tree
+        id: tree
         uses: actions/cache@v6
         with:
-          path: drupal-root
-          key: drupal-${{ matrix.drupal }}
-      - name: Fetch Drupal Tree
-        if: steps.drupal.outputs.cache-hit != 'true'
+          path: cms-root
+          key: ${{ matrix.cms }}-${{ matrix.version }}
+      - name: Fetch CMS Tree
+        if: steps.tree.outputs.cache-hit != 'true'
         run: |
-          curl -fsSL --retry 3 "https://ftp.drupal.org/files/projects/drupal-${{ matrix.drupal }}.tar.gz" -o /tmp/drupal.tar.gz
-          mkdir -p drupal-root
-          tar -xzf /tmp/drupal.tar.gz --strip-components=1 -C drupal-root
-      - name: Load Every Class Against Real Drupal
-        run: php tests/load-classes.php ./drupal-root
+          curl -fsSL --retry 3 "${{ matrix.archive }}" -o /tmp/cms.tar.gz
+          mkdir -p cms-root
+          tar -xzf /tmp/cms.tar.gz --strip-components=${{ matrix.strip }} -C cms-root
+      - name: Load Every Class Against the CMS
+        run: php tests/load-classes.php ./cms-root --cms ${{ matrix.cms }}
 
   smoke:
-    name: Site Smoke Test (Drupal ${{ matrix.drupal }})
+    name: Site Smoke Test (${{ matrix.cms }} ${{ matrix.version }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     needs: lint
 
     permissions:
@@ -265,19 +337,67 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - drupal: '11.4.14'
+          - cms: drupal
+            version: '11.4.14'
             php: '8.3'
             extra: ''
-          - drupal: '11.5.1'
+          - cms: drupal
+            version: '11.5.1'
             php: '8.4'
             extra: ''
-          - drupal: '12.0.1'
+          - cms: drupal
+            version: '12.0.1'
             php: '8.5'
             extra: 'drupal/search:1.0.0'
+          - cms: joomla
+            version: '3.10.12'
+            sites: true
+            php: '8.5'
+            extra: ''
+          - cms: joomla
+            version: '4.4.14'
+            sites: true
+            php: '8.2'
+            extra: ''
+          - cms: joomla
+            version: '5.4.12'
+            sites: true
+            php: '8.3'
+            extra: ''
+          - cms: joomla
+            version: '6.2.0'
+            php: '8.4'
+            extra: ''
+          - cms: wordpress
+            version: '4.7.40'
+            sites: true
+            php: '8.5'
+            extra: ''
+            locale: 'de_DE'
+          - cms: wordpress
+            version: '4.9.36'
+            sites: true
+            php: '8.5'
+            extra: ''
+          - cms: wordpress
+            version: '5.9.21'
+            sites: true
+            php: '8.5'
+            extra: ''
+          - cms: wordpress
+            version: '6.9.12'
+            php: '8.5'
+            extra: ''
+          - cms: wordpress
+            version: '7.2'
+            sites: true
+            php: '8.5'
+            extra: ''
 
     steps:
       - uses: actions/checkout@v7
       - name: Set up PHP
+        if: matrix.cms == 'drupal'
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -285,11 +405,13 @@ jobs:
           tools: composer
           coverage: none
       - name: Create the Drupal Site
+        if: matrix.cms == 'drupal'
         run: |
-          composer create-project "drupal/recommended-project:${{ matrix.drupal }}" site --no-interaction --no-progress
+          composer create-project "drupal/recommended-project:${{ matrix.version }}" site --no-interaction --no-progress
           cd site
           php web/core/scripts/dr install minimal --no-interaction
       - name: Require anachron
+        if: matrix.cms == 'drupal'
         working-directory: site
         run: |
           composer config audit.block-insecure false
@@ -298,4 +420,24 @@ jobs:
           mkdir -p web/modules/custom
           cp -R "$GITHUB_WORKSPACE/tests/fixtures/retrofit/include_hooks_example" "$GITHUB_WORKSPACE/tests/fixtures/retrofit/compile_alter_example" "$GITHUB_WORKSPACE/tests/fixtures/retrofit/requirements_example" web/modules/custom/
       - name: Run the Smoke Checks
+        if: matrix.cms == 'drupal'
         run: php smoke/drive.php "$PWD/site"
+      - name: Set up Bun
+        if: matrix.cms != 'drupal'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 'latest'
+      - name: Run the Container Rows
+        if: matrix.cms != 'drupal'
+        env:
+          CMS_VERSION: ${{ matrix.version }}
+          JOOMLA_PHP: ${{ matrix.php }}
+          ANACHRON_WP_LOCALE: ${{ matrix.locale }}
+        run: |
+          bun install --frozen-lockfile
+          bun run scripts/${{ matrix.cms }}/rows.ts
+      - name: Compare the Shipped and Rewritten Site
+        if: matrix.sites
+        env:
+          CMS_VERSION: ${{ matrix.version }}
+        run: bun run scripts/differential/sites.ts --cms ${{ matrix.cms }}

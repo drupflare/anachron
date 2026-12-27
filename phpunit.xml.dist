@@ -20,8 +20,16 @@
 		<testsuite name="integration">
 			<directory>tests/Drupal/Integration</directory>
 		</testsuite>
-		<testsuite name="legacy">
+		<testsuite name="legacy-drupal">
 			<directory>tests/Legacy</directory>
+			<exclude>tests/Legacy/Joomla</exclude>
+			<exclude>tests/Legacy/WordPress</exclude>
+		</testsuite>
+		<testsuite name="legacy-joomla">
+			<directory>tests/Legacy/Joomla</directory>
+		</testsuite>
+		<testsuite name="legacy-wordpress">
+			<directory>tests/Legacy/WordPress</directory>
 		</testsuite>
 	</testsuites>
 	<source>
