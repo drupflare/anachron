@@ -50,9 +50,7 @@
 		},
 		"files": [
 			"src/Php/polyfills.php",
-			"src/Drupal/constants.php",
-			"src/Drupal/functions.php",
-			"src/Drupal/bootstrap.php"
+			"src/composer.php"
 		]
 	},
 	"autoload-dev": {
