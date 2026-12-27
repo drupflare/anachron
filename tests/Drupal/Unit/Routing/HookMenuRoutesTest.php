@@ -2,6 +2,8 @@
 
 namespace Drupflare\Anachron\Tests\Drupal\Unit\Routing;
 
+use Drupal\Component\Datetime\Time;
+use Drupal\Core\Cache\MemoryBackend;
 use Drupal\Core\Cache\NullBackend;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Routing\RouteBuildEvent;
@@ -57,6 +59,38 @@ class HookMenuRoutesTest extends TestCase
 			$route->getDefaults(),
 		);
 		self::assertEquals(['_access' => 'TRUE'], $route->getRequirements());
+	}
+
+	public function testARouterRebuildReadsTheHookMenuOfCodeDeliveredSinceTheLastOne(): void
+	{
+		require_once __DIR__ . '/fixtures/views_ui_wildcard_menu.php';
+		$delivered = false;
+		$moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+		$moduleHandler
+			->method('invokeAllWith')
+			->willReturnCallback(static function (string $hook, callable $callback) use (
+				&$delivered,
+			): void {
+				if ($hook === 'menu' && $delivered) {
+					$callback('anachron_views_ui_menu', 'anachron_views_ui');
+				}
+			});
+		$cache = new MemoryBackend(new Time());
+		$before = new RouteCollection();
+		(new HookMenuRoutes(
+			$moduleHandler,
+			new HookMenuRegistry($moduleHandler, $cache),
+		))->onAlterRoutes(new RouteBuildEvent($before));
+		self::assertCount(0, $before);
+
+		$delivered = true;
+		$after = new RouteCollection();
+		(new HookMenuRoutes(
+			$moduleHandler,
+			new HookMenuRegistry($moduleHandler, $cache),
+		))->onAlterRoutes(new RouteBuildEvent($after));
+
+		self::assertNotCount(0, $after);
 	}
 
 	public function testAViewsUiWildcardItemAlsoRoutesTheSegmentsAfterIt(): void

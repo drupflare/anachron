@@ -29,6 +29,7 @@ final class HookMenuRoutes extends RouteSubscriberBase
 		PhaseTrace::around(
 			'hook_menu routes',
 			function () use ($collection): void {
+				$this->hookMenuRegistry->reset();
 				$registry = $this->hookMenuRegistry->get();
 				foreach ($registry as $module => $routes) {
 					foreach ($routes as $path => $definition) {

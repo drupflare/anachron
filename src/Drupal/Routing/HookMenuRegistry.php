@@ -10,6 +10,8 @@ use Drupflare\Anachron\Php\PhaseTrace;
 
 final class HookMenuRegistry
 {
+	private const CID = 'retrofit.hook_menu_registry';
+
 	private array $definitions;
 
 	public function __construct(
@@ -17,12 +19,19 @@ final class HookMenuRegistry
 		private readonly CacheBackendInterface $cacheBackend,
 	) {}
 
+	// delivered code changes hook_menu() without clearing a cache, so a rebuild starts from here
+	public function reset(): void
+	{
+		unset($this->definitions);
+		$this->cacheBackend->delete(self::CID);
+	}
+
 	public function get(): array
 	{
 		if (isset($this->definitions)) {
 			return $this->definitions;
 		}
-		$cache = $this->cacheBackend->get('retrofit.hook_menu_registry');
+		$cache = $this->cacheBackend->get(self::CID);
 		if ($cache !== false) {
 			$this->definitions = $cache->data;
 			return $this->definitions;
@@ -58,7 +67,7 @@ final class HookMenuRegistry
 			$definition['route_name'] = $module . '.' . substr(hash('sha256', $path), 0, 25);
 			$this->definitions[$module][$path] = $definition;
 		}
-		$this->cacheBackend->set('retrofit.hook_menu_registry', $this->definitions);
+		$this->cacheBackend->set(self::CID, $this->definitions);
 		return $this->definitions;
 	}
 

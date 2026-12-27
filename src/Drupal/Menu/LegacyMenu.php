@@ -653,9 +653,14 @@ final class LegacyMenu
 	{
 		PhaseTrace::around('menu_rebuild tables', self::ensureTables(...), true);
 		$callbacks = [];
+		// ponytail: hook_menu() runs again in the router builder below; share one run if it shows up
 		$registry = PhaseTrace::around(
 			'menu_rebuild registry',
-			static fn(): array => \Drupal::service(HookMenuRegistry::class)->get(),
+			static function (): array {
+				$hookMenu = \Drupal::service(HookMenuRegistry::class);
+				$hookMenu->reset();
+				return $hookMenu->get();
+			},
 			true,
 		);
 		foreach ($registry as $module => $definitions) {
