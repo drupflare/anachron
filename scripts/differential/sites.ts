@@ -474,6 +474,8 @@ function visible(html: string, arm: Arm): string[] {
 			// the time zone database and the ftp extension belong to the image, not to the code
 			.replace(/<select\b[^>]*(timezone|offset)[\s\S]*?<\/select>/g, ' ')
 			.replace(/<form\b[^>]*request-filesystem-credentials[\s\S]*?<\/form>/g, ' ')
+			// a copyright year in a theme's footer changes under a cached page
+			.replace(/(©|&copy;|&#169;)\s*\d{4}/g, '$1 YEAR')
 			// wordpress scrambles an email address differently on every request
 			.replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
 			.replace(/<!--[\s\S]*?-->/g, ' ')

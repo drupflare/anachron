@@ -1,5 +1,8 @@
 name: anachron-sites
 
+x-offline: &offline
+  WORDPRESS_CONFIG_EXTRA: "define('WP_HTTP_BLOCK_EXTERNAL', true); define('AUTOMATIC_UPDATER_DISABLED', true);"
+
 services:
   db-native:
     image: mariadb:11.8.3
@@ -27,6 +30,7 @@ services:
     depends_on:
       - db-native
     environment:
+      <<: *offline
       WORDPRESS_DB_HOST: db-native
       WORDPRESS_DB_NAME: site
       WORDPRESS_DB_USER: site
@@ -45,6 +49,7 @@ services:
     depends_on:
       - db-anachron
     environment:
+      <<: *offline
       WORDPRESS_DB_HOST: db-anachron
       WORDPRESS_DB_NAME: site
       WORDPRESS_DB_USER: site
@@ -62,6 +67,7 @@ services:
     depends_on:
       - db-native
     environment:
+      <<: *offline
       WORDPRESS_DB_HOST: db-native
       WORDPRESS_DB_NAME: site
       WORDPRESS_DB_USER: site
@@ -74,6 +80,7 @@ services:
     depends_on:
       - db-anachron
     environment:
+      <<: *offline
       WORDPRESS_DB_HOST: db-anachron
       WORDPRESS_DB_NAME: site
       WORDPRESS_DB_USER: site

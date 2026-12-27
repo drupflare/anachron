@@ -440,16 +440,12 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun run scripts/${{ matrix.cms }}/rows.ts ${{ matrix.args }}
-      - name: Name the Day
-        if: matrix.sites
-        id: day
-        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - name: Cache the Shipped Site's Pages
         if: matrix.sites
         uses: actions/cache@v6
         with:
           path: .cache/shipped-site.json
-          key: shipped-site-${{ matrix.cms }}-${{ matrix.version }}-${{ steps.day.outputs.day }}-${{ hashFiles('scripts/differential/**', 'scripts/joomla/sources.ts', 'tests/fixtures/joomla/**', 'tests/fixtures/wordpress/**') }}
+          key: shipped-site-${{ matrix.cms }}-${{ matrix.version }}-${{ hashFiles('scripts/differential/**', 'scripts/joomla/sources.ts', 'tests/fixtures/joomla/**', 'tests/fixtures/wordpress/**') }}
       - name: Compare the Shipped and Rewritten Site
         if: matrix.sites
         env:
