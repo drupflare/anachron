@@ -35,22 +35,27 @@ The site that runs the result also needs anachron's PHP package: `src/`, `bin/` 
 
 ## Exports
 
-| Export                                                                                    | What it is                                                                       |
-| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `rewriteSource(code, index?, refusals?, table?)`                                          | rewrites one PHP source and returns `{ code, added }`                            |
-| `indexClasses(code)`                                                                      | maps each named class a source declares to its parent and interfaces             |
-| `addReturnTypes(files, report, held?, table?)`                                            | rewrites the extension files of a delivery, indexing the whole module first      |
-| `emptyReport()`, `addWritten(into, from, written)`, `receiptOf(report)`                   | build, merge and summarize the report `addReturnTypes` fills                     |
-| `REFUSALS_LISTED`                                                                         | the number of refusals a receipt lists, 25                                       |
-| `returnTypesOff(env)`                                                                     | true when `env.ANACHRON_RETURN_TYPES` is `off`, which switches the rewrite off   |
-| `CORE_TABLE`                                                                              | the table of core signatures the rewrite uses by default                         |
-| `renameCollisions(files, names, options?)`                                                | renames the listed functions in every file of one module                         |
-| `HOOK_DISPATCHERS`                                                                        | the functions whose string arguments name a hook, which the rename never changes |
-| `rewriteDeprecations(code, options?)`                                                     | rewrites the forms PHP 8.0 to 8.5 deprecate, as `rewrite-syntax.php` does        |
-| `DeprecationOptions`, `DeprecationRefused`, `DeprecationResult`                           | the types `rewriteDeprecations` takes and returns                                |
-| `tokenize(code)`                                                                          | a lossless PHP tokenizer; joining the token texts gives the input back           |
-| `ClassInfo`, `ModuleSource`, `PhpToken`, `Refusal`, `ReturnTypeReport`, `ReturnTypeTable` | the types the return type functions take and return                              |
-| `CollisionOptions`, `CollisionRefused`, `CollisionRenamed`, `CollisionResult`             | the types `renameCollisions` takes and returns                                   |
+| Export                                                                                    | What it is                                                                        |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `rewriteSource(code, index?, refusals?, table?)`                                          | rewrites one PHP source and returns `{ code, added }`                             |
+| `indexClasses(code)`                                                                      | maps each named class a source declares to its parent and interfaces              |
+| `addReturnTypes(files, report, held?, table?)`                                            | rewrites the extension files of a delivery, indexing the whole module first       |
+| `emptyReport()`, `addWritten(into, from, written)`, `receiptOf(report)`                   | build, merge and summarize the report `addReturnTypes` fills                      |
+| `REFUSALS_LISTED`                                                                         | the number of refusals a receipt lists, 25                                        |
+| `returnTypesOff(env)`                                                                     | true when `env.ANACHRON_RETURN_TYPES` is `off`, which switches the rewrite off    |
+| `CORE_TABLE`                                                                              | the table of core signatures the rewrite uses by default                          |
+| `renameCollisions(files, names, options?)`                                                | renames the listed functions in every file of one module                          |
+| `HOOK_DISPATCHERS`                                                                        | the functions whose string arguments name a hook, which the rename never changes  |
+| `rewriteSyntax(source, options?)`                                                         | rewrites removed PHP syntax and returns `{ code, refused }`                       |
+| `D7_ARRAY_CALLS`                                                                          | the calls `rewriteSyntax` sends to `legacy_` helpers when passed as `legacyCalls` |
+| `rewriteCalls(source)`                                                                    | sends the calls Joomla 6 removed to `Joomla\Calls`                                |
+| `rewriteJoomlaVersion(source, joomla3, installer?)`                                       | rewrites the version a Joomla package reads                                       |
+| `isJoomlaManifest`, `isJoomla3`, `namesJoomla4`, `joomla3Governs`                         | decide whether a file belongs to a package written for Joomla 3                   |
+| `rewriteDeprecations(code, options?)`                                                     | rewrites the forms PHP 8.0 to 8.5 deprecate, as `rewrite-syntax.php` does         |
+| `DeprecationOptions`, `DeprecationRefused`, `DeprecationResult`                           | the types `rewriteDeprecations` takes and returns                                 |
+| `tokenize(code)`                                                                          | a lossless PHP tokenizer; joining the token texts gives the input back            |
+| `ClassInfo`, `ModuleSource`, `PhpToken`, `Refusal`, `ReturnTypeReport`, `ReturnTypeTable` | the types the return type functions take and return                               |
+| `CollisionOptions`, `CollisionRefused`, `CollisionRenamed`, `CollisionResult`             | the types `renameCollisions` takes and returns                                    |
 
 `rewriteSource` needs only the source. Pass `index`, a map from class name to `{ extends, implements }` built with `indexClasses`, when a class extends another class of the same module in a different file. A method the rewrite covers but cannot prove is safe stays as written, and its class, method, line and reason go into `refusals`.
 
@@ -125,6 +130,22 @@ console.log(
 ```
 
 The declaration and the call both become `anachron_views_get_view`, `renamed` lists the two rows, and `refused` is empty.
+
+## WordPress and Joomla
+
+The CLI's `--php-only` rewrite is one call per file:
+
+```ts
+import { D7_ARRAY_CALLS, rewriteSyntax } from '@drupflare/anachron';
+
+const { code, refused } = rewriteSyntax(source, {
+  deprecations: {},
+  legacyCalls: D7_ARRAY_CALLS,
+  numericComparisons: true
+});
+```
+
+For a Joomla package, pass `code` on to `rewriteCalls`, then to `rewriteJoomlaVersion`. `joomla3` is what the nearest manifest says, and false for a package where any file outside `vendor/` matches `namesJoomla4`. `installer` is true for the file a manifest names in `<scriptfile>`.
 
 ## Database Dumps
 

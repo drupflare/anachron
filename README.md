@@ -1,6 +1,6 @@
 # 🕰️ anachron
 
-> Runs legacy Drupal code on a current Drupal core
+> Runs legacy Drupal, Joomla and PHP code on a current platform
 
 [![Build](https://github.com/drupflare/anachron/actions/workflows/build.yml/badge.svg)](https://github.com/drupflare/anachron/actions/workflows/build.yml)
 [![Coverage](https://github.com/drupflare/anachron/actions/workflows/coverage.yml/badge.svg)](https://github.com/drupflare/anachron/actions/workflows/coverage.yml)
@@ -10,6 +10,8 @@
 Old modules keep calling the functions and hooks they were written against, and anachron supplies
 them on Drupal 11. It defines the functions PHP removed, adapts Drupal 7 hooks, routes, fields and
 forms to their Drupal 11 equivalents, and lets a site enable extensions that declare an older core.
+It also runs Joomla 3 extensions on Joomla 4 to 6, and rewrites PHP 5.6 to 7.x code, WordPress
+included, so it runs on PHP 8.
 
 > [!IMPORTANT]
 > **Requires PHP 8.3 or newer and Drupal 11.3 or newer.** Every class loads against Drupal
@@ -56,9 +58,20 @@ forms to their Drupal 11 equivalents, and lets a site enable extensions that dec
 
 ## 🔧 How It Loads
 
-Composer loads four files from `autoload.files`: `src/Php/polyfills.php`, `src/Drupal/constants.php`,
-`src/Drupal/functions.php` and `src/Drupal/bootstrap.php`. The last one registers
-`Drupflare\Anachron\Drupal\Provider` as a container service provider through
+Composer loads two files from `autoload.files`: `src/Php/polyfills.php`, which names no CMS, and
+`src/composer.php`, which loads the layer of whichever CMS is running. On Drupal that is three files
+under `src/Drupal/`; on Joomla it is `src/Joomla/bootstrap.php`; anywhere else it is nothing. A
+Joomla host that boots after Composer requires `src/Joomla/bootstrap.php` itself.
+
+Require the Joomla file before the application is built; the end of `libraries/bootstrap.php` works.
+Loaded there it also gives extensions Joomla 3 behavior that lives inside Joomla's own classes:
+`MenuItem::$params` can be read and written, `JFactory::getURI()`, `getXml()`, `getAcl()` and
+`getEditor()` exist again, views have `assign()` and `assignRef()`, `ParseRoute` functions need not
+consume their segments, the application has a document before dispatch, and the MySQL drivers default
+to an empty `sql_mode`. The database then trims or converts a bad value instead of refusing the
+query. On a Joomla 3 core the file adds only the PHP polyfills.
+
+On Drupal, `bootstrap.php` registers `Drupflare\Anachron\Drupal\Provider` as a container service provider through
 `$GLOBALS['conf']['container_service_providers']['retrofit']`, and the provider decorates the core
 services that Drupal 7 code needs to see differently: the info parser, the menu link, local task
 and local action managers, the theme registry, the library discovery, the field type manager, the
@@ -152,10 +165,13 @@ is opt-in.
 | `set_magic_quotes_runtime()` | true when asked to disable, false when asked to enable                      |
 
 `create_function()` and the `mysql_*` family are not defined. The first needs `eval`, and the
-second needs a database connection the host owns.
+second needs a database connection the host owns. The rewriter turns a `create_function()` call with
+literal arguments into a closure. Any other call goes to `legacy_create_function()`, which reads a
+gettext plural rule or a literal prefix without `eval` and throws for anything else.
 
 `Drupflare\Anachron\Php\SyntaxRewriter::rewrite()` takes PHP source and returns it with removed
 syntax replaced. It uses `token_get_all()` alone and keeps the line count.
+[Delivery Tools](docs/delivery.md#rewrite-syntaxphp) lists what it changes.
 
 ---
 
@@ -167,21 +183,27 @@ PHPUnit has three suites.
 | ------------- | ------------------------------------------------------------------------ |
 | `unit`        | the PHP layer, the rewriter and the Drupal layer's classes in isolation  |
 | `integration` | the Drupal layer inside a kernel test, with the container and a database |
-| `legacy`      | fixture modules written for Drupal 7, 8, 9 and 10, running on Drupal 11  |
+| `legacy-*`    | old code on a current core, one suite each for Drupal, Joomla, WordPress |
 
 ```sh
 composer install
 ./vendor/bin/phpunit --testsuite unit,integration
-./vendor/bin/phpunit --testsuite legacy --display-skipped
+./vendor/bin/phpunit --testsuite legacy-drupal --display-skipped
+./vendor/bin/phpunit --testsuite legacy-wordpress
+JOOMLA_ROOT=/path/to/joomla ./vendor/bin/phpunit --testsuite legacy-joomla
 ```
+
+`bun run scripts/joomla/rows.ts` and `bun run scripts/wordpress/rows.ts` start a real site in
+Docker and request its pages.
 
 `bun test tests/ts` runs the TypeScript module's tests. They compare the rewrite with answers
 recorded from the PHP class, and `bun run gen:check` fails when the recorded answers or the
 generated core table no longer match PHP.
 
-`php tests/load-classes.php <drupal-root>` loads every class against a Drupal checkout, one process
-per class, because a class that extends something core removed passes a lint run and fatals on
-first use. CI runs it against Drupal 11.4.11, 11.5.1 and 12.0.1.
+`php tests/load-classes.php <root> [--cms drupal|joomla|wordpress]` loads every class against a CMS
+tree, one process per class, because a class that extends something core removed passes a lint run
+and fatals on first use. CI runs it against Drupal 11.4.11, 11.5.1 and 12.0.1, Joomla 3.10.12,
+4.4.14, 5.4.12 and 6.2.0, and WordPress 4.7.40, 4.9.36, 5.9.21, 6.9.12 and 7.2.
 
 ---
 

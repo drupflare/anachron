@@ -53,7 +53,7 @@
 					"title": "Refusals",
 					"path": "docs/refusals.md",
 					"menu": "Understand",
-					"description": "Every function, hook and behavior where anachron differs from Drupal 7 or declines to act, with the reason."
+					"description": "Every function, hook and behavior where anachron differs from the release the code was written for, with the reason."
 				},
 				{
 					"title": "Port Rules",
