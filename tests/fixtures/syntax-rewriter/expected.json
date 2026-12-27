@@ -1,5 +1,55 @@
 [
 	{
+		"name": "a comparison with a string that is not numeric keeps the PHP 7 answer",
+		"code": "<?php if ('' != legacy_like($qv['w'], '')) {} if (legacy_like($o->type, \"all\") == \"all\") {} if (legacy_like(get_option('x'), '') != '') {} if ($a == '1') {} if ($a === '') {} if ($a . $b == '') {} if ($a < 'z') {}",
+		"refused": []
+	},
+	{
+		"name": "a comparison with a number keeps the PHP 7 answer",
+		"code": "<?php if (!is_scalar($qv['p']) || legacy_number($qv['p']) < 0) {} if (0 == legacy_number($o->id)) {} $x = legacy_number(get_option('n')) >= -1 ? 1 : 2; return legacy_number(A::$n) != 3 && legacy_number(f($a)['k']) > 1.5;",
+		"refused": []
+	},
+	{
+		"name": "a comparison inside a tighter operation stays",
+		"code": "<?php if (!$a == 0) {} if ($a . $b == 1) {} if ((int) $a < 2) {} if ($a == 0 + 1) {} if ($a === 0 || $a < $b) {} const C = PHP_INT_SIZE < 8; function f($d = E == 1) {} for (; $i++ < 3;) {}",
+		"refused": []
+	},
+	{
+		"name": "comparisons stay without the option",
+		"code": "<?php if ($a == 0) {}",
+		"refused": []
+	},
+	{
+		"name": "a ternary chain keeps the PHP 7 grouping",
+		"code": "<?php $x = (($a . $b == 'true' ? 'r' : '' . $c) ? 'd' : $e) ? 'f' : 'g';",
+		"refused": []
+	},
+	{
+		"name": "a ternary nested in the middle or in parentheses stays",
+		"code": "<?php $x = $a ? $b ? 1 : 2 : 3; $y = $a ? 1 : ($b ? 2 : 3); $z = $a ?: $b ?: $c;",
+		"refused": []
+	},
+	{
+		"name": "nullable types and separate arguments are not a chain",
+		"code": "<?php function f(?int $a, ?string $b): ?array { g($a ? 1 : 2, $b ? 3 : 4); return [$a ? 1 : 2, $b ? 3 : 4]; }",
+		"refused": []
+	},
+	{
+		"name": "a global __autoload is renamed and registered",
+		"code": "<?php if (!function_exists('spl_autoload_register')) { function legacy_autoload($c) { require $c; } \\spl_autoload_register('legacy_autoload'); }\nlegacy_autoload('X');",
+		"refused": []
+	},
+	{
+		"name": "an __autoload method stays",
+		"code": "<?php class A { public function __autoload($c) {} }",
+		"refused": []
+	},
+	{
+		"name": "a namespaced __autoload stays",
+		"code": "<?php namespace A; function __autoload($c) {}",
+		"refused": []
+	},
+	{
 		"name": "empty source",
 		"code": "",
 		"refused": []
@@ -431,7 +481,7 @@
 	},
 	{
 		"name": "create_function: refused when not literal",
-		"code": "<?php $f = create_function($c, 'return 1;');",
+		"code": "<?php $f = legacy_create_function($c, 'return 1;');",
 		"refused": [
 			{
 				"line": 1,
@@ -547,6 +597,26 @@
 	{
 		"name": "d7 array calls renamed when the tree asks for them",
 		"code": "<?php $a = legacy_array_filter($b); legacy_sort($c); $s->sort($d); $m = legacy_max($x, $y);",
+		"refused": []
+	},
+	{
+		"name": "each feeding list in a loop condition",
+		"code": "<?php while (list($k, $v) = legacy_each($a)) {}",
+		"refused": []
+	},
+	{
+		"name": "each feeding list with a nested list and a skipped slot",
+		"code": "<?php list(, list($x, $y)) = legacy_each($a);",
+		"refused": []
+	},
+	{
+		"name": "each assigned to a variable or an element stays",
+		"code": "<?php $p = each($a); $b['x'] = each($a); f() == each($a);",
+		"refused": []
+	},
+	{
+		"name": "a file that declares its own each keeps it",
+		"code": "<?php function each($a) {} list($k) = each($a);",
 		"refused": []
 	}
 ]

@@ -1,5 +1,40 @@
 [
 	{
+		"name": "named constructor: gains a __construct",
+		"code": "<?php class A { function A($x) {} public function __construct() { call_user_func_array(array($this, 'A'), func_get_args()); } } class B { function b(&$y, $z = 2) {} public function __construct(&$y, $z = 2) { $this->b($y, $z); } } class C { function __construct() {} function C() {} }",
+		"refused": []
+	},
+	{
+		"name": "bareword key: read as the constant or the word",
+		"code": "<?php $a[(defined('name') ? constant('name') : 'name')] = $b->c[(defined('key') ? constant('key') : 'key')][0]; isset($a[NAME]); $s = \"$a[name] {$a[(defined('other') ? constant('other') : 'other')]}\"; const D = [1];",
+		"refused": []
+	},
+	{
+		"name": "serializable: gains the magic methods",
+		"code": "<?php class I implements \\Serializable { public function serialize() { return ''; } public function unserialize($d) {} public function __serialize(): array { return [$this->serialize()]; } public function __unserialize(array $data): void { $this->unserialize($data[0]); } }",
+		"refused": []
+	},
+	{
+		"name": "private final: dropped from a method, kept on a constructor",
+		"code": "<?php class A {  private function a() {} private static final function b() {} final private function __construct() {} final public function c() {} }",
+		"refused": []
+	},
+	{
+		"name": "return type: array access method gets the attribute",
+		"code": "<?php class T implements ArrayAccess { #[\\ReturnTypeWillChange] public function offsetExists($o) { return true; } public function offsetGet($o): mixed { return 1; } }",
+		"refused": []
+	},
+	{
+		"name": "return type: attribute already there",
+		"code": "<?php class T extends ArrayIterator {\n\t#[\\ReturnTypeWillChange]\n\tpublic function current() {} }",
+		"refused": []
+	},
+	{
+		"name": "return type: a class with no parent stays",
+		"code": "<?php class T { public function count() { return 0; } }",
+		"refused": []
+	},
+	{
 		"name": "nullable: class type",
 		"code": "<?php function f(?Foo $x = null) {}",
 		"refused": []

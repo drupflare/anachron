@@ -516,6 +516,217 @@ function hasAllowAttribute(tokens: PhpToken[], start: number): boolean {
 	return false;
 }
 
+/** methods for which PHP's own interfaces declare a return type, by lowercase name */
+const TENTATIVE = [
+	'offsetexists',
+	'offsetget',
+	'offsetset',
+	'offsetunset',
+	'current',
+	'key',
+	'next',
+	'rewind',
+	'valid',
+	'count',
+	'getiterator',
+	'jsonserialize'
+];
+
+/** marks a method PHP gives a return type to, when a subclass or implementation declares none */
+function returnTypeSites(tokens: PhpToken[], limit: number, edit: Edit): void {
+	let depth = 0;
+	const classes: number[] = [];
+	let head = false;
+	for (let i = 0; i < limit; i++) {
+		const token = tokens[i] as PhpToken;
+		if (token.t === 'T_EXTENDS' || token.t === 'T_IMPLEMENTS') {
+			head = true;
+		} else if (['{', 'T_CURLY_OPEN', 'T_DOLLAR_OPEN_CURLY_BRACES'].includes(token.t)) {
+			depth++;
+			if (head) {
+				classes.push(depth);
+				head = false;
+			}
+		} else if (token.s === '}' && token.t === '}') {
+			if (classes.at(-1) === depth) classes.pop();
+			depth--;
+		} else if (token.t === 'T_FUNCTION' && classes.at(-1) === depth) {
+			const start = untypedMethod(tokens, i);
+			if (start !== null) edit.before.set(start, '#[\\ReturnTypeWillChange] ');
+		}
+	}
+}
+
+/** where a method that needs the attribute starts, or null when it does not need it */
+function untypedMethod(tokens: PhpToken[], at: number): number | null {
+	let name = nextNonBlank(tokens, at);
+	if (name >= 0 && tokens[name]?.s === '&') name = nextNonBlank(tokens, name);
+	if (name < 0 || !TENTATIVE.includes((tokens[name] as PhpToken).s.toLowerCase())) return null;
+	let depth = 0;
+	let close = nextNonBlank(tokens, name);
+	for (; close >= 0 && close < tokens.length; close++) {
+		if (tokens[close]?.s === '(') depth++;
+		else if (tokens[close]?.s === ')' && --depth === 0) break;
+	}
+	const after = nextNonBlank(tokens, close);
+	if (after >= 0 && tokens[after]?.s === ':') return null;
+	let start = at;
+	for (let i = previousNonBlank(tokens, at); i >= 0; i = previousNonBlank(tokens, i)) {
+		const token = tokens[i] as PhpToken;
+		if (token.s === ';' || token.s === '{' || token.s === '}') break;
+		if (token.s.includes('ReturnTypeWillChange')) return null;
+		if (token.t === 'T_OPEN_TAG') break;
+		if (/^(public|protected|private|static|final|abstract)$/i.test(token.s)) start = i;
+	}
+	return start;
+}
+
+/**
+ * gives a class that implements `Serializable` the two methods PHP 8.1 asks for, on the line of its
+ * closing brace
+ */
+function serializableSites(tokens: PhpToken[], limit: number, edit: Edit): void {
+	for (let i = 0; i < limit; i++) {
+		if (tokens[i]?.t !== 'T_IMPLEMENTS') continue;
+		let named = false;
+		let k = i + 1;
+		for (; k < limit && tokens[k]?.s !== '{'; k++) {
+			named = named || (tokens[k] as PhpToken).s.replace(/^\\+/, '') === 'Serializable';
+		}
+		if (!named) continue;
+		let depth = 0;
+		let close = k;
+		let has = false;
+		for (; close < limit; close++) {
+			const token = tokens[close] as PhpToken;
+			if (['{', 'T_CURLY_OPEN', 'T_DOLLAR_OPEN_CURLY_BRACES'].includes(token.t)) depth++;
+			else if (token.t === '}' && --depth === 0) break;
+			else if (token.s.toLowerCase() === '__serialize') has = true;
+		}
+		if (has || close >= limit) continue;
+		edit.before.set(
+			close,
+			'public function __serialize(): array { return [$this->serialize()]; } ' +
+				'public function __unserialize(array $data): void { $this->unserialize($data[0]); } ' +
+				(edit.before.get(close) ?? '')
+		);
+	}
+}
+
+/** drops `final` from a private method other than a constructor, which PHP 8 reports */
+function privateFinalSites(tokens: PhpToken[], limit: number, edit: Edit): void {
+	for (let i = 0; i < limit; i++) {
+		if (tokens[i]?.t !== 'T_FINAL') continue;
+		const before = previousNonBlank(tokens, i);
+		let isPrivate = before >= 0 && tokens[before]?.t === 'T_PRIVATE';
+		let at = nextNonBlank(tokens, i);
+		while (at >= 0 && (tokens[at]?.t === 'T_PRIVATE' || tokens[at]?.t === 'T_STATIC')) {
+			isPrivate = isPrivate || tokens[at]?.t === 'T_PRIVATE';
+			at = nextNonBlank(tokens, at);
+		}
+		if (!isPrivate || at < 0 || tokens[at]?.t !== 'T_FUNCTION') continue;
+		const name = nextNonBlank(tokens, at);
+		if (name >= 0 && tokens[name]?.s.toLowerCase() !== '__construct') edit.replace.set(i, '');
+	}
+}
+
+const BRACES = ['{', 'T_CURLY_OPEN', 'T_DOLLAR_OPEN_CURLY_BRACES'];
+
+/**
+ * gives a class whose constructor is named after it a `__construct()` that calls it, which PHP 8
+ * needs to fill the object
+ */
+function namedConstructorSites(tokens: PhpToken[], limit: number, edit: Edit): void {
+	for (let i = 0; i < limit; i++) {
+		if (tokens[i]?.t !== 'T_CLASS') continue;
+		const at = nextNonBlank(tokens, i);
+		if (at < 0 || tokens[at]?.t !== 'T_STRING') continue;
+		const own = tokens[at]!.s.toLowerCase();
+		let depth = 0;
+		let found = -1;
+		let modern = false;
+		let k = at;
+		for (; k < limit; k++) {
+			const token = tokens[k]!;
+			if (BRACES.includes(token.t)) depth++;
+			else if (token.t === '}') {
+				if (--depth === 0) break;
+			} else if (depth === 1 && token.t === 'T_FUNCTION') {
+				let name = nextNonBlank(tokens, k);
+				if (name >= 0 && tokens[name]?.s === '&') name = nextNonBlank(tokens, name);
+				const lower = name < 0 ? '' : tokens[name]!.s.toLowerCase();
+				modern ||= lower === '__construct';
+				if (lower === own) found = name;
+			}
+		}
+		if (found >= 0 && !modern && k < limit) {
+			edit.before.set(k, constructorFor(tokens, found) + (edit.before.get(k) ?? ''));
+		}
+	}
+}
+
+/** the `__construct()` that calls a constructor named after its class */
+function constructorFor(tokens: PhpToken[], name: number): string {
+	const method = tokens[name]!.s;
+	let depth = 0;
+	let list = '';
+	const variables: string[] = [];
+	let byReference = false;
+	for (let i = nextNonBlank(tokens, name); i >= 0 && i < tokens.length; i++) {
+		const token = tokens[i]!;
+		if (token.s === '(' && ++depth === 1) continue;
+		if (token.s === ')' && --depth === 0) break;
+		if (token.t === 'T_COMMENT' || token.t === 'T_DOC_COMMENT') continue;
+		byReference ||= token.s === '&';
+		if (token.t === 'T_VARIABLE') variables.push(token.s);
+		list += token.t === 'T_WHITESPACE' ? ' ' : token.s;
+	}
+	return byReference
+		? `public function __construct(${list.trim()}) { $this->${method}(${variables.join(', ')}); } `
+		: `public function __construct() { call_user_func_array(array($this, '${method}'), func_get_args()); } `;
+}
+
+/**
+ * reads an unquoted word used as a key, `$row[name]`, as PHP 7 did: the constant if one exists and
+ * the word otherwise; capitals are left alone, as is the form inside a string
+ */
+function barewordSites(tokens: PhpToken[], limit: number, edit: Edit): void {
+	const quoted = [false];
+	for (let i = 0; i < limit; i++) {
+		const token = tokens[i]!;
+		if (token.t === '"') {
+			quoted[quoted.length - 1] = !quoted[quoted.length - 1];
+			continue;
+		}
+		if (token.t === 'T_START_HEREDOC' || token.t === 'T_END_HEREDOC') {
+			quoted[quoted.length - 1] = token.t === 'T_START_HEREDOC';
+			continue;
+		}
+		if (BRACES.includes(token.t)) {
+			quoted.push(false);
+			continue;
+		}
+		if (token.t === '}' && quoted.length > 1) {
+			quoted.pop();
+			continue;
+		}
+		if (token.t !== '[' || quoted[quoted.length - 1]) continue;
+		const prev = previousNonBlank(tokens, i);
+		const word = nextNonBlank(tokens, i);
+		const close = word < 0 ? -1 : nextNonBlank(tokens, word);
+		if (prev < 0 || close < 0 || tokens[close]?.t !== ']') continue;
+		const key = tokens[word]!;
+		if (key.t !== 'T_STRING' || !/[a-z]/.test(key.s)) continue;
+		if (['true', 'false', 'null'].includes(key.s.toLowerCase())) continue;
+		const before = tokens[prev]!;
+		const arrow = previousNonBlank(tokens, prev);
+		const property =
+			before.t === 'T_STRING' && arrow >= 0 && tokens[arrow]?.t === 'T_OBJECT_OPERATOR';
+		if (before.t !== ']' && before.t !== 'T_VARIABLE' && !property) continue;
+		edit.replace.set(word, `(defined('${key.s}') ? constant('${key.s}') : '${key.s}')`);
+	}
+}
+
 function classSites(
 	tokens: PhpToken[],
 	limit: number,
@@ -575,6 +786,13 @@ export function rewriteDeprecations(
 
 	const edit: Edit = { replace: new Map(), before: new Map(), after: new Map() };
 	parameterSites(tokens, limit, edit, refused);
+	returnTypeSites(tokens, limit, edit);
+	serializableSites(tokens, limit, edit);
+	privateFinalSites(tokens, limit, edit);
+	if (!tokens.slice(0, limit).some((token) => token.t === 'T_NAMESPACE')) {
+		namedConstructorSites(tokens, limit, edit);
+		barewordSites(tokens, limit, edit);
+	}
 	interpolationSites(tokens, limit, edit, refused);
 	labelSites(tokens, limit, edit, refused);
 	castSites(tokens, limit, edit);

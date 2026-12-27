@@ -16,7 +16,7 @@
 	},
 	{
 		"name": "interpolation outside a literal is refused",
-		"code": "<?php $f = create_function('$p', \"return \\$p + $n;\");",
+		"code": "<?php $f = legacy_create_function('$p', \"return \\$p + $n;\");",
 		"refused": [
 			{
 				"line": 1,
@@ -26,7 +26,7 @@
 	},
 	{
 		"name": "method call interpolation is refused",
-		"code": "<?php $f = create_function('$p', \"return '{$obj->name()}' . \\$p;\");",
+		"code": "<?php $f = legacy_create_function('$p', \"return '{$obj->name()}' . \\$p;\");",
 		"refused": [
 			{
 				"line": 1,
@@ -36,7 +36,7 @@
 	},
 	{
 		"name": "array element interpolation is refused",
-		"code": "<?php $f = create_function('$p', \"return '$a[k]' . \\$p;\");",
+		"code": "<?php $f = legacy_create_function('$p', \"return '$a[k]' . \\$p;\");",
 		"refused": [
 			{
 				"line": 1,
@@ -46,7 +46,7 @@
 	},
 	{
 		"name": "interpolated $this is refused",
-		"code": "<?php $f = create_function('', \"return '$this';\");",
+		"code": "<?php $f = legacy_create_function('', \"return '$this';\");",
 		"refused": [
 			{
 				"line": 1,
@@ -56,7 +56,7 @@
 	},
 	{
 		"name": "interpolated parameter name is refused",
-		"code": "<?php $f = create_function('$p', \"return '$p';\");",
+		"code": "<?php $f = legacy_create_function('$p', \"return '$p';\");",
 		"refused": [
 			{
 				"line": 1,
@@ -66,7 +66,7 @@
 	},
 	{
 		"name": "interpolation next to a tighter operator is refused",
-		"code": "<?php $f = create_function('$p', \"return -'{$q}' . \\$p;\");",
+		"code": "<?php $f = legacy_create_function('$p', \"return -'{$q}' . \\$p;\");",
 		"refused": [
 			{
 				"line": 1,
@@ -76,7 +76,7 @@
 	},
 	{
 		"name": "backslash before an interpolation is refused",
-		"code": "<?php $f = create_function('', \"return '\\\\$x';\");",
+		"code": "<?php $f = legacy_create_function('', \"return '\\\\$x';\");",
 		"refused": [
 			{
 				"line": 1,
@@ -96,7 +96,7 @@
 	},
 	{
 		"name": "newline escape in a double-quoted body is refused",
-		"code": "<?php $f = create_function('', \"return 1;\\n\");",
+		"code": "<?php $f = legacy_create_function('', \"return 1;\\n\");",
 		"refused": [
 			{
 				"line": 1,
@@ -126,7 +126,7 @@
 	},
 	{
 		"name": "a run-time argument is refused",
-		"code": "<?php $f = create_function($args, 'return 1;');",
+		"code": "<?php $f = legacy_create_function($args, 'return 1;');",
 		"refused": [
 			{
 				"line": 1,

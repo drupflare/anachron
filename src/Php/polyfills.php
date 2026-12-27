@@ -10,9 +10,12 @@
  * Old CMS code still calls these. Each definition is guarded, so a host that already
  * defines the name wins. Nothing here imports a CMS class: this file moves to its own
  * package when a second CMS needs it.
+ *
+ * No strict_types here: a helper passes its arguments to the native function, which has to coerce
+ * them as it would have at the call it replaced.
  */
 
-declare(strict_types=1);
+use Drupflare\Anachron\Php\RuntimeFunction;
 
 if (!function_exists('each')) {
 	/**
@@ -33,6 +36,22 @@ if (!function_exists('each')) {
 		$value = current($array);
 		next($array);
 		return [1 => $value, 'value' => $value, 0 => $key, 'key' => $key];
+	}
+}
+
+if (!function_exists('legacy_each')) {
+	/**
+	 * Returns each() for a list() assignment, which warns on false since PHP 8.5.
+	 *
+	 * @param array<mixed> $array
+	 *   The array to read, by reference.
+	 *
+	 * @return array<mixed>|null
+	 *   The pair, or null past the end, which ends a loop as false did.
+	 */
+	function legacy_each(array &$array): ?array
+	{
+		return each($array) ?: null;
 	}
 }
 
@@ -132,10 +151,16 @@ if (!function_exists('legacy_array_arg')) {
 if (!function_exists('legacy_is_string')) {
 	/**
 	 * Tells whether a value is a string as PHP 5 code saw one, where t() returned a string.
+	 *
+	 * Only an object shaped like translated markup counts: a string cast and a JSON form, and no
+	 * array access. SimpleXMLElement and a registry have a string cast too, and are not strings.
 	 */
 	function legacy_is_string(mixed $value): bool
 	{
-		return is_string($value) || $value instanceof Stringable;
+		return is_string($value) ||
+			($value instanceof Stringable &&
+				$value instanceof JsonSerializable &&
+				!($value instanceof ArrayAccess));
 	}
 }
 
@@ -829,3 +854,175 @@ if (!function_exists('legacy_sizeof')) {
 	}
 }
 // phpcs:enable Drupal.Commenting.FunctionComment.Missing
+
+if (!function_exists('legacy_create_function')) {
+	/**
+	 * Stands in for a create_function() call whose code is only known at run time, without eval.
+	 *
+	 * @throws Error
+	 *   When the body is neither a gettext plural rule nor a literal put in front of the argument.
+	 */
+	function legacy_create_function(string $args, string $code): Closure
+	{
+		// polyfills load before any autoloader on some hosts
+		require_once __DIR__ . '/RuntimeFunction.php';
+
+		return RuntimeFunction::create($args, $code) ??
+			throw new Error(
+				'create_function() with code built at run time cannot run without eval',
+			);
+	}
+}
+
+if (!function_exists('legacy_number')) {
+	/**
+	 * Gives a value as PHP 7 compared it with a number.
+	 *
+	 * A string that is not numeric becomes its leading number, or 0.
+	 */
+	function legacy_number(mixed $value): mixed
+	{
+		return is_string($value) && !is_numeric($value) ? (float) $value : $value;
+	}
+}
+
+if (!function_exists('legacy_like')) {
+	/**
+	 * Gives a value as PHP 7 compared it with a string that is not numeric.
+	 *
+	 * A number equal to the string's leading number, 0 for most, comes back as the string.
+	 */
+	function legacy_like(mixed $value, string $string): mixed
+	{
+		return (is_int($value) || is_float($value)) && $value == (float) $string ? $string : $value;
+	}
+}
+
+if (!function_exists('legacy_needle')) {
+	/**
+	 * Gives a needle as PHP 7 searched for it: a number was the character with that code.
+	 */
+	function legacy_needle(mixed $needle): mixed
+	{
+		return is_int($needle) || is_float($needle) ? chr((int) $needle % 256) : $needle;
+	}
+}
+
+if (!function_exists('legacy_strpos')) {
+	/**
+	 * Runs strpos() with a numeric needle read as PHP 7 did.
+	 */
+	function legacy_strpos(mixed $haystack, mixed $needle, mixed ...$args): mixed
+	{
+		return strpos((string) $haystack, (string) legacy_needle($needle), ...$args);
+	}
+}
+
+if (!function_exists('legacy_stripos')) {
+	/**
+	 * Runs stripos() with a numeric needle read as PHP 7 did.
+	 */
+	function legacy_stripos(mixed $haystack, mixed $needle, mixed ...$args): mixed
+	{
+		return stripos((string) $haystack, (string) legacy_needle($needle), ...$args);
+	}
+}
+
+if (!function_exists('legacy_strrpos')) {
+	/**
+	 * Runs strrpos() with a numeric needle read as PHP 7 did.
+	 */
+	function legacy_strrpos(mixed $haystack, mixed $needle, mixed ...$args): mixed
+	{
+		return strrpos((string) $haystack, (string) legacy_needle($needle), ...$args);
+	}
+}
+
+if (!function_exists('legacy_strripos')) {
+	/**
+	 * Runs strripos() with a numeric needle read as PHP 7 did.
+	 */
+	function legacy_strripos(mixed $haystack, mixed $needle, mixed ...$args): mixed
+	{
+		return strripos((string) $haystack, (string) legacy_needle($needle), ...$args);
+	}
+}
+
+if (!function_exists('legacy_strstr')) {
+	/**
+	 * Runs strstr() with a numeric needle read as PHP 7 did.
+	 */
+	function legacy_strstr(mixed $haystack, mixed $needle, mixed ...$args): mixed
+	{
+		return strstr((string) $haystack, (string) legacy_needle($needle), ...$args);
+	}
+}
+
+if (!function_exists('legacy_stristr')) {
+	/**
+	 * Runs stristr() with a numeric needle read as PHP 7 did.
+	 */
+	function legacy_stristr(mixed $haystack, mixed $needle, mixed ...$args): mixed
+	{
+		return stristr((string) $haystack, (string) legacy_needle($needle), ...$args);
+	}
+}
+
+if (!function_exists('legacy_strrchr')) {
+	/**
+	 * Runs strrchr() with a numeric needle read as PHP 7 did.
+	 */
+	function legacy_strrchr(mixed $haystack, mixed $needle, mixed ...$args): mixed
+	{
+		return strrchr((string) $haystack, (string) legacy_needle($needle), ...$args);
+	}
+}
+
+if (!function_exists('legacy_htmlspecialchars')) {
+	/**
+	 * Runs htmlspecialchars() with the flags PHP 8.0 and older defaulted to, which leave a single quote alone.
+	 */
+	function legacy_htmlspecialchars(mixed $string, mixed $flags = null, mixed ...$args): string
+	{
+		return htmlspecialchars((string) $string, $flags ?? ENT_COMPAT | ENT_HTML401, ...$args);
+	}
+}
+
+if (!function_exists('legacy_htmlentities')) {
+	/**
+	 * Runs htmlentities() with the flags PHP 8.0 and older defaulted to, which leave a single quote alone.
+	 */
+	function legacy_htmlentities(mixed $string, mixed $flags = null, mixed ...$args): string
+	{
+		return htmlentities((string) $string, $flags ?? ENT_COMPAT | ENT_HTML401, ...$args);
+	}
+}
+
+if (!function_exists('legacy_htmlspecialchars_decode')) {
+	/**
+	 * Runs htmlspecialchars_decode() with the flags of PHP 8.0 and older.
+	 *
+	 * Those leave a single quote alone.
+	 */
+	function legacy_htmlspecialchars_decode(
+		mixed $string,
+		mixed $flags = null,
+		mixed ...$args,
+	): string {
+		return htmlspecialchars_decode(
+			(string) $string,
+			$flags ?? ENT_COMPAT | ENT_HTML401,
+			...$args,
+		);
+	}
+}
+
+if (!function_exists('legacy_html_entity_decode')) {
+	/**
+	 * Runs html_entity_decode() with the flags PHP 8.0 and older defaulted to, which leave a single quote alone.
+	 */
+	function legacy_html_entity_decode(mixed $string, mixed $flags = null, mixed ...$args): string
+	{
+		return html_entity_decode((string) $string, $flags ?? ENT_COMPAT | ENT_HTML401, ...$args);
+	}
+}

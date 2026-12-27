@@ -1,5 +1,48 @@
 [
 	{
+		"name": "a comparison with a string that is not numeric keeps the PHP 7 answer",
+		"numericComparisons": true,
+		"code": "<?php if ('' != $qv['w']) {} if ($o->type == \"all\") {} if (get_option('x') != '') {} if ($a == '1') {} if ($a === '') {} if ($a . $b == '') {} if ($a < 'z') {}"
+	},
+	{
+		"name": "a comparison with a number keeps the PHP 7 answer",
+		"numericComparisons": true,
+		"code": "<?php if (!is_scalar($qv['p']) || $qv['p'] < 0) {} if (0 == $o->id) {} $x = get_option('n') >= -1 ? 1 : 2; return A::$n != 3 && f($a)['k'] > 1.5;"
+	},
+	{
+		"name": "a comparison inside a tighter operation stays",
+		"numericComparisons": true,
+		"code": "<?php if (!$a == 0) {} if ($a . $b == 1) {} if ((int) $a < 2) {} if ($a == 0 + 1) {} if ($a === 0 || $a < $b) {} const C = PHP_INT_SIZE < 8; function f($d = E == 1) {} for (; $i++ < 3;) {}"
+	},
+	{
+		"name": "comparisons stay without the option",
+		"code": "<?php if ($a == 0) {}"
+	},
+	{
+		"name": "a ternary chain keeps the PHP 7 grouping",
+		"code": "<?php $x = $a . $b == 'true' ? 'r' : '' . $c ? 'd' : $e ? 'f' : 'g';"
+	},
+	{
+		"name": "a ternary nested in the middle or in parentheses stays",
+		"code": "<?php $x = $a ? $b ? 1 : 2 : 3; $y = $a ? 1 : ($b ? 2 : 3); $z = $a ?: $b ?: $c;"
+	},
+	{
+		"name": "nullable types and separate arguments are not a chain",
+		"code": "<?php function f(?int $a, ?string $b): ?array { g($a ? 1 : 2, $b ? 3 : 4); return [$a ? 1 : 2, $b ? 3 : 4]; }"
+	},
+	{
+		"name": "a global __autoload is renamed and registered",
+		"code": "<?php if (!function_exists('spl_autoload_register')) { function __autoload($c) { require $c; } }\n__autoload('X');"
+	},
+	{
+		"name": "an __autoload method stays",
+		"code": "<?php class A { public function __autoload($c) {} }"
+	},
+	{
+		"name": "a namespaced __autoload stays",
+		"code": "<?php namespace A; function __autoload($c) {}"
+	},
+	{
 		"name": "empty source",
 		"code": ""
 	},
@@ -497,5 +540,9 @@
 			"sort",
 			"max"
 		]
-	}
+	},
+	{"name": "each feeding list in a loop condition", "code": "<?php while (list($k, $v) = each($a)) {}"},
+	{"name": "each feeding list with a nested list and a skipped slot", "code": "<?php list(, list($x, $y)) = each($a);"},
+	{"name": "each assigned to a variable or an element stays", "code": "<?php $p = each($a); $b['x'] = each($a); f() == each($a);"},
+	{"name": "a file that declares its own each keeps it", "code": "<?php function each($a) {} list($k) = each($a);"}
 ]

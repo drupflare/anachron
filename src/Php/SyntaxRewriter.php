@@ -7,12 +7,96 @@ namespace Drupflare\Anachron\Php;
 /**
  * Rewrites the curly string offset syntax PHP 8.0 removed ($str{0}) to square brackets.
  *
+ * It also renames a global `__autoload()`, which PHP 8 will not compile, and registers it, and
+ * parenthesizes a ternary chain the way PHP 7 grouped it.
  * Each replacement stays on its own line, so the output keeps the input's line count and every
  * line number in a stack trace. A `DeprecationRewriter` passed to the constructor runs on the
  * output, so the result compiles on PHP 8.3 to 8.5 without a deprecation message.
  */
 final class SyntaxRewriter
 {
+	/**
+	 * Comparisons whose answer PHP 8 changed for a string that is not numeric.
+	 */
+	private const COMPARISONS = [
+		'<',
+		'>',
+		T_IS_SMALLER_OR_EQUAL,
+		T_IS_GREATER_OR_EQUAL,
+		T_IS_EQUAL,
+		T_IS_NOT_EQUAL,
+		T_SPACESHIP,
+	];
+
+	/**
+	 * Tokens that bind looser than a comparison, before its left operand or after its right one.
+	 */
+	private const LOOSER = [
+		',',
+		';',
+		'{',
+		'}',
+		'?',
+		':',
+		T_DOUBLE_ARROW,
+		T_BOOLEAN_AND,
+		T_BOOLEAN_OR,
+		T_LOGICAL_AND,
+		T_LOGICAL_OR,
+		T_LOGICAL_XOR,
+	];
+
+	/**
+	 * Keywords that can stand as a name in an operand.
+	 */
+	private const OPERAND_NAMES = [
+		T_STRING,
+		T_VARIABLE,
+		T_STATIC,
+		T_NAME_QUALIFIED,
+		T_NAME_FULLY_QUALIFIED,
+		T_NAME_RELATIVE,
+		T_ARRAY,
+		T_ISSET,
+		T_EMPTY,
+	];
+
+	/**
+	 * Keywords after which a new expression starts.
+	 */
+	private const EXPRESSION_STARTS = [
+		T_RETURN,
+		T_ECHO,
+		T_PRINT,
+		T_CASE,
+		T_YIELD,
+		T_THROW,
+		T_LOGICAL_AND,
+		T_LOGICAL_OR,
+		T_LOGICAL_XOR,
+	];
+
+	/**
+	 * Assignments and the array arrow, which bind looser than a ternary.
+	 */
+	private const ASSIGNMENTS = [
+		'=',
+		T_DOUBLE_ARROW,
+		T_PLUS_EQUAL,
+		T_MINUS_EQUAL,
+		T_MUL_EQUAL,
+		T_DIV_EQUAL,
+		T_CONCAT_EQUAL,
+		T_MOD_EQUAL,
+		T_AND_EQUAL,
+		T_OR_EQUAL,
+		T_XOR_EQUAL,
+		T_SL_EQUAL,
+		T_SR_EQUAL,
+		T_POW_EQUAL,
+		T_COALESCE_EQUAL,
+	];
+
 	/**
 	 * Constructs a rewriter.
 	 *
@@ -30,12 +114,17 @@ final class SyntaxRewriter
 	 *   A rewriter to run on the output of the other rewrites. Null skips it.
 	 * @param array<int, string> $legacyCalls
 	 *   More function names, lowercase, whose calls go to their `legacy_` helper.
+	 * @param bool $numericComparisons
+	 *   Whether a comparison of a value with a number literal, or with a string literal that is not
+	 *   numeric, answers as PHP 7 did, where such a string counted as a number. For code written to
+	 *   run on PHP 7 or older.
 	 */
 	public function __construct(
 		private readonly ?string $requestTime = null,
 		private readonly array $untypedParameters = [],
 		private readonly ?DeprecationRewriter $deprecations = null,
 		private readonly array $legacyCalls = [],
+		private readonly bool $numericComparisons = false,
 	) {}
 
 	/**
@@ -62,6 +151,11 @@ final class SyntaxRewriter
 			$this->formStateReferenceSites($tokens) +
 			$this->translatedKeySites($tokens);
 		[$before, $after] = $this->positionalSites($tokens);
+		$replace += $this->autoloadSites($tokens, $after);
+		$this->ternarySites($tokens, $before, $after);
+		if ($this->numericComparisons) {
+			$this->comparisonSites($tokens, $before, $after);
+		}
 		foreach ($tokens as $index => $token) {
 			if ($token !== '{' || $index === 0 || !$this->startsOffset($tokens, $index, $replace)) {
 				continue;
@@ -74,7 +168,7 @@ final class SyntaxRewriter
 			$replace[$close] = ']';
 		}
 		$out = $code;
-		if ($replace !== [] || $before !== []) {
+		if ($replace !== [] || $before !== [] || $after !== []) {
 			$out = '';
 			foreach ($tokens as $index => $token) {
 				$out .=
@@ -495,6 +589,515 @@ final class SyntaxRewriter
 	}
 
 	/**
+	 * Wraps the value compared with a number literal in legacy_number().
+	 *
+	 * Only a variable, a member chain or a call that is the whole of its operand is wrapped. A call
+	 * is never a constant expression, so no declaration gains one.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param array<int, string> $before
+	 *   Text to write before a token.
+	 * @param array<int, string> $after
+	 *   Text to write after a token.
+	 */
+	private function comparisonSites(array $tokens, array &$before, array &$after): void
+	{
+		foreach ($tokens as $index => $token) {
+			if (!in_array(is_array($token) ? $token[0] : $token, self::COMPARISONS, true)) {
+				continue;
+			}
+			$left = $this->previousCode($tokens, $index);
+			$right = $this->nextCode($tokens, $index);
+			if ($left < 0 || $right < 0) {
+				continue;
+			}
+			if ($this->stringAgainstValue($tokens, $index, $left, $right, $before, $after)) {
+				continue;
+			}
+			$literalEnd = $tokens[$right] === '-' ? $this->nextCode($tokens, $right) : $right;
+			if ($this->isNumber($tokens, $literalEnd)) {
+				$start = $this->operandStart($tokens, $left);
+				if ($start !== null && $this->bounds($tokens, $start, $literalEnd)) {
+					$before[$start] = ($before[$start] ?? '') . 'legacy_number(';
+					$after[$left] = ($after[$left] ?? '') . ')';
+				}
+				continue;
+			}
+			if (!$this->isNumber($tokens, $left)) {
+				continue;
+			}
+			$literal = $this->previousCode($tokens, $left);
+			$literal = $literal >= 0 && $tokens[$literal] === '-' ? $literal : $left;
+			$end = $this->operandEnd($tokens, $right);
+			if ($end !== null && $this->bounds($tokens, $literal, $end)) {
+				$before[$right] = ($before[$right] ?? '') . 'legacy_number(';
+				$after[$end] = ($after[$end] ?? '') . ')';
+			}
+		}
+	}
+
+	/**
+	 * Wraps the value that `==` or `!=` compares with a string that is not numeric.
+	 *
+	 * PHP 7 found the number 0 equal to such a string. legacy_like() answers the string itself for
+	 * that number, so the comparison comes out as it did.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $index
+	 *   The operator.
+	 * @param int $left
+	 *   The token before it.
+	 * @param int $right
+	 *   The token after it.
+	 * @param array<int, string> $before
+	 *   Text to write before a token.
+	 * @param array<int, string> $after
+	 *   Text to write after a token.
+	 *
+	 * @return bool
+	 *   True when one side is such a string, whether or not the other could be wrapped.
+	 */
+	private function stringAgainstValue(
+		array $tokens,
+		int $index,
+		int $left,
+		int $right,
+		array &$before,
+		array &$after,
+	): bool {
+		$string = null;
+		if ($this->isText($tokens, $right)) {
+			$string = $right;
+			$end = $left;
+			$start = $this->operandStart($tokens, $left);
+		} elseif ($this->isText($tokens, $left)) {
+			$string = $left;
+			$start = $right;
+			$end = $this->operandEnd($tokens, $right);
+		}
+		if ($string === null) {
+			return false;
+		}
+		$kind = $this->kindOf($tokens[$index]);
+		if (
+			($kind === T_IS_EQUAL || $kind === T_IS_NOT_EQUAL) &&
+			$start !== null &&
+			$end !== null &&
+			$this->bounds($tokens, min($start, $string), max($end, $string))
+		) {
+			$before[$start] = ($before[$start] ?? '') . 'legacy_like(';
+			$after[$end] = ($after[$end] ?? '') . ', ' . $tokens[$string][1] . ')';
+		}
+		return true;
+	}
+
+	/**
+	 * Checks whether the token at an index is a string literal that is not numeric.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $at
+	 *   The index.
+	 */
+	private function isText(array $tokens, int $at): bool
+	{
+		return $this->kindOf($tokens[$at]) === T_CONSTANT_ENCAPSED_STRING &&
+			!is_numeric(substr($tokens[$at][1], 1, -1));
+	}
+
+	/**
+	 * Checks that a comparison from one token to another is not part of a tighter operation.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $first
+	 *   The first token of the left operand.
+	 * @param int $last
+	 *   The last token of the right operand.
+	 */
+	private function bounds(array $tokens, int $first, int $last): bool
+	{
+		$prev = $this->previousCode($tokens, $first);
+		$next = $this->nextCode($tokens, $last);
+		$opens = [
+			'(',
+			'[',
+			'=',
+			T_OPEN_TAG,
+			T_RETURN,
+			T_ECHO,
+			...self::LOOSER,
+			...self::ASSIGNMENTS,
+		];
+		$closes = [')', ']', T_CLOSE_TAG, ...self::LOOSER];
+
+		return ($prev < 0 || in_array($this->kindOf($tokens[$prev]), $opens, true)) &&
+			($next < 0 || in_array($this->kindOf($tokens[$next]), $closes, true));
+	}
+
+	/**
+	 * Finds where the variable, chain or call that ends at a token starts.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $at
+	 *   The operand's last token.
+	 *
+	 * @return int|null
+	 *   Its first token, or null when it is none of those or could be a constant.
+	 */
+	private function operandStart(array $tokens, int $at): ?int
+	{
+		$varies = false;
+		while (true) {
+			$token = $tokens[$at];
+			if ($token === ')' || $token === ']') {
+				$open = $this->opener($tokens, $at);
+				if ($open === null) {
+					return null;
+				}
+				$prev = $this->previousCode($tokens, $open);
+				$kind = $prev < 0 ? null : $this->kindOf($tokens[$prev]);
+				if (!in_array($kind, self::OPERAND_NAMES, true) && $kind !== ')' && $kind !== ']') {
+					return $varies ? $open : null;
+				}
+				$varies = $varies || $token === ')';
+				$at = $prev;
+				continue;
+			}
+			if (!in_array($this->kindOf($token), self::OPERAND_NAMES, true)) {
+				return null;
+			}
+			$varies = $varies || $this->kindOf($token) === T_VARIABLE;
+			$prev = $this->previousCode($tokens, $at);
+			if ($prev < 0 || !$this->joins($tokens[$prev])) {
+				return $varies ? $at : null;
+			}
+			$at = $this->previousCode($tokens, $prev);
+			if ($at < 0) {
+				return null;
+			}
+		}
+	}
+
+	/**
+	 * Finds where the variable, chain or call that starts at a token ends.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $at
+	 *   The operand's first token.
+	 */
+	private function operandEnd(array $tokens, int $at): ?int
+	{
+		if (!in_array($this->kindOf($tokens[$at]), self::OPERAND_NAMES, true)) {
+			return null;
+		}
+		$varies = $this->kindOf($tokens[$at]) === T_VARIABLE;
+		while (true) {
+			$next = $this->nextCode($tokens, $at);
+			if ($next >= 0 && ($tokens[$next] === '(' || $tokens[$next] === '[')) {
+				$close = $this->closer($tokens, $next);
+				if ($close === null) {
+					return null;
+				}
+				$varies = $varies || $tokens[$next] === '(';
+				$at = $close;
+			} elseif ($next >= 0 && $this->joins($tokens[$next])) {
+				$at = $this->nextCode($tokens, $next);
+				if ($at < 0 || !in_array($this->kindOf($tokens[$at]), self::OPERAND_NAMES, true)) {
+					return null;
+				}
+				$varies = $varies || $this->kindOf($tokens[$at]) === T_VARIABLE;
+			} else {
+				return $varies ? $at : null;
+			}
+		}
+	}
+
+	/**
+	 * Gives the token that opens the group a `)` or `]` closes.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $close
+	 *   Index of the closing token.
+	 */
+	private function opener(array $tokens, int $close): ?int
+	{
+		[$open, $shut] = $tokens[$close] === ')' ? ['(', ')'] : ['[', ']'];
+		$depth = 0;
+		for ($at = $close; $at >= 0; $at--) {
+			if ($tokens[$at] === $shut) {
+				$depth++;
+			} elseif ($tokens[$at] === $open && --$depth === 0) {
+				return $at;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Gives the token that closes the group a `(` or `[` opens.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $open
+	 *   Index of the opening token.
+	 */
+	private function closer(array $tokens, int $open): ?int
+	{
+		[$up, $down] = $tokens[$open] === '(' ? ['(', ')'] : ['[', ']'];
+		$depth = 0;
+		for ($at = $open, $count = count($tokens); $at < $count; $at++) {
+			if ($tokens[$at] === $up) {
+				$depth++;
+			} elseif ($tokens[$at] === $down && --$depth === 0) {
+				return $at;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Checks whether a token joins two parts of a member chain.
+	 *
+	 * @param string|array{int, string, int} $token
+	 *   The token.
+	 */
+	private function joins(string|array $token): bool
+	{
+		return in_array(
+			$this->kindOf($token),
+			[T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON],
+			true,
+		);
+	}
+
+	/**
+	 * Checks whether the token at an index is a number literal.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $at
+	 *   The index, or -1.
+	 */
+	private function isNumber(array $tokens, int $at): bool
+	{
+		return $at >= 0 && in_array($this->kindOf($tokens[$at]), [T_LNUMBER, T_DNUMBER], true);
+	}
+
+	/**
+	 * Gives a token's kind, or its character for a one-character token.
+	 *
+	 * @param string|array{int, string, int} $token
+	 *   The token.
+	 */
+	private function kindOf(string|array $token): int|string
+	{
+		return is_array($token) ? $token[0] : $token;
+	}
+
+	/**
+	 * The index of the token before one, skipping whitespace and comments, or -1.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $at
+	 *   The index to look before.
+	 */
+	private function previousCode(array $tokens, int $at): int
+	{
+		for ($at--; $at >= 0; $at--) {
+			if (
+				!in_array(
+					$this->kindOf($tokens[$at]),
+					[T_WHITESPACE, T_COMMENT, T_DOC_COMMENT],
+					true,
+				)
+			) {
+				return $at;
+			}
+		}
+		return -1;
+	}
+
+	/**
+	 * The index of the token after one, skipping whitespace and comments, or -1.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $at
+	 *   The index to look after.
+	 */
+	private function nextCode(array $tokens, int $at): int
+	{
+		for ($at++, $count = count($tokens); $at < $count; $at++) {
+			if (
+				!in_array(
+					$this->kindOf($tokens[$at]),
+					[T_WHITESPACE, T_COMMENT, T_DOC_COMMENT],
+					true,
+				)
+			) {
+				return $at;
+			}
+		}
+		return -1;
+	}
+
+	/**
+	 * Parenthesizes `a ? b : c ? d : e` as `(a ? b : c) ? d : e`, the grouping PHP 7 gave it.
+	 *
+	 * PHP 8 refuses the form without parentheses. A chain of `?:` alone is still allowed and stays.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param array<int, string> $before
+	 *   Text to write before a token, which gains the opening parentheses.
+	 * @param array<int, string> $after
+	 *   Text to write after a token, which gains the closing ones.
+	 */
+	private function ternarySites(array $tokens, array &$before, array &$after): void
+	{
+		// per bracket level: where the expression starts, the ternaries still waiting for their
+		// colon (true for `?:`), the kind of the last finished one, and whether a block opened it
+		$fresh = ['start' => null, 'open' => [], 'done' => null, 'block' => false];
+		$frame = $fresh;
+		$stack = [];
+		$last = -1;
+		foreach ($tokens as $index => $token) {
+			$kind = is_array($token) ? $token[0] : $token;
+			if (in_array($kind, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+				continue;
+			}
+			if (
+				in_array($kind, [';', ',', T_OPEN_TAG, T_CLOSE_TAG, T_INLINE_HTML], true) ||
+				in_array($kind, self::EXPRESSION_STARTS, true) ||
+				($frame['open'] === [] && in_array($kind, self::ASSIGNMENTS, true))
+			) {
+				$frame = ['block' => $frame['block']] + $fresh;
+				$last = $index;
+				continue;
+			}
+			if (in_array($kind, [')', ']', '}'], true)) {
+				$block = $frame['block'];
+				$frame = array_pop($stack) ?? $fresh;
+				if ($block) {
+					$frame = ['block' => $frame['block']] + $fresh;
+				}
+				$last = $index;
+				continue;
+			}
+			$frame['start'] ??= $index;
+			if (in_array($kind, ['(', '[', T_ATTRIBUTE], true) || $this->opens($token)) {
+				$stack[] = $frame;
+				$frame = ['block' => $kind === '{'] + $fresh;
+			} elseif ($kind === '?' && !$this->precedesType($tokens, $last)) {
+				$next = $this->nextNonSpace($tokens, $index);
+				$short = $next >= 0 && $tokens[$next] === ':';
+				if (
+					$frame['open'] === [] &&
+					$frame['done'] !== null &&
+					!($short && $frame['done'])
+				) {
+					$before[$frame['start']] = ($before[$frame['start']] ?? '') . '(';
+					$after[$last] = ($after[$last] ?? '') . ')';
+				}
+				$frame['open'][] = $short;
+			} elseif ($kind === ':') {
+				if ($frame['open'] === []) {
+					$frame = ['block' => $frame['block']] + $fresh;
+				} else {
+					$frame['done'] = array_pop($frame['open']);
+				}
+			}
+			$last = $index;
+		}
+	}
+
+	/**
+	 * Checks whether a `?` after this token marks a nullable type, not a ternary.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $last
+	 *   Index of the significant token before the `?`, or -1.
+	 */
+	private function precedesType(array $tokens, int $last): bool
+	{
+		if ($last < 0) {
+			return true;
+		}
+		$token = $tokens[$last];
+
+		return is_array($token)
+			? in_array(
+				$token[0],
+				[T_PUBLIC, T_PROTECTED, T_PRIVATE, T_STATIC, T_READONLY, T_VAR],
+				true,
+			)
+			: in_array($token, ['(', ',', ':', '|'], true);
+	}
+
+	/**
+	 * Renames a global `__autoload()` and its calls, and registers it where it was declared.
+	 *
+	 * PHP 8 stops at the declaration, even inside a branch that never runs. A file with a
+	 * namespace is left alone, as is a method of that name.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param array<int, string> $after
+	 *   Text to write after a token, which gains the registration.
+	 *
+	 * @return array<int, string>
+	 *   Replacements by token index.
+	 */
+	private function autoloadSites(array $tokens, array &$after): array
+	{
+		$replace = [];
+		$methods = null;
+		foreach ($tokens as $index => $token) {
+			if ($this->isToken($token, T_NAMESPACE)) {
+				return [];
+			}
+			if (!$this->isToken($token, T_STRING) || strtolower($token[1]) !== '__autoload') {
+				continue;
+			}
+			$prev = $this->previousNonSpace($tokens, $index);
+			if ($prev >= 0 && $this->isReferenceOrSpread($tokens[$prev])) {
+				$prev = $this->previousNonSpace($tokens, $prev);
+			}
+			$open = $this->nextNonSpace($tokens, $index);
+			if ($open < 0 || $tokens[$open] !== '(') {
+				continue;
+			}
+			if ($prev < 0 || !$this->isToken($tokens[$prev], T_FUNCTION)) {
+				if ($this->isCallName($tokens, $index)) {
+					$replace[$index] = 'legacy_autoload';
+				}
+				continue;
+			}
+			$methods ??= $this->methodParameterLists($tokens);
+			if (isset($methods[$open])) {
+				continue;
+			}
+			$brace = array_search('{', array_slice($tokens, $open, null, true), true);
+			$close = $brace === false ? null : $this->closingBrace($tokens, $brace);
+			if ($close === null) {
+				continue;
+			}
+			$replace[$index] = 'legacy_autoload';
+			$after[$close] =
+				($after[$close] ?? '') . " \\spl_autoload_register('legacy_autoload');";
+		}
+		return $replace;
+	}
+
+	/**
 	 * Finds the reference marker of the parameter whose variable sits at an index.
 	 *
 	 * @param array<int, string|array{int, string, int}> $tokens
@@ -686,6 +1289,17 @@ final class SyntaxRewriter
 		'end',
 		// not an array function: Drupal 7 code tests what t() returned, which is now an object
 		'is_string',
+		'htmlspecialchars',
+		'htmlentities',
+		'htmlspecialchars_decode',
+		'html_entity_decode',
+		'strpos',
+		'stripos',
+		'strrpos',
+		'strripos',
+		'strstr',
+		'stristr',
+		'strrchr',
 		'key',
 		'krsort',
 		'ksort',
@@ -753,8 +1367,10 @@ final class SyntaxRewriter
 				continue;
 			}
 			$short = strtolower(ltrim($token[1], '\\'));
+			$listEach = $short === 'each' && $this->feedsList($tokens, $index);
 			if (
-				(!in_array($short, self::LEGACY_CALLS, true) &&
+				(!$listEach &&
+					!in_array($short, self::LEGACY_CALLS, true) &&
 					!in_array($short, $this->legacyCalls, true)) ||
 				isset($declared[$short]) ||
 				!$this->isCallName($tokens, $index)
@@ -765,6 +1381,35 @@ final class SyntaxRewriter
 			$replace[$index] = $qualifier . 'legacy_' . $short;
 		}
 		return $replace;
+	}
+
+	/**
+	 * Checks whether a call is the right side of a list() assignment.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $index
+	 *   The name token of the call.
+	 */
+	private function feedsList(array $tokens, int $index): bool
+	{
+		$equals = $this->previousNonSpace($tokens, $index);
+		if ($equals < 0 || $tokens[$equals] !== '=') {
+			return false;
+		}
+		$depth = 0;
+		for ($at = $this->previousNonSpace($tokens, $equals); $at >= 0; $at--) {
+			if ($tokens[$at] === ')') {
+				$depth++;
+			} elseif ($tokens[$at] === '(' && --$depth === 0) {
+				$before = $this->previousNonSpace($tokens, $at);
+				return $before >= 0 && $this->isToken($tokens[$before], T_LIST);
+			}
+			if ($depth === 0) {
+				return false;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -1062,7 +1707,9 @@ final class SyntaxRewriter
 			$reason = '';
 			$closure = $this->createFunctionClosure($args, $reason);
 			if ($closure === null) {
+				// the helper runs the body shapes it can read and throws for the rest
 				$refused[] = ['line' => $token[2], 'reason' => $reason];
+				$replace[$index] = 'legacy_create_function';
 				continue;
 			}
 			$original = '';

@@ -36,6 +36,7 @@ const NAMED: Record<string, string> = {
 	function: 'T_FUNCTION',
 	implements: 'T_IMPLEMENTS',
 	interface: 'T_INTERFACE',
+	list: 'T_LIST',
 	namespace: 'T_NAMESPACE',
 	new: 'T_NEW',
 	private: 'T_PRIVATE',

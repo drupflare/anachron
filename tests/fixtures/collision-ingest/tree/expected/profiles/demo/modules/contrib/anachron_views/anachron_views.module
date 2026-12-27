@@ -19,7 +19,7 @@ function anachron_views_schema_helper() {
 
 function anachron_template_preprocess_views_exposed_form(&$vars) {
 	$vars['form'] = anachron_views_foo();
-	if ($module_dir == 'anachron_views') {
+	if (legacy_like($module_dir, 'anachron_views') == 'anachron_views') {
 		module_invoke_all('views_foo');
 	}
 	$ui = \anachron_views_ui_build();

@@ -270,7 +270,8 @@
 		"files": 32,
 		"php": 12,
 		"changed": [
-			"profiles/demo/modules/contrib/anachron_views/anachron_views.module"
+			"profiles/demo/modules/contrib/anachron_views/anachron_views.module",
+			"profiles/demo/modules/contrib/anachron_views/anachron_views_ui.module"
 		],
 		"refused": []
 	}

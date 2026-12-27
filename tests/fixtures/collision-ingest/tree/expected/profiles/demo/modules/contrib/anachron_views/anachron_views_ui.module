@@ -5,7 +5,7 @@ function anachron_views_ui_build() {
 }
 
 function anachron_views_ui_edit_form($form) {
-	if ($form['module'] == 'views_ui') {
+	if (legacy_like($form['module'], 'views_ui') == 'views_ui') {
 		return 'views';
 	}
 	return $form;

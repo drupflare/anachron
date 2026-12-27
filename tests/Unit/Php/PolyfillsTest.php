@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Drupflare\Anachron\Tests\Unit\Php;
 
+use JsonSerializable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use SimpleXMLElement;
+use Stringable;
 
 final class PolyfillsTest extends TestCase
 {
@@ -317,6 +320,30 @@ final class PolyfillsTest extends TestCase
 		self::assertSame(['a'], legacy_array_slice($values, false, 1));
 		self::assertSame(['a'], legacy_array_splice($values, false, 1, ['c']));
 		self::assertSame(['c', 'b'], $values);
+	}
+
+	public function testAHelperCoercesArgumentsAsItsCallerWould(): void
+	{
+		self::assertSame(['b'], legacy_array_slice(['a', 'b'], 1.0));
+		self::assertSame(['a'], legacy_array_slice(['a', 'b'], '0', '1'));
+	}
+
+	public function testOnlyMarkupShapedObjectsReadAsStrings(): void
+	{
+		$markup = new class implements JsonSerializable, Stringable {
+			public function __toString(): string
+			{
+				return 'x';
+			}
+
+			public function jsonSerialize(): string
+			{
+				return 'x';
+			}
+		};
+
+		self::assertTrue(legacy_is_string($markup));
+		self::assertFalse(legacy_is_string(new SimpleXMLElement('<a>x</a>')));
 	}
 
 	public function testAnErrorHandlerIsStillGivenTheFiveArgumentsPhpSevenPassed(): void

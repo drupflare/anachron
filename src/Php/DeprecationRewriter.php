@@ -10,7 +10,10 @@ namespace Drupflare\Anachron\Php;
  * Each rewrite reads the token list only and keeps every token on its own line, so the output has
  * the input's line count. It covers an implicit nullable parameter type, an optional parameter
  * before a required one, `${name}` in a string, a semicolon after `case` or `default`, a
- * non-canonical cast, and (as an option) a class that has no `AllowDynamicProperties` attribute.
+ * non-canonical cast, an iterator or array access method with no return type, `Serializable`
+ * without the two magic methods, `final` on a private method, a constructor named after its class,
+ * an unquoted word used as an array key, and (as an option) a class that has no
+ * `AllowDynamicProperties` attribute.
  * A form it cannot prove safe from the tokens stays as written and is listed as refused.
  */
 final class DeprecationRewriter
@@ -38,6 +41,24 @@ final class DeprecationRewriter
 	private const STRING_BRACES = [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES];
 
 	private const LABEL_PREDECESSORS = [';', ':', '{', '}', T_OPEN_TAG, T_CLOSE_TAG, T_INLINE_HTML];
+
+	/**
+	 * Methods for which PHP's own interfaces declare a return type, by lowercase name.
+	 */
+	private const TENTATIVE = [
+		'offsetexists',
+		'offsetget',
+		'offsetset',
+		'offsetunset',
+		'current',
+		'key',
+		'next',
+		'rewind',
+		'valid',
+		'count',
+		'getiterator',
+		'jsonserialize',
+	];
 
 	/**
 	 * Constructs a rewriter.
@@ -72,6 +93,13 @@ final class DeprecationRewriter
 
 		$edit = ['replace' => [], 'before' => [], 'after' => []];
 		$this->parameterSites($tokens, $limit, $edit, $refused);
+		$this->returnTypeSites($tokens, $limit, $edit);
+		$this->serializableSites($tokens, $limit, $edit);
+		$this->privateFinalSites($tokens, $limit, $edit);
+		if (!$this->hasNamespace($tokens, $limit)) {
+			$this->namedConstructorSites($tokens, $limit, $edit);
+			$this->barewordSites($tokens, $limit, $edit);
+		}
 		$this->interpolationSites($tokens, $limit, $edit, $refused);
 		$this->labelSites($tokens, $limit, $edit, $refused);
 		$this->castSites($tokens, $limit, $edit);
@@ -706,6 +734,416 @@ final class DeprecationRewriter
 			if (isset(self::CASTS[$name])) {
 				$edit['replace'][$i] = self::CASTS[$name];
 			}
+		}
+	}
+
+	/**
+	 * Marks a method PHP gives a return type to, when a subclass or implementation declares none.
+	 *
+	 * Without the attribute PHP 8.1 reports each one, and the text can reach the response before
+	 * its headers do. The attribute has no effect on a method that no internal interface names.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $limit
+	 *   Index to stop at.
+	 * @param array<string, array<int, string>> $edit
+	 *   Edits to add to.
+	 */
+	private function returnTypeSites(array $tokens, int $limit, array &$edit): void
+	{
+		$depth = 0;
+		$classes = [];
+		$head = false;
+		for ($i = 0; $i < $limit; $i++) {
+			$token = $tokens[$i];
+			$kind = is_array($token) ? $token[0] : $token;
+			if ($kind === T_EXTENDS || $kind === T_IMPLEMENTS) {
+				$head = true;
+			} elseif (
+				$kind === '{' ||
+				$kind === T_CURLY_OPEN ||
+				$kind === T_DOLLAR_OPEN_CURLY_BRACES
+			) {
+				$depth++;
+				if ($head) {
+					$classes[] = $depth;
+					$head = false;
+				}
+			} elseif ($kind === '}') {
+				if ($classes !== [] && end($classes) === $depth) {
+					array_pop($classes);
+				}
+				$depth--;
+			} elseif ($kind === T_FUNCTION && $classes !== [] && end($classes) === $depth) {
+				$start = $this->untypedMethod($tokens, $i);
+				if ($start !== null) {
+					$edit['before'][$start] = '#[\ReturnTypeWillChange] ';
+				}
+			}
+		}
+	}
+
+	/**
+	 * Finds where a method that needs the attribute starts.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $function
+	 *   Index of the `function` keyword.
+	 *
+	 * @return int|null
+	 *   Index of its first modifier, or null when the name is not one of TENTATIVE, the method
+	 *   declares a return type, or it carries the attribute already.
+	 */
+	private function untypedMethod(array $tokens, int $function): ?int
+	{
+		$name = $this->nextNonBlank($tokens, $function);
+		if ($name >= 0 && $this->textOf($tokens[$name]) === '&') {
+			$name = $this->nextNonBlank($tokens, $name);
+		}
+		if (
+			$name < 0 ||
+			!in_array(strtolower($this->textOf($tokens[$name])), self::TENTATIVE, true)
+		) {
+			return null;
+		}
+		$depth = 0;
+		for ($i = $this->nextNonBlank($tokens, $name); $i >= 0 && $i < count($tokens); $i++) {
+			if ($tokens[$i] === '(') {
+				$depth++;
+			} elseif ($tokens[$i] === ')' && --$depth === 0) {
+				break;
+			}
+		}
+		$after = $this->nextNonBlank($tokens, $i);
+		if ($after >= 0 && $tokens[$after] === ':') {
+			return null;
+		}
+		$start = $function;
+		$i = $this->previousNonBlank($tokens, $function);
+		while ($i >= 0) {
+			$token = $tokens[$i];
+			if (in_array($token, [';', '{', '}'], true)) {
+				break;
+			}
+			if (str_contains($this->textOf($token), 'ReturnTypeWillChange')) {
+				return null;
+			}
+			if (is_array($token) && $token[0] === T_OPEN_TAG) {
+				break;
+			}
+			if (
+				is_array($token) &&
+				in_array(
+					$token[0],
+					[T_PUBLIC, T_PROTECTED, T_PRIVATE, T_STATIC, T_FINAL, T_ABSTRACT],
+					true,
+				)
+			) {
+				$start = $i;
+			}
+			$i = $this->previousNonBlank($tokens, $i);
+		}
+
+		return $start;
+	}
+
+	/**
+	 * Gives the text of a token.
+	 *
+	 * @param string|array{int, string, int} $token
+	 *   The token.
+	 */
+	private function textOf(string|array $token): string
+	{
+		return is_array($token) ? $token[1] : $token;
+	}
+
+	/**
+	 * Gives a class that implements `Serializable` the two methods PHP 8.1 asks for.
+	 *
+	 * They call the class's own pair, and stored data in the old format still reads back. They go on
+	 * the line of the closing brace, so the line count holds.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $limit
+	 *   Index to stop at.
+	 * @param array<string, array<int, string>> $edit
+	 *   Edits to add to.
+	 */
+	private function serializableSites(array $tokens, int $limit, array &$edit): void
+	{
+		for ($i = 0; $i < $limit; $i++) {
+			if (!is_array($tokens[$i]) || $tokens[$i][0] !== T_IMPLEMENTS) {
+				continue;
+			}
+			$named = false;
+			for ($k = $i + 1; $k < $limit && $tokens[$k] !== '{'; $k++) {
+				$named = $named || ltrim($this->textOf($tokens[$k]), '\\') === 'Serializable';
+			}
+			if (!$named) {
+				continue;
+			}
+			$depth = 0;
+			for ($close = $k; $close < $limit; $close++) {
+				$token = $tokens[$close];
+				if (
+					$token === '{' ||
+					(is_array($token) && in_array($token[0], self::STRING_BRACES, true))
+				) {
+					$depth++;
+				} elseif ($token === '}' && --$depth === 0) {
+					break;
+				} elseif (strtolower($this->textOf($token)) === '__serialize') {
+					continue 2;
+				}
+			}
+			if ($close < $limit) {
+				$edit['before'][$close] =
+					'public function __serialize(): array { return [$this->serialize()]; } ' .
+					'public function __unserialize(array $data): void { $this->unserialize($data[0]); } ' .
+					($edit['before'][$close] ?? '');
+			}
+		}
+	}
+
+	/**
+	 * Drops `final` from a private method, which PHP 8 says has no effect and reports.
+	 *
+	 * A private constructor keeps it, since there it still does something.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $limit
+	 *   Index to stop at.
+	 * @param array<string, array<int, string>> $edit
+	 *   Edits to add to.
+	 */
+	private function privateFinalSites(array $tokens, int $limit, array &$edit): void
+	{
+		for ($i = 0; $i < $limit; $i++) {
+			if (!is_array($tokens[$i]) || $tokens[$i][0] !== T_FINAL) {
+				continue;
+			}
+			$private = false;
+			$before = $this->previousNonBlank($tokens, $i);
+			if ($before >= 0 && is_array($tokens[$before]) && $tokens[$before][0] === T_PRIVATE) {
+				$private = true;
+			}
+			$at = $this->nextNonBlank($tokens, $i);
+			while ($at >= 0 && is_array($tokens[$at]) && $tokens[$at][0] !== T_FUNCTION) {
+				if (!in_array($tokens[$at][0], [T_PRIVATE, T_STATIC], true)) {
+					break;
+				}
+				$private = $private || $tokens[$at][0] === T_PRIVATE;
+				$at = $this->nextNonBlank($tokens, $at);
+			}
+			if (!$private || $at < 0 || !is_array($tokens[$at]) || $tokens[$at][0] !== T_FUNCTION) {
+				continue;
+			}
+			$name = $this->nextNonBlank($tokens, $at);
+			if ($name >= 0 && strtolower($this->textOf($tokens[$name])) !== '__construct') {
+				$edit['replace'][$i] = '';
+			}
+		}
+	}
+
+	/**
+	 * Checks whether a file declares a namespace, which rules out the two PHP 5 forms below.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $limit
+	 *   Index to stop at.
+	 */
+	private function hasNamespace(array $tokens, int $limit): bool
+	{
+		for ($i = 0; $i < $limit; $i++) {
+			if (is_array($tokens[$i]) && $tokens[$i][0] === T_NAMESPACE) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Gives a class whose constructor is named after it a `__construct()` that calls it.
+	 *
+	 * PHP 8 treats such a method as an ordinary one, so the object would come up empty. The new
+	 * method goes on the line of the closing brace.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $limit
+	 *   Index to stop at.
+	 * @param array<string, array<int, string>> $edit
+	 *   Edits to add to.
+	 */
+	private function namedConstructorSites(array $tokens, int $limit, array &$edit): void
+	{
+		for ($i = 0; $i < $limit; $i++) {
+			if (!is_array($tokens[$i]) || $tokens[$i][0] !== T_CLASS) {
+				continue;
+			}
+			$at = $this->nextNonBlank($tokens, $i);
+			if ($at < 0 || !is_array($tokens[$at]) || $tokens[$at][0] !== T_STRING) {
+				continue;
+			}
+			$class = $tokens[$at][1];
+			$depth = 0;
+			$found = null;
+			$modern = false;
+			for ($k = $at; $k < $limit; $k++) {
+				$token = $tokens[$k];
+				if (
+					$token === '{' ||
+					(is_array($token) && in_array($token[0], self::STRING_BRACES, true))
+				) {
+					$depth++;
+				} elseif ($token === '}') {
+					if (--$depth === 0) {
+						break;
+					}
+				} elseif ($depth === 1 && is_array($token) && $token[0] === T_FUNCTION) {
+					$name = $this->nextNonBlank($tokens, $k);
+					if ($name >= 0 && $this->textOf($tokens[$name]) === '&') {
+						$name = $this->nextNonBlank($tokens, $name);
+					}
+					$lower = $name < 0 ? '' : strtolower($this->textOf($tokens[$name]));
+					$modern = $modern || $lower === '__construct';
+					if ($lower === strtolower($class)) {
+						$found = $name;
+					}
+				}
+			}
+			if ($found !== null && !$modern && $k < $limit) {
+				$edit['before'][$k] =
+					$this->constructorFor($tokens, $found) . ($edit['before'][$k] ?? '');
+			}
+		}
+	}
+
+	/**
+	 * Writes the `__construct()` that calls a constructor named after its class.
+	 *
+	 * With a parameter by reference the list is repeated; otherwise every argument passes through,
+	 * so the method sees the same count it did.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $name
+	 *   Index of the method's name.
+	 */
+	private function constructorFor(array $tokens, int $name): string
+	{
+		$method = $this->textOf($tokens[$name]);
+		$open = $this->nextNonBlank($tokens, $name);
+		$depth = 0;
+		$list = '';
+		$variables = [];
+		$byReference = false;
+		for ($i = $open, $count = count($tokens); $i < $count; $i++) {
+			$text = $this->textOf($tokens[$i]);
+			if ($text === '(' && ++$depth === 1) {
+				continue;
+			}
+			if ($text === ')' && --$depth === 0) {
+				break;
+			}
+			$token = $tokens[$i];
+			if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+				continue;
+			}
+			$byReference = $byReference || $text === '&';
+			if (is_array($token) && $token[0] === T_VARIABLE) {
+				$variables[] = $text;
+			}
+			$list .= is_array($token) && $token[0] === T_WHITESPACE ? ' ' : $text;
+		}
+
+		return $byReference
+			? 'public function __construct(' .
+					trim($list) .
+					') { $this->' .
+					$method .
+					'(' .
+					implode(', ', $variables) .
+					'); } '
+			: "public function __construct() { call_user_func_array(array(\$this, '" .
+					$method .
+					"'), func_get_args()); } ";
+	}
+
+	/**
+	 * Reads an unquoted word used as a key, `$row[name]`, as PHP 7 did.
+	 *
+	 * PHP 7 used the constant if one existed and the word itself otherwise. A word in capitals is
+	 * left alone, as is the same form inside a string, where it is already a string key.
+	 *
+	 * @param array<int, string|array{int, string, int}> $tokens
+	 *   The token list.
+	 * @param int $limit
+	 *   Index to stop at.
+	 * @param array<string, array<int, string>> $edit
+	 *   Edits to add to.
+	 */
+	private function barewordSites(array $tokens, int $limit, array &$edit): void
+	{
+		$quoted = [false];
+		for ($i = 0; $i < $limit; $i++) {
+			$token = $tokens[$i];
+			$kind = is_array($token) ? $token[0] : $token;
+			if ($kind === '"') {
+				$quoted[count($quoted) - 1] = !end($quoted);
+				continue;
+			}
+			if ($kind === T_START_HEREDOC || $kind === T_END_HEREDOC) {
+				$quoted[count($quoted) - 1] = $kind === T_START_HEREDOC;
+				continue;
+			}
+			if ($kind === '{' || in_array($kind, self::STRING_BRACES, true)) {
+				$quoted[] = false;
+				continue;
+			}
+			if ($kind === '}' && count($quoted) > 1) {
+				array_pop($quoted);
+				continue;
+			}
+			if ($kind !== '[' || end($quoted)) {
+				continue;
+			}
+			$prev = $this->previousNonBlank($tokens, $i);
+			$word = $this->nextNonBlank($tokens, $i);
+			$close = $word < 0 ? -1 : $this->nextNonBlank($tokens, $word);
+			if (
+				$prev < 0 ||
+				$close < 0 ||
+				$tokens[$close] !== ']' ||
+				!is_array($tokens[$word]) ||
+				$tokens[$word][0] !== T_STRING ||
+				preg_match('/[a-z]/', $tokens[$word][1]) !== 1 ||
+				in_array(strtolower($tokens[$word][1]), ['true', 'false', 'null'], true)
+			) {
+				continue;
+			}
+			$before = $tokens[$prev];
+			$property =
+				is_array($before) &&
+				$before[0] === T_STRING &&
+				($arrow = $this->previousNonBlank($tokens, $prev)) >= 0 &&
+				is_array($tokens[$arrow]) &&
+				$tokens[$arrow][0] === T_OBJECT_OPERATOR;
+			if (
+				$before !== ']' &&
+				!(is_array($before) && $before[0] === T_VARIABLE) &&
+				!$property
+			) {
+				continue;
+			}
+			$name = $tokens[$word][1];
+			$edit['replace'][$word] = "(defined('$name') ? constant('$name') : '$name')";
 		}
 	}
 

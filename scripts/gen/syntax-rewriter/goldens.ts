@@ -27,6 +27,7 @@ export type GoldenCase = {
 	untypedParameters?: string[];
 	legacyCalls?: string[];
 	deprecations?: { allowDynamicProperties?: boolean };
+	numericComparisons?: boolean;
 };
 
 /** what the PHP class answered for a case */
@@ -75,6 +76,7 @@ foreach ($cases as $case) {
 		$case['untypedParameters'] ?? [],
 		$deprecations,
 		$case['legacyCalls'] ?? [],
+		$case['numericComparisons'] ?? false,
 	);
 	$refused = [];
 	$code = $rewriter->rewrite($case['code'], $refused);

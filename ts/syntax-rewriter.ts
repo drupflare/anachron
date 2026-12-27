@@ -33,6 +33,8 @@ export type SyntaxOptions = {
 	untypedParameters?: readonly string[];
 	deprecations?: DeprecationOptions;
 	legacyCalls?: readonly string[];
+	/** a comparison with a number literal answers as PHP 7 did, for code written to run there */
+	numericComparisons?: boolean;
 };
 
 /** the rewritten source and the uses that stayed */
@@ -88,6 +90,17 @@ export const D7_ARRAY_CALLS = [
 	'end',
 	// not an array function: Drupal 7 code tests what t() returned, which is now an object
 	'is_string',
+	'htmlspecialchars',
+	'htmlentities',
+	'htmlspecialchars_decode',
+	'html_entity_decode',
+	'strpos',
+	'stripos',
+	'strrpos',
+	'strripos',
+	'strstr',
+	'stristr',
+	'strrchr',
 	'key',
 	'krsort',
 	'ksort',
@@ -141,6 +154,57 @@ const PROMOTED_KINDS = ['T_PUBLIC', 'T_PROTECTED', 'T_PRIVATE', 'T_READONLY'];
 const OFFSET_ARROWS = ['T_OBJECT_OPERATOR', 'T_NULLSAFE_OBJECT_OPERATOR'];
 const SKIPPED = ['T_WHITESPACE', 'T_COMMENT', 'T_DOC_COMMENT'];
 
+/** keywords after which a new expression starts, and tokens that end one */
+const EXPRESSION_STARTS = [
+	';',
+	',',
+	'T_OPEN_TAG',
+	'T_CLOSE_TAG',
+	'T_INLINE_HTML',
+	'T_RETURN',
+	'T_ECHO',
+	'T_PRINT',
+	'T_CASE',
+	'T_YIELD',
+	'T_THROW',
+	'T_LOGICAL_AND',
+	'T_LOGICAL_OR',
+	'T_LOGICAL_XOR'
+];
+
+/** assignments and the array arrow, which bind looser than a ternary */
+const ASSIGNMENTS = [
+	'=',
+	'+=',
+	'-=',
+	'*=',
+	'/=',
+	'.=',
+	'%=',
+	'&=',
+	'|=',
+	'^=',
+	'<<=',
+	'>>=',
+	'**=',
+	'??=',
+	'=>'
+];
+
+/** what a `?` follows when it marks a nullable type and not a ternary */
+const BEFORE_TYPE = [
+	'(',
+	',',
+	':',
+	'|',
+	'public',
+	'protected',
+	'private',
+	'static',
+	'readonly',
+	'var'
+];
+
 /** the rewrites the PHP constructor and `rewrite()` make, in one call */
 export function rewriteSyntax(source: string, options: SyntaxOptions = {}): SyntaxResult {
 	const tokens = tokenize(source);
@@ -157,6 +221,9 @@ export function rewriteSyntax(source: string, options: SyntaxOptions = {}): Synt
 	adopt(formStateReferenceSites(tokens));
 	adopt(translatedKeySites(tokens));
 	const [before, after] = positionalSites(tokens);
+	adopt(autoloadSites(tokens, after));
+	ternarySites(tokens, before, after);
+	if (options.numericComparisons) comparisonSites(tokens, before, after);
 
 	tokens.forEach((token, index) => {
 		if (token.t !== '{' || index === 0 || !startsOffset(tokens, index, replace)) return;
@@ -167,7 +234,7 @@ export function rewriteSyntax(source: string, options: SyntaxOptions = {}): Synt
 	});
 
 	let code = source;
-	if (replace.size > 0 || before.size > 0) {
+	if (replace.size > 0 || before.size > 0 || after.size > 0) {
 		code = tokens
 			.map(
 				(token, index) =>
@@ -462,6 +529,241 @@ function methodParameterLists(tokens: PhpToken[]): Set<number> {
 	return lists;
 }
 
+/** comparisons whose answer PHP 8 changed for a string that is not numeric */
+const COMPARISONS = ['<', '>', '<=', '>=', '==', '!=', '<>', '<=>'];
+
+/** tokens that bind looser than a comparison, before its left operand or after its right one */
+const LOOSER = [',', ';', '{', '}', '?', ':', '=>', '&&', '||', 'and', 'or', 'xor'];
+const BEFORE_OPERAND = ['(', '[', 'T_OPEN_TAG', 'return', 'echo', ...LOOSER, ...ASSIGNMENTS];
+const AFTER_OPERAND = [')', ']', 'T_CLOSE_TAG', ...LOOSER];
+
+/** token kinds and keywords that can stand as a name in an operand */
+const OPERAND_NAMES = [
+	'T_STRING',
+	'T_VARIABLE',
+	'T_STATIC',
+	'T_NAME_QUALIFIED',
+	'T_NAME_FULLY_QUALIFIED',
+	'T_NAME_RELATIVE',
+	'array',
+	'isset',
+	'empty',
+	'static'
+];
+
+const JOINS = ['->', '?->', '::'];
+
+/** what PHP's `is_numeric()` accepts in a literal */
+function isNumeric(text: string): boolean {
+	return /^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?([eE][+-]?\d+)?|\.\d+([eE][+-]?\d+)?)[ \t\n\r\v\f]*$/.test(
+		text
+	);
+}
+
+/**
+ * wraps the value compared with a number literal in `legacy_number()`; only a variable, a member
+ * chain or a call that is the whole of its operand, so no constant expression gains a call
+ */
+function comparisonSites(
+	tokens: PhpToken[],
+	before: Map<number, string>,
+	after: Map<number, string>
+): void {
+	const code = (from: number, step: 1 | -1): number => {
+		for (let at = from + step; at >= 0 && at < tokens.length; at += step) {
+			if (!SKIPPED.includes(tokens[at]!.t)) return at;
+		}
+		return -1;
+	};
+	const text = (at: number): string => asciiLower(tokens[at]!.s.trim());
+	const is = (at: number, list: readonly string[]): boolean =>
+		list.includes(tokens[at]!.t) || list.includes(text(at));
+	const isName = (at: number): boolean =>
+		OPERAND_NAMES.includes(tokens[at]!.t) || OPERAND_NAMES.includes(text(at));
+	const isNumber = (at: number): boolean =>
+		at >= 0 && (tokens[at]!.t === 'T_LNUMBER' || tokens[at]!.t === 'T_DNUMBER');
+	const match = (from: number, step: 1 | -1, up: string, down: string): number | null => {
+		let depth = 0;
+		for (let at = from; at >= 0 && at < tokens.length; at += step) {
+			if (tokens[at]!.s === up) depth++;
+			else if (tokens[at]!.s === down && --depth === 0) return at;
+		}
+		return null;
+	};
+	// a string literal that is not numeric
+	const isText = (at: number): boolean =>
+		tokens[at]!.t === 'T_CONSTANT_ENCAPSED_STRING' && !isNumeric(tokens[at]!.s.slice(1, -1));
+	const bounds = (first: number, last: number): boolean => {
+		const prev = code(first, -1);
+		const next = code(last, 1);
+		return (prev < 0 || is(prev, BEFORE_OPERAND)) && (next < 0 || is(next, AFTER_OPERAND));
+	};
+	const start = (from: number): number | null => {
+		let at = from;
+		let varies = false;
+		for (;;) {
+			const token = tokens[at]!.s;
+			if (token === ')' || token === ']') {
+				const open = match(at, -1, token, token === ')' ? '(' : '[');
+				if (open === null) return null;
+				const prev = code(open, -1);
+				if (
+					prev < 0 ||
+					!(isName(prev) || tokens[prev]!.s === ')' || tokens[prev]!.s === ']')
+				) {
+					return varies ? open : null;
+				}
+				varies ||= token === ')';
+				at = prev;
+				continue;
+			}
+			if (!isName(at)) return null;
+			varies ||= tokens[at]!.t === 'T_VARIABLE';
+			const prev = code(at, -1);
+			if (prev < 0 || !JOINS.includes(tokens[prev]!.s)) return varies ? at : null;
+			at = code(prev, -1);
+			if (at < 0) return null;
+		}
+	};
+	const end = (from: number): number | null => {
+		if (!isName(from)) return null;
+		let at = from;
+		let varies = tokens[at]!.t === 'T_VARIABLE';
+		for (;;) {
+			const next = code(at, 1);
+			const token = next < 0 ? '' : tokens[next]!.s;
+			if (token === '(' || token === '[') {
+				const close = match(next, 1, token, token === '(' ? ')' : ']');
+				if (close === null) return null;
+				varies ||= token === '(';
+				at = close;
+			} else if (JOINS.includes(token)) {
+				at = code(next, 1);
+				if (at < 0 || !isName(at)) return null;
+				varies ||= tokens[at]!.t === 'T_VARIABLE';
+			} else {
+				return varies ? at : null;
+			}
+		}
+	};
+	const wrap = (first: number, last: number): void => {
+		before.set(first, `${before.get(first) ?? ''}legacy_number(`);
+		after.set(last, `${after.get(last) ?? ''})`);
+	};
+	tokens.forEach((token, index) => {
+		if (!COMPARISONS.includes(token.s)) return;
+		const left = code(index, -1);
+		const right = code(index, 1);
+		if (left < 0 || right < 0) return;
+		if (isText(right) || isText(left)) {
+			const string = isText(right) ? right : left;
+			const first = isText(right) ? start(left) : right;
+			const last = isText(right) ? left : end(right);
+			if (
+				(token.s === '==' || token.s === '!=' || token.s === '<>') &&
+				first !== null &&
+				last !== null
+			) {
+				if (bounds(Math.min(first, string), Math.max(last, string))) {
+					before.set(first, `${before.get(first) ?? ''}legacy_like(`);
+					after.set(last, `${after.get(last) ?? ''}, ${tokens[string]!.s})`);
+				}
+			}
+			return;
+		}
+		const literalEnd = tokens[right]!.s === '-' ? code(right, 1) : right;
+		if (isNumber(literalEnd)) {
+			const first = start(left);
+			if (first !== null && bounds(first, literalEnd)) wrap(first, left);
+			return;
+		}
+		if (!isNumber(left)) return;
+		const sign = code(left, -1);
+		const literal = sign >= 0 && tokens[sign]!.s === '-' ? sign : left;
+		const last = end(right);
+		if (last !== null && bounds(literal, last)) wrap(right, last);
+	});
+}
+
+type Frame = { start: number | null; open: boolean[]; done: boolean | null; block: boolean };
+
+/**
+ * parenthesizes `a ? b : c ? d : e` as `(a ? b : c) ? d : e`, the grouping PHP 7 gave it; a chain
+ * of `?:` alone is still allowed and stays
+ */
+function ternarySites(
+	tokens: PhpToken[],
+	before: Map<number, string>,
+	after: Map<number, string>
+): void {
+	const fresh = (block: boolean): Frame => ({ start: null, open: [], done: null, block });
+	let frame = fresh(false);
+	const stack: Frame[] = [];
+	let last = -1;
+	tokens.forEach((token, index) => {
+		if (SKIPPED.includes(token.t)) return;
+		const text = asciiLower(token.s.trim());
+		const ends = EXPRESSION_STARTS.includes(token.t) || EXPRESSION_STARTS.includes(text);
+		if (ends || (frame.open.length === 0 && ASSIGNMENTS.includes(text))) {
+			frame = fresh(frame.block);
+		} else if (token.s === ')' || token.s === ']' || token.s === '}') {
+			const block = frame.block;
+			frame = stack.pop() ?? fresh(false);
+			if (block) frame = fresh(frame.block);
+		} else {
+			frame.start ??= index;
+			if (token.s === '(' || token.s === '[' || token.s === '#[' || opens(token)) {
+				stack.push(frame);
+				frame = fresh(token.s === '{' && token.t === '{');
+			} else if (
+				token.s === '?' &&
+				!(last < 0 || BEFORE_TYPE.includes(asciiLower(tokens[last]!.s)))
+			) {
+				const next = nextNonSpace(tokens, index);
+				const short = next >= 0 && tokens[next]?.s === ':';
+				if (frame.open.length === 0 && frame.done !== null && !(short && frame.done)) {
+					before.set(frame.start!, `${before.get(frame.start!) ?? ''}(`);
+					after.set(last, `${after.get(last) ?? ''})`);
+				}
+				frame.open.push(short);
+			} else if (token.s === ':') {
+				if (frame.open.length === 0) frame = fresh(frame.block);
+				else frame.done = frame.open.pop()!;
+			}
+		}
+		last = index;
+	});
+}
+
+/**
+ * renames a global `__autoload()` and its calls and registers it where it was declared; PHP 8 stops
+ * at the declaration even in a branch that never runs
+ */
+function autoloadSites(tokens: PhpToken[], after: Map<number, string>): Map<number, string> {
+	const replace = new Map<number, string>();
+	if (tokens.some((token) => kind(token) === 'T_NAMESPACE')) return replace;
+	let methods: Set<number> | undefined;
+	tokens.forEach((token, index) => {
+		if (kind(token) !== 'T_STRING' || asciiLower(token.s) !== '__autoload') return;
+		let prev = previousNonSpace(tokens, index);
+		if (prev >= 0 && isReferenceOrSpread(tokens[prev]!)) prev = previousNonSpace(tokens, prev);
+		const open = nextNonSpace(tokens, index);
+		if (open < 0 || tokens[open]?.s !== '(') return;
+		if (prev < 0 || kind(tokens[prev]!) !== 'T_FUNCTION') {
+			if (isCallName(tokens, index)) replace.set(index, 'legacy_autoload');
+			return;
+		}
+		methods ??= methodParameterLists(tokens);
+		if (methods.has(open)) return;
+		const brace = tokens.findIndex((found, at) => at > open && found.s === '{');
+		const close = brace < 0 ? null : closingBrace(tokens, brace);
+		if (close === null) return;
+		replace.set(index, 'legacy_autoload');
+		after.set(close, `${after.get(close) ?? ''} \\spl_autoload_register('legacy_autoload');`);
+	});
+	return replace;
+}
+
 /** the `&` before a by-reference parameter's variable, or null when it is not by reference */
 function referenceMarker(tokens: PhpToken[], variable: number): number | null {
 	const amp = previousNonSpace(tokens, variable);
@@ -491,7 +793,10 @@ function legacyCallSites(tokens: PhpToken[], extra: readonly string[]): Map<numb
 		const k = kind(token);
 		if (k !== 'T_STRING' && k !== 'T_NAME_FULLY_QUALIFIED') return;
 		const short = asciiLower(token.s.replace(/^\\+/, ''));
-		const listed = LEGACY_CALLS.includes(short) || extra.includes(short);
+		const listed =
+			LEGACY_CALLS.includes(short) ||
+			extra.includes(short) ||
+			(short === 'each' && feedsList(tokens, index));
 		if (!listed || declared.has(short) || !isCallName(tokens, index)) {
 			return;
 		}
@@ -499,6 +804,22 @@ function legacyCallSites(tokens: PhpToken[], extra: readonly string[]): Map<numb
 		replace.set(index, `${qualifier}legacy_${short}`);
 	});
 	return replace;
+}
+
+/** whether a call is the right side of a list() assignment */
+function feedsList(tokens: PhpToken[], index: number): boolean {
+	const equals = previousNonSpace(tokens, index);
+	if (equals < 0 || tokens[equals]!.t !== '=') return false;
+	let depth = 0;
+	for (let at = previousNonSpace(tokens, equals); at >= 0; at--) {
+		if (tokens[at]!.t === ')') depth++;
+		else if (tokens[at]!.t === '(' && --depth === 0) {
+			const before = previousNonSpace(tokens, at);
+			return before >= 0 && kind(tokens[before]!) === 'T_LIST';
+		}
+		if (depth === 0) return false;
+	}
+	return false;
 }
 
 /** whether a name token opens a call of a plain function name */

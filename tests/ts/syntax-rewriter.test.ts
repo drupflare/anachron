@@ -29,6 +29,7 @@ function optionsOf(input: GoldenCase) {
 		requestTime: input.requestTime,
 		untypedParameters: input.untypedParameters,
 		legacyCalls: input.legacyCalls,
+		numericComparisons: input.numericComparisons,
 		deprecations: input.deprecations
 	};
 }

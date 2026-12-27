@@ -400,7 +400,8 @@ final class SyntaxRewriterTest extends TestCase
 		$refused = [];
 		$out = (new SyntaxRewriter())->rewrite($source, $refused);
 
-		$this->assertSame($source, $out);
+		// the helper reads the body at run time; the line is still listed
+		$this->assertSame(str_replace('create_function', 'legacy_create_function', $source), $out);
 		$this->assertSame(
 			[
 				[
@@ -523,7 +524,7 @@ final class SyntaxRewriterTest extends TestCase
 		$refused = [];
 		$out = (new SyntaxRewriter())->rewrite($source, $refused);
 
-		$this->assertSame($source, $out);
+		$this->assertSame(str_replace('create_function', 'legacy_create_function', $source), $out);
 		$this->assertSame([['line' => 1, 'reason' => $reason]], $refused);
 	}
 
