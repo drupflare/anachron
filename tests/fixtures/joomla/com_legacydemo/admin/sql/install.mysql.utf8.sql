@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS `#__legacydemo` (
+	`id` int(11) NOT NULL AUTO_INCREMENT,
+	`title` varchar(255) NOT NULL DEFAULT '',
+	PRIMARY KEY (`id`)
+) DEFAULT CHARSET=utf8;

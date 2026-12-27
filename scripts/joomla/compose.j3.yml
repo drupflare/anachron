@@ -1,0 +1,25 @@
+name: anachron-joomla3
+
+services:
+  db:
+    image: mariadb:11.8.3
+    mem_limit: 1g
+    environment:
+      MARIADB_ROOT_PASSWORD: anachron-root-local
+      MARIADB_DATABASE: joomla
+      MARIADB_USER: joomla
+      MARIADB_PASSWORD: joomla-local
+
+  web:
+    image: wordpress:php8.5-apache
+    mem_limit: 1g
+    entrypoint: docker-php-entrypoint
+    command: apache2-foreground
+    depends_on:
+      - db
+    ports:
+      - '${ANACHRON_JOOMLA_PORT:-8931}:80'
+    volumes:
+      - ../../src/Php:/anachron/src/Php:ro
+      - ../wordpress/anachron.ini:/usr/local/etc/php/conf.d/anachron.ini:ro
+      - ./j3.ini:/usr/local/etc/php/conf.d/j3.ini:ro

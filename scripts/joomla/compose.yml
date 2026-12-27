@@ -1,0 +1,41 @@
+name: anachron-joomla
+
+services:
+  db:
+    image: mariadb:11.8.3
+    mem_limit: 2g
+    cpus: 2
+    environment:
+      MARIADB_ROOT_PASSWORD: anachron-root-local
+      MARIADB_DATABASE: joomla
+      MARIADB_USER: joomla
+      MARIADB_PASSWORD: anachron-joomla-local
+    volumes:
+      - db:/var/lib/mysql
+
+  joomla:
+    image: joomla:${CMS_VERSION:-6.2}-php${JOOMLA_PHP:-8.4}-apache
+    mem_limit: 2g
+    cpus: 2
+    depends_on:
+      - db
+    environment:
+      JOOMLA_SITE_NAME: Anachron lane C
+      JOOMLA_ADMIN_USER: Lane C admin
+      JOOMLA_ADMIN_USERNAME: admin
+      JOOMLA_ADMIN_PASSWORD: anachron-admin-local-1
+      JOOMLA_ADMIN_EMAIL: admin@example.test
+      JOOMLA_DB_TYPE: mysqli
+      JOOMLA_DB_HOST: db
+      JOOMLA_DB_NAME: joomla
+      JOOMLA_DB_USER: joomla
+      JOOMLA_DB_PASSWORD: anachron-joomla-local
+    ports:
+      - '${ANACHRON_JOOMLA_PORT:-8912}:80'
+    volumes:
+      - ../../src:/anachron/src:ro
+      - joomla:/var/www/html
+
+volumes:
+  db:
+  joomla:
