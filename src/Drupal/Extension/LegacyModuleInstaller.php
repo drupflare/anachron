@@ -111,11 +111,14 @@ class LegacyModuleInstaller extends ModuleInstaller
 		}
 		$paths = \Drupal::service('extension.list.module');
 		foreach (install_profile_info($profile)['install'] as $module) {
-			// a core module's schema can need its own classes, and the installer creates it anyway
+			// a later module's schema can need its classes, which are not registered yet; only
+			// drupal 7 code expects a table before its owner installs
 			if (
 				in_array($module, $module_list, true) ||
 				$this->moduleHandler->moduleExists($module) ||
-				str_starts_with($paths->getPath($module), 'core/')
+				!DrupalSevenExtension::owns(
+					"$this->root/{$paths->getPath($module)}/$module.install",
+				)
 			) {
 				continue;
 			}
