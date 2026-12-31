@@ -666,7 +666,7 @@
 					<h1 id="getting-started">Getting Started</h1>
 <p>anachron needs PHP 8.3 or newer. Follow the section for the CMS the site runs: <a href="#drupal">Drupal</a>, <a href="#joomla">Joomla</a> or <a href="#wordpress">WordPress</a>. Read <a href="refusals.html">Refusals</a> for what behaves differently on each.</p>
 <nav class="toc" aria-label="Contents"><strong>Contents</strong><ol><li><a href="#drupal">Drupal</a></li><li><a href="#joomla">Joomla</a></li><li><a href="#wordpress">WordPress</a></li></ol></nav><h2 id="drupal">Drupal</h2>
-<p>anachron runs a Drupal 7 module or theme on Drupal 11 without a rewrite. The module still needs an <code>.info.yml</code> file, and the site needs to opt in to loading code that declares an older core.</p>
+<p>anachron runs a Drupal 7 module or theme on Drupal 11 without a rewrite, and it runs code that declares a newer core than the site on an older one, such as Drupal 11.5 classes on 11.4. The module still needs an <code>.info.yml</code> file, and the site needs to opt in to loading code that declares an older core.</p>
 <ol>
 <li>Create a Drupal 11 site.</li>
 <li>Add the package.</li>
