@@ -5,7 +5,8 @@
 // on PHP 7.4, so their shipped arm is PHP 8.2 and the rewritten arm also loads anachron from the
 // site's boot file. ANACHRON_SITES_KEEP stops the containers at the end instead of removing them.
 // ANACHRON_SITES_NATIVE names a file for the shipped site's pages: written when absent, and read in
-// place of installing that site when present. Needs docker, php, tar and unzip.
+// place of installing that site when it was written on the same UTC day. Needs docker, php, tar
+// and unzip.
 // Usage: CMS_VERSION=4.9.36 bun scripts/differential/sites.ts [--cms joomla] [--out <dir>]
 
 import {
@@ -21,6 +22,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fetchPinned } from '../joomla/sources';
+import { captureDay, reusableCapture } from './capture';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -120,7 +122,9 @@ type Arm = (typeof ARMS)[number];
 // those pages depend on the release and this harness, never on anachron's source
 const nativeFile = process.env.ANACHRON_SITES_NATIVE;
 const cached: Record<string, Page> | undefined =
-	nativeFile && existsSync(nativeFile) ? JSON.parse(readFileSync(nativeFile, 'utf8')) : undefined;
+	nativeFile && existsSync(nativeFile)
+		? reusableCapture<Page>(readFileSync(nativeFile, 'utf8'), captureDay())
+		: undefined;
 const arms = cached ? [ARMS[1]] : [...ARMS];
 const sites = () => arms.map((arm) => arm.name);
 const databases = () => arms.map((arm) => `db-${arm.name}`);
@@ -576,7 +580,10 @@ try {
 	const anachron = await crawl(ARMS[1]);
 	if (nativeFile && !cached) {
 		mkdirSync(dirname(nativeFile), { recursive: true });
-		writeFileSync(nativeFile, JSON.stringify(Object.fromEntries(native)));
+		writeFileSync(
+			nativeFile,
+			JSON.stringify({ day: captureDay(), pages: Object.fromEntries(native) })
+		);
 	}
 	const report: Record<string, unknown> = {};
 	for (const [name, a] of native) {
