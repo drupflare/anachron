@@ -39,7 +39,11 @@ jobs:
       - name: Install Composer Dependencies
         run: composer install --no-interaction --no-progress
       - name: Run PHPUnit with Coverage
-        run: php -d opcache.enable_cli=0 ./vendor/bin/phpunit --coverage-clover coverage/anachron.clover.xml --coverage-text=coverage/anachron.coverage.txt
+        # absolute paths: tests/bootstrap.php moves into vendor/drupal, where a relative one would land
+        run: |
+          php -d opcache.enable_cli=0 ./vendor/bin/phpunit \
+            --coverage-clover "$GITHUB_WORKSPACE/coverage/anachron.clover.xml" \
+            --coverage-text="$GITHUB_WORKSPACE/coverage/anachron.coverage.txt"
       - name: Upload Coverage to Codecov
         if: success() || failure()
         uses: codecov/codecov-action@v7
@@ -57,6 +61,7 @@ jobs:
           name: coverage
           path: coverage/
           retention-days: 30
+          if-no-files-found: error
       - name: Coverage to Job Summary
         if: success() || failure()
         run: |
