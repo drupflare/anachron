@@ -8,9 +8,10 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Old code keeps calling the functions, hooks and classes it was written against, and anachron supplies
-them on the newer platform. It rewrites PHP 5.6 to 7.x source so it runs on PHP 8, adapts Drupal 7
-hooks and APIs to Drupal 11, and brings Joomla 3 extensions onto Joomla 4 to 6. WordPress code gets
-the PHP rewrite.
+them on the newer platform. It works the other way too: newer APIs reach an older platform, so the
+Drupal 11.5 classes load on a 11.4 site. It rewrites PHP 5.6 to 7.x source so it runs on PHP 8, adapts
+Drupal 7 hooks and APIs to Drupal 11, and brings Joomla 3 extensions onto Joomla 4 to 6. WordPress code
+gets the PHP rewrite.
 
 > [!CAUTION]
 > **Loading is not the same as working.** An extension can still call an API that was removed without

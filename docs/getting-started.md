@@ -4,7 +4,7 @@ anachron needs PHP 8.3 or newer. Follow the section for the CMS the site runs: [
 
 ## Drupal
 
-anachron runs a Drupal 7 module or theme on Drupal 11 without a rewrite. The module still needs an `.info.yml` file, and the site needs to opt in to loading code that declares an older core.
+anachron runs a Drupal 7 module or theme on Drupal 11 without a rewrite, and it runs code that declares a newer core than the site on an older one, such as Drupal 11.5 classes on 11.4. The module still needs an `.info.yml` file, and the site needs to opt in to loading code that declares an older core.
 
 1. Create a Drupal 11 site.
 2. Add the package.
